@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // seams/check-alerts.mjs — 탐지 시나리오 검증: 공격 견본을 흘린 뒤 기대한 알림이 생겼는지, 정상 견본에는 알림이 없는지  (spec-bootcamp-long chapters/profile-soc.md SOC-6)
 //
-//   node seams/check-alerts.mjs samples/scenarios/bruteforce/expect.json alerts.ndjson        파일(한 줄에 알림 하나) 또는 JSON 배열 파일
+//   node seams/check-alerts.mjs samples/scenarios/r-101/expect.json alerts.ndjson        파일(한 줄에 알림 하나) 또는 JSON 배열 파일
 //   curl -s -H "Authorization: Bearer $T" "$API/alerts?from=..." | node seams/check-alerts.mjs expect.json -
-//   --field rule     알림에서 규칙 이름이 들어 있는 필드(기본 rule)
+//   --field rule_id  알림에서 규칙 번호가 들어 있는 필드(기본 rule_id — 알림 명세 02-3의 필드 이름)
+//   알림 명세(02-3, 필드 14개)에서 이 검사가 읽는 것은 rule_id 하나다. 한 알림이 여러 번 실리는 입력(알림 토픽의 new · update)을 주면 alert_key로 한 번만 센다.
 //
 // 기대 파일(JSON):
-//   { "expect": { "BRUTE_FORCE": { "min": 1, "max": 1 } },     ← 이 규칙의 알림이 min 이상 · max 이하
+//   { "expect": { "R-101": { "min": 1, "max": 1 } },           ← 이 규칙의 알림이 min 이상 · max 이하
 //     "others": 0 }                                             ← 적지 않은 규칙의 알림은 이 수 이하(기본: 세지 않는다)
 //   정상 견본(오탐 검사): { "expect": {}, "others": 0 }  — 알림이 하나라도 있으면 위반
 //
@@ -29,8 +30,8 @@ try {
   else alerts = text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 } catch (e) { skip2(`알림 입력이 JSON이 아니다 — ${e.message}`); }
 if (!Array.isArray(alerts)) skip2("알림 입력이 목록이 아니다");
-const F = opt("--field", "rule"), cnt = {};
-for (const a of alerts) { const r = a?.[F]; if (typeof r !== "string") skip2(`알림에 '${F}' 필드가 없다 — --field 로 규칙 이름 필드를 알려 준다`); cnt[r] = (cnt[r] ?? 0) + 1; }
+const F = opt("--field", "rule_id"), cnt = {}, seen = new Set();
+for (const a of alerts) { if (typeof a?.alert_key === "string") { if (seen.has(a.alert_key)) continue; seen.add(a.alert_key); } const r = a?.[F]; if (typeof r !== "string") skip2(`알림에 '${F}' 필드가 없다 — --field 로 규칙 번호 필드를 알려 준다`); cnt[r] = (cnt[r] ?? 0) + 1; }
 const bad = [];
 for (const [r, c] of Object.entries(exp.expect)) {
   const n = cnt[r] ?? 0;

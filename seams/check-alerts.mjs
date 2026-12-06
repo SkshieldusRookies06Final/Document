@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // seams/check-alerts.mjs — 탐지 시나리오 검증: 공격 견본을 흘린 뒤 기대한 알림이 생겼는지, 정상 견본에는 알림이 없는지  (spec-bootcamp-long chapters/profile-soc.md SOC-6)
 //
-//   node seams/check-alerts.mjs samples/scenarios/r-101/expect.json alerts.ndjson        파일(한 줄에 알림 하나) 또는 JSON 배열 파일
-//   curl -s -H "Authorization: Bearer $T" "$API/alerts?from=..." | node seams/check-alerts.mjs expect.json -
+//   node seams/check-alerts.mjs expect.json alerts.ndjson        파일(한 줄에 알림 하나) 또는 JSON 배열 파일
+//   curl -s -H "Authorization: Bearer $T" "$API/alerts?status=CLOSED" | node seams/check-alerts.mjs expect.json - --rows
+//   --rows           입력이 API(GET /alerts)의 알림 행이다 — 행 하나가 알림 하나이므로 alert_key가 같아도 따로 센다(종결 뒤 새 알림은 같은 alert_key의 새 행이다 — 02-3)
 //   --field rule_id  알림에서 규칙 번호가 들어 있는 필드(기본 rule_id — 알림 명세 02-3의 필드 이름)
-//   알림 명세(02-3, 필드 14개)에서 이 검사가 읽는 것은 rule_id 하나다. 한 알림이 여러 번 실리는 입력(알림 토픽의 new · update)을 주면 alert_key로 한 번만 센다.
+//   알림 명세(02-3, 필드 13개)에서 이 검사가 읽는 것은 rule_id 하나다. 한 알림이 여러 번 실리는 입력(알림 토픽의 탐지 결과)을 주면 alert_key로 한 번만 센다. API(GET /alerts)의 알림 행을 줄 때는 --rows를 붙인다 — 붙이지 않으면 종결 뒤 같은 대상의 새 알림(같은 alert_key)이 한 건으로 세어진다.
 //
 // 기대 파일(JSON):
 //   { "expect": { "R-101": { "min": 1, "max": 1 } },           ← 이 규칙의 알림이 min 이상 · max 이하
@@ -18,6 +19,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const skip2 = (m) => { console.error(`미검사: ${m}`); process.exit(2); };
 const pos = args.filter((a, i) => (a === "-" || !a.startsWith("--")) && args[i - 1] !== "--field");
+const ROWS = args.includes("--rows");
 if (pos.length < 2) skip2("사용: node seams/check-alerts.mjs <기대.json> <알림.ndjson | 알림.json | ->");
 let exp; try { exp = JSON.parse(readFileSync(pos[0], "utf8")); } catch (e) { skip2(`기대 파일을 못 읽었다 — ${e.message}`); }
 if (typeof exp.expect !== "object" || exp.expect === null) skip2("기대 파일에 expect가 없다");
@@ -30,8 +32,9 @@ try {
   else alerts = text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 } catch (e) { skip2(`알림 입력이 JSON이 아니다 — ${e.message}`); }
 if (!Array.isArray(alerts)) skip2("알림 입력이 목록이 아니다");
-const F = opt("--field", "rule_id"), cnt = {}, seen = new Set();
-for (const a of alerts) { if (typeof a?.alert_key === "string") { if (seen.has(a.alert_key)) continue; seen.add(a.alert_key); } const r = a?.[F]; if (typeof r !== "string") skip2(`알림에 '${F}' 필드가 없다 — --field 로 규칙 번호 필드를 알려 준다`); cnt[r] = (cnt[r] ?? 0) + 1; }
+const F = opt("--field", "rule_id"), cnt = {}, seen = new Set(); let dup = 0;
+for (const a of alerts) { if (!ROWS && typeof a?.alert_key === "string") { if (seen.has(a.alert_key)) { dup++; continue; } seen.add(a.alert_key); } const r = a?.[F]; if (typeof r !== "string") skip2(`알림에 '${F}' 필드가 없다 — --field 로 규칙 번호 필드를 알려 준다`); cnt[r] = (cnt[r] ?? 0) + 1; }
+if (dup) console.log(`같은 alert_key ${dup}건을 한 번으로 셌다 — API 행이면 --rows`);
 const bad = [];
 for (const [r, c] of Object.entries(exp.expect)) {
   const n = cnt[r] ?? 0;

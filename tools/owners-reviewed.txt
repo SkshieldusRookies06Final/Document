@@ -1,0 +1,37 @@
+# 사람이 읽고 그대로 두기로 한 줄. check-owners.mjs가 읽는다. 한 줄에 열쇠 하나.
+# 2026-12-06 가리킴 대조(46번)에서 읽은 것 — 가리킴: 주인이 아니라 다른 것을 가리키는 괄호다 · 자리 · README 막힌 곳 · 정의 위치: 가리킨 자리에 그 내용이 있다 · 값: 지운 이름을 말하는 이력 문장이다.
+
+가리킴|G-03_CloudSkeleton.md|토픽 여섯 만들기(클라우드)|G-23
+가리킴|G-12_TargetVpc.md|관제 대상 VPC와 관제 대상 서버(EC2)|G-13
+가리킴|G-10_DailyCycle.md|읽은 위치의 S3 저장과 이어 읽기|G-04
+가리킴|G-13_CollectWaf.md|`collect_max_bytes`|G-23
+가리킴|G-12_TargetVpc.md|`collect_blocklist_rule_prefix`|G-10,G-31
+가리킴|G-23_NoLoss.md|`collect_alarm_minutes`|G-29
+가리킴|G-23_NoLoss.md|`collect_position_save_seconds`|G-06
+값|G-13_CollectWaf.md|`collect_port_cloudtrail` — 출발 값 표에 없는 이름이다(1곳)
+값|G-13_CollectWaf.md|`collect_port_awswaf` — 출발 값 표에 없는 이름이다(1곳)
+값|G-13_CollectWaf.md|`collect_port_modsec` — 출발 값 표에 없는 이름이다(1곳)
+값|G-17_WebRules.md|`detect_r001_modsec_prefixes` — 출발 값 표에 없는 이름이다(1곳)
+자리|02_DevSpec.md|G-11 막힌 곳에서 낱말을 못 찾았다(2/7) — "절 · 막힌 곳)의 명세에 옮겼다. G-11의 명세에는
+자리|G-01_Skeleton.md|G-03 막힌 곳에 `sprints/S1.md`이 없다 — "0.28에서 "계획 회의에서 무엇으로 확인하는지
+자리|G-05_Load.md|G-08 1절에서 낱말을 못 찾았다(2/7) — " 9시간이 빠진다. 구G-11 담당과 맞춘다(v0.28 —
+자리|G-20_OpenAlert.md|G-06 1절에 `alert_key`이 없다 — "026-12-03) 묶는 기준 값이 빈 이벤트는 빈 값끼리
+자리|G-20_OpenAlert.md|G-07 1절에 `ON CONFLICT`이 없다 — "약과 `ON CONFLICT` 문장은 R2에 만들 때 
+자리|G-20_OpenAlert.md|G-07 1절에 `33_1204_결정_반영_변경기록_1205.md`이 없다 — " 한다(`33_1204_결정
+자리|G-07_AlertFeed.md|G-20 1절에 `02-3_Alert.md`이 없다 — "생원은 적지 않았다. 처음 발생원을 바꾸지 않는 것
+자리|G-19_AlertReview.md|G-07 1절에 `33_1204_결정_반영_변경기록_1205.md`이 없다 — "33_1204_결정_반영_변
+자리|G-08_Search.md|G-19 1절에 `RANGE_TOO_WIDE`이 없다 — "ge_days`보다 넓을 수 있다. 알림의 근거를
+자리|G-21_Score.md|G-15 막힌 곳에 `undecided`이 없다 — "false_alerts에 들어가는데, 정답표에 대조 회
+자리|G-21_Score.md|G-10 1절에 `undecided`이 없다 — " 같은 대상의 새 알림(NEW)을 만들 수 있다(한계 — 
+자리|G-03_CloudSkeleton.md|G-12 막힌 곳에서 낱말을 못 찾았다(5/11) — "를 누구에게 여는지 · HTTP와 HTTPS 가운데 
+자리|G-03_CloudSkeleton.md|G-12 막힌 곳에서 낱말을 못 찾았다(8/19) — "stWAF 정답표의 대상 칸에 적는 값(G-18)이다
+자리|G-10_DailyCycle.md|G-07 1절에서 낱말을 못 찾았다(3/7) — " 한계 · 열린 알림의 건수"로만 적었고 같은 날 범위를 
+자리|G-15_Replay.md|G-23 1절에 `에 직접 넣는다(레코드 헤더와 메시지 키는 두지 않는다 — v0.26) · 브로커의 확인(
+자리|G-12_TargetVpc.md|G-17 막힌 곳에서 낱말을 못 찾았다(4/11) — "SQL 데이터베이스 · Linux · POSIX 그룹
+README 막힌 곳|README.md|"GoTestWAF가 요청을 막지 않는 대상에서 시작하는지(시작 전에 확인할 것) · 버전 " — G-12 
+README 막힌 곳|README.md|"R-002가 IPv6 `::/0`을 놓치는 것(F20)" — G-16 막힌 곳에서 낱말을 못 찾았다(1/5
+README 막힌 곳|README.md|"LLM에 보낼 데이터의 범위(D-17, 멘토 질문) · 모델" — G-28 막힌 곳에서 낱말을 못 찾았다(
+정의 위치|02_DevSpec.md|§13 TH-13 — "열린 알림에 건수 더하기"를 말하는데 정의 위치 칸에 주인 G-07가 없다(칸: G-
+# 2026-12-06 번호 재정렬 뒤 새로 걸린 줄 — 번호가 짧아져 앞 110자 창에 앞 문장의 버킷 이름이 들어왔다. 가리킴 자체는 재정렬 전과 같다
+자리|G-10_DailyCycle.md|G-03 막힌 곳에 `aws-waf-logs-soc`이 없다 — "버킷을 누가 만들고 지우는지 인프라 파트와
+자리|G-20_OpenAlert.md|G-07 1절에 `INSERT … ON CONFLICT (alert_key) WHERE status <> '

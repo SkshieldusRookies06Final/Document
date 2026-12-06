@@ -33,7 +33,7 @@ const U = read(upper);
 // ── 하위 목록 표
 const cells = (l) => l.split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim());
 const lines = U.split("\n");
-const hi = lines.findIndex((l) => /^\|/.test(l) && /하위 문서/.test(l));
+const hi = lines.findIndex((l) => /^\|\s*하위 문서\s*\|/.test(l));
 if (hi < 0) die(`${upper}: '하위 문서' 열이 있는 하위 목록 표가 없다`);
 const head = cells(lines[hi]);
 const col = (re) => head.findIndex((h) => re.test(h));
@@ -69,16 +69,16 @@ const actors = (() => {
 })();
 const partIds = subs.filter((s) => /부품/.test(s.role) && existsSync(join(dir, s.file))).flatMap((s) => ids(s.file).map((x) => `${x} — ${s.file}`));
 
-// 9절 인수 시나리오 표 — 표가 아니고 이름만 나열돼 있으면 옛 형식으로 센다
+// 9절 인수 시나리오 표 — 표가 아니고 이름만 나열돼 있으면 옛 형식으로 센다(설명 문장 속 백틱 안의 이름은 세지 않는다)
 function scenarios(t) {
   const m = t.match(/^##\s*9\.[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
   const body = (m ? m[1] : "").replace(/<!--[\s\S]*?-->/g, "").split("\n");
   let rows = 0, bad = 0, old = 0;
   for (const l of body) {
     if (!/(?<![A-Za-z0-9_])test_\w+/.test(l)) continue;
-    if (!/^\s*\|/.test(l)) { old++; continue; }
+    if (!/^\s*\|/.test(l)) { if (/(?<![A-Za-z0-9_])test_\w+/.test(l.replace(/`[^`]*`/g, ""))) old++; continue; }
     const c = cells(l); rows++;
-    if (!(c.length >= 5 && /G-\d+[a-z]?/.test(c[1]) && c.slice(2, 5).every(Boolean))) bad++;
+    if (!(c.length >= 5 && /G-\d+[a-z]?(?:-[a-z])?/.test(c[1]) && c.slice(2, 5).every(Boolean))) bad++;
   }
   return { rows, bad, old };
 }

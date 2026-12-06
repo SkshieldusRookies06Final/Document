@@ -1,0 +1,32 @@
+{
+  "_설명": "주인 표의 사실 목록. check-owners.mjs가 읽는다. find = 그 사실을 찾는 낱말(정규식) · owner = 주인 스토리 · def = 주인 스토리 1절에서 정의 줄을 찾는 낱말 · rows = 9절 행에서 그 사실을 보는 행을 찾는 낱말 · rowsIn = 보는 행을 찾을 스토리(없으면 전체) · history = 옮긴 이력.",
+  "facts": [
+    { "fact": "열린 알림 하나의 DB 제약(부분 고유 색인)", "find": "부분 고유 색인|열린 알림(은|을)? ?`?alert_key`?마다 하나|열린 알림 하나의 (DB )?제약", "owner": "G-07", "def": "^\\| 열린 알림은 하나 \\|", "rows": "^$", "rowsNote": "없음 — G-07 막힌 곳(제약 자체를 보는 행이 없다)", "history": "v0.27: G-20 → G-07 (43번 결정 ①)" },
+    { "fact": "없으면 새 알림(종결된 뒤 포함)", "find": "없으면[^.]{0,25}새 (알림|행)|없을 때의 새 행|(닫힌|종결한|종결된) 뒤[^.]{0,25}새 알림", "owner": "G-07", "def": "없으면\\(같은 키의 알림", "rows": "without_open_alert_creates_row|new_alert_after_close", "history": "v0.27: G-20 → G-07 (43번 결정 ①)" },
+    { "fact": "열린 알림에 건수 더하기", "find": "건수(를|가)? ?(더하|더해|늘어|올)", "owner": "G-07", "def": "건수에 탐지 결과의 건수를 더하고", "rows": "건수 (38|\\+1|12)|update_changes_count_only", "history": "v0.27: G-20 → G-07 (43번 결정 ①). 여러 탐지 주기에 걸친 묶기는 G-20에 남았다" },
+    { "fact": "닫힌 행에는 건수를 더하지 않는다(더하기와 종결의 조건)", "find": "닫힌 행", "owner": "G-07", "def": "^\\| 닫힌 행 \\|", "rows": "^$", "rowsNote": "종결과 더하기가 겹칠 때를 보는 행은 G-20에 있다", "history": "v0.27: 약속은 G-07 1절 표. 겹칠 때의 세부는 G-20에 남았다" },
+    { "fact": "처음 발생원 지키기", "find": "처음 발생원", "owner": "G-20", "def": "처음 발생원\\(`source_type`\\)은 바꾸지 않는다", "rows": "처음 발생원|first_source", "history": "옮기지 않았다(G-20에 남았다). G-07의 더하기 문장이 지키는지는 G-07 막힌 곳" },
+    { "fact": "알림 잡 체크포인트", "find": "알림 잡[^.]{0,20}체크포인트", "owner": "G-20", "def": "^- 알림 잡의 체크포인트", "rows": "restart_resumes_from_checkpoint", "history": "v0.27: G-20 1절에 적었다(그 전에는 기본 설계서 §7에만 있었다). R2 문서로 옮길지는 G-07 막힌 곳" },
+    { "fact": "탐지 잡 체크포인트를 두는 곳", "find": "탐지 잡[^.]{0,20}체크포인트|체크포인트를 두는 곳", "owner": "G-06", "def": "정해진 것 — 체크포인트를 두는 곳", "rows": "restart_resumes_from_checkpoint", "history": "옮기지 않았다" },
+    { "fact": "바깥 리스너 TLS와 인증서 고정", "find": "바깥 리스너|인증서 고정|TLS", "owner": "G-03", "def": "TLS는 브로커가 받는다", "rows": "평문|TLS|믿지 않는 인증서", "history": "v0.27: G-13 → G-03 (43번 결정 ⑤)" },
+    { "fact": "수집 포트 주소 제한", "find": "주소 제한", "owner": "G-03", "def": "^- 수집 포트의 주소 제한은 NLB의 보안 그룹에 건다", "rows": "허용하지 않은 주소|다른 주소|주소 제한|address", "rowsIn": ["G-13", "G-03"], "history": "v0.27: G-13 → G-03 (43번 결정 ⑤)" },
+    { "fact": "토픽 여섯 만들기(클라우드)", "find": "토픽 여섯|여섯 토픽|자동 생성", "owner": "G-03", "alsoOwner": ["G-01"], "def": "여섯 토픽은 기동 절차가 만든다", "rows": "토픽 여섯", "history": "v0.27: G-03의 범위에 적었다(43번 결정 ⑤). 로컬은 G-01의 컴포즈가 같은 일을 한다" },
+    { "fact": "관제 대상 VPC와 관제 대상 서버(EC2)", "find": "관제 대상 (VPC|서버)(를|는|와|의 서브넷)? ?(세우|만들|올리)", "owner": "G-03", "def": "관제 대상 VPC의 서브넷과 관제 대상 서버는 이 스토리에 있다", "rows": "^$", "rowsNote": "없음 — G-03 막힌 곳(보는 행이 없는 1절 규칙)", "history": "v0.27: G-03 → G-12, 재검증에서 G-03으로 되돌렸다(43번 V-1)" },
+    { "fact": "Juice Shop 컨테이너와 그 격리", "find": "격리", "owner": "G-12", "def": "정해진 것 — 관제 대상 서버의 격리", "rows": "^$", "rowsNote": "없음 — 넣지 않기로 했다(2026-12-03 결정, G-12 9절 아래)", "history": "v0.27: G-03 → G-12 (43번 P-13)" },
+    { "fact": "Juice Shop 앞 ALB", "find": "Juice Shop 앞(의)? ?ALB(를|는|와 웹 ACL(을|은))? ?(만들|세우)|ALB는 G-", "owner": "G-12", "def": "Juice Shop 앞의 ALB와 AWS WAF는 관제 대상 VPC의 EC2 앞", "rows": "Juice Shop 앞 ALB", "rowsIn": ["G-12"], "history": "v0.27: G-03 → G-12 (43번 P-13)" },
+    { "fact": "웹 ACL(차단 목록만 차단 · 관리형 규칙은 세기)", "find": "웹 ACL(과 ALB)?(을|를|은)? ?(만들|세우)|웹 ACL의 (차단 · )?세기|세기\\(Count\\)", "owner": "G-12", "def": "^- 웹 ACL은 주소 차단 목록 규칙만 차단", "rows": "웹 ACL", "rowsIn": ["G-12"], "history": "v0.27: G-03 → G-12 (43번 P-13)" },
+    { "fact": "차단 목록(웹 ACL의 주소 집합)과 규칙 이름 약속", "find": "차단 목록(을|은|이)? ?(만드는|만들)|차단 목록 규칙의 이름|이름 약속", "owner": "G-12", "def": "주소 차단 목록 규칙은 이름을 `collect_blocklist_rule_prefix`로 시작하게 짓는다", "rows": "차단\\(Block\\)인 규칙", "rowsIn": ["G-12"], "history": "v0.27: 이름 약속 G-03 → G-12. v0.28: 차단 목록을 G-12의 범위 칸에 적었다(44번 SE-11). 값 `collect_blocklist_rule_prefix`의 정의는 G-13" },
+    { "fact": "AWS WAF 로그를 로그 그룹으로 내보내기", "find": "로그 내보내기|로그 그룹으로 내보내", "owner": "G-12", "def": "^- AWS WAF는 Juice Shop 앞 ALB를 지나간 요청의 기록을 로그 그룹에 남긴다", "rows": "로그 그룹에 그 요청", "rowsIn": ["G-12"], "history": "v0.27: G-03 → G-12 (v0.28에 G-03 범위 밖 칸에도 적었다 — 44번 SE-5)" },
+    { "fact": "읽은 위치의 형식", "find": "읽은 위치의 형식", "owner": "G-04", "def": "^- 읽은 위치의 형식은", "rows": "위치를 남긴|위치를 남겼", "rowsIn": ["G-23"], "history": "v0.28: G-23 → G-04 (44번 Y-08)" },
+    { "fact": "읽은 위치의 S3 저장과 이어 읽기", "find": "(읽은 )?위치를 S3에 (남기|두)|읽은 위치는[^.]{0,30}S3에 둔다", "owner": "G-23", "def": "^- 읽은 위치는 S3의 파일 하나에 남긴다", "rows": "위치를 S3에 남겼", "history": "옮기지 않았다. G-23이 닫힐 때까지는 서버 안의 파일이다(44번 Y-01)" },
+    { "fact": "색인 고르기(한국 날짜 색인으로 기간을 고른다)", "find": "색인 고르기|한국 날짜 색인", "owner": "G-08", "alsoOwner": ["G-05"], "def": "정해진 것 — 색인 고르기", "rows": "^$", "rowsNote": "따로 없음", "history": "v0.27: G-08 막힌 곳 → G-08 1절(43번 R-2). 색인 이름 `load_index_pattern`의 정의는 G-05. Kibana 쪽은 G-05 막힌 곳에 남았다" }
+  ],
+  "unowned": [
+    { "fact": "CloudTrail 추적 · 그것을 받는 로그 그룹 · 추적용 S3 버킷을 만드는 묶음", "find": "CloudTrail", "where": ["G-03", "G-04"], "note": "어느 스토리의 범위 칸에도 없다. G-10은 이름과 보관 기간만 막힌 곳에 둔다(44번 SE-2)" },
+    { "fact": "관제 대상 서버의 IMDSv2 · 홉 한도 1을 거는 Terraform", "find": "IMDSv2", "where": ["G-12"], "note": "규칙은 G-12 1절에 있는데 그 EC2는 G-03이 세운다(44번 SE-4)" },
+    { "fact": "수집 에이전트의 위치 파일을 두는 S3 버킷", "find": "위치 파일을 두는 버킷", "where": ["G-03"], "note": "버킷을 정하지 않았다" },
+    { "fact": "이미지 저장소(ECR)를 종료 때 남기는지", "find": "ECR", "where": ["G-03"], "note": "적은 문서가 없다" }
+  ],
+  "valuePrefixes": ["alert", "auth", "collect", "detect", "gotestwaf", "gt", "load", "ops", "replay", "report", "response", "search", "signup", "skeleton", "stream", "web"],
+  "notValues": ["alert_key", "alert_id", "alert_count", "detect_time", "alert_time"]
+}

@@ -11,7 +11,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 const args = process.argv.slice(2);
 const wi = args.indexOf("--words");
-const WORDS = (wi >= 0 ? args[wi + 1] : "배점,심사위원,평가표,가점,감점,역산표,점수를 받,채점").split(",").map((w) => w.trim()).filter(Boolean);
+const WORDS = (wi >= 0 ? args[wi + 1] : "배점,심사위원,평가표,가점,감점,역산표,점수를 받").split(",").map((w) => w.trim()).filter(Boolean);
 const paths = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--words");
 const roots = paths.length ? paths : ["docs", "GOALS.md", "TEAM-STATUS.md", "README.md"];
 const files = [];

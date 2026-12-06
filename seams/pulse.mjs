@@ -12,7 +12,7 @@
 // 진행률: 목표 원장의 닫힌 행 / (전체 − 보류). 느낌이 아니라 증거가 붙은 닫힘만 센다(NO-EVIDENCE 행은 빼고 센다).
 //
 // 기본은 현황판이다 — 신호가 있어도 exit 0. (exit 2 = git 리포가 아니거나 기준 브랜치가 없음) 게이트로 쓰려면 --gate.
-// 신호: QUIET(무소식) · STALE-BRANCH(묵은 브랜치) · LONG-TICKET(오래 열린 티켓) · WIP(동시 진행 초과) · NO-TAG([T-###] 없는 main 커밋)
+// 신호: QUIET(무소식) · STALE-BRANCH(묵은 브랜치) · LONG-TICKET(오래 열린 티켓) · WIP(동시 진행 초과) · NO-TAG([T-###]도 [문서]도 없는 main 커밋 — [문서]는 태스크 번호가 없는 문서 · 저장소 설정 커밋의 표시다)
 //       · NO-TICKET(탐색·실행 중인 목표 행을 가리키는 티켓 없음 — 티켓 머리 줄 **목표:** G-nn) · NO-EVIDENCE(증거 없는 닫힘)
 //       · NOT-READY(실행 중인 스토리의 인수 시나리오에 빈 칸이 있음) · NO-STORY(스토리 칸이 비었거나 백로그에 없는 번호를 가리키는 시나리오)
 //         — 둘은 현황 신호다. --gate 판정에는 넣지 않는다.
@@ -126,7 +126,7 @@ for (const f of files) {
   tix.set(id, { file: true, first: null, main: false, who: new Set() });
   for (const l of readFileSync(`${TASKS}/${f}`, "utf8").split("\n").slice(0, 12)) {
     const o = l.match(/담당:\**\s*([^·|*\n]+)/); if (o && !ownerOf.has(id)) ownerOf.set(id, o[1].trim());
-    if (/목표/.test(l)) for (const m of l.matchAll(/G-\d+[a-z]?/g)) { goalRefs.add(m[0]); storyTix.set(m[0], [...new Set([...(storyTix.get(m[0]) ?? []), id])]); }
+    if (/목표/.test(l)) for (const m of l.matchAll(/G-\d+[a-z]?(?:-[a-z])?/g)) { goalRefs.add(m[0]); storyTix.set(m[0], [...new Set([...(storyTix.get(m[0]) ?? []), id])]); }
   }
 }
 for (const c of all) for (const id of tagOf(c.s)) {
@@ -154,7 +154,8 @@ const over = [...wipBy].filter(([, ids]) => ids.length > WIP);
 flags.WIP = over.length;
 if (over.length) out.push(`WIP(동시 진행 ${WIP}개 초과): ${over.map(([n, ids]) => `${n} ${ids.length}개(${ids.join(",")})`).join(" · ")}`);
 if (orphan.length) out.push(`티켓 파일 없는 태그: ${orphan.join(" · ")}`);
-const untagged = onMain.filter((c) => c.t >= since && !tagOf(c.s).length);
+const isDoc = (s) => /^\[문서\]/.test(s.trim());   // 태스크 번호가 없는 문서 · 저장소 설정 커밋(31_깃허브_운영_규칙.md 6절)
+const untagged = onMain.filter((c) => c.t >= since && !tagOf(c.s).length && !isDoc(c.s));
 flags["NO-TAG"] = untagged.length;
 if (untagged.length) {
   out.push(`NO-TAG ${untagged.length}건:`);
@@ -221,9 +222,9 @@ if (existsSync(SPEC)) {
     let used = false;
     for (const l of m[1].replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
       const name = l.match(/(?<![A-Za-z0-9_])test_\w+/); if (!name) continue;
-      if (!/^\s*\|/.test(l)) { oldFmt++; continue; }
+      if (!/^\s*\|/.test(l)) { if (/(?<![A-Za-z0-9_])test_\w+/.test(l.replace(/`[^`]*`/g, ""))) oldFmt++; continue; }
       used = true;
-      const c = cellsOf(l); const ids = [...(c[1] ?? "").matchAll(/G-\d+[a-z]?/g)].map((x) => x[0]);
+      const c = cellsOf(l); const ids = [...(c[1] ?? "").matchAll(/G-\d+[a-z]?(?:-[a-z])?/g)].map((x) => x[0]);
       const done = c.length >= 5 && c.slice(2, 5).every(Boolean);
       if (!ids.length) { orphanScen.push(`${f}: ${name[0]} (스토리 칸이 비었다)`); continue; }
       for (const id of ids) scen.set(id, [...(scen.get(id) ?? []), { name: name[0], file: f, done }]);

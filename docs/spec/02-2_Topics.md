@@ -5,39 +5,56 @@
 ## 1. 토픽 {#TOPIC-List}
 | 토픽 | 생산 | 소비 | 메시지 값 | 메시지 키 |
 |---|---|---|---|---|
-| `logs.raw` | 수집 · 정규화 파트(수신, NiFi ListenHTTP) | 수집 · 정규화 파트(정규화) | [[TERM]]의 원본 로그 한 건의 바이트 그대로. 발생원 값은 메시지 키와 `X-Log-Source` 헤더에, 받은 시각은 Kafka 레코드 타임스탬프에 둔다 | 발생원 값 |
-| `logs.normalized` | 수집 · 정규화 파트(정규화) | 수집 · 정규화 파트(적재) · 스트림 · 탐지 파트 | [[TERM]]의 정규화 이벤트 하나 | 출발지, 없으면 로그를 낸 자원 |
-| `alerts.new` | 스트림 · 탐지 파트 | 백엔드 파트 | [[TERM]]의 알림 하나. 새 알림이거나 건수가 늘어난 알림의 갱신 | 규칙 번호 + 묶는 기준 값 |
-| `logs.dlq` | 수집 · 정규화 파트 · 스트림 · 탐지 파트 · 백엔드 파트 | 사람이 본다 | 원본(백엔드 단계는 알림 메시지) + 실패한 단계 + 사유 코드 | 발생원 값. 수신 단계에서 헤더가 없으면 빈 값 |
+| `logs.raw.trail` | 수집 · 정규화 파트(수집 에이전트 · 재생 스크립트가 수집 포트로 직접 넣는다) | 수집 · 정규화 파트(NiFi 정규화) | [[TERM]]의 원본 로그 한 건의 바이트 그대로. 발생원은 cloudtrail이다 — 토픽이 말한다. 받은 시각은 Kafka 레코드 타임스탬프에 둔다 | 두지 않는다 |
+| `logs.raw.waf` | 수집 · 정규화 파트(수집 에이전트) | 수집 · 정규화 파트(NiFi 정규화) | 위와 같다. 발생원은 aws_waf다 | 두지 않는다 |
+| `logs.raw.juice` | 수집 · 정규화 파트(Fluent Bit) | 수집 · 정규화 파트(NiFi 정규화) | Fluent Bit kafka 출력의 레코드 하나(읽은 시각 · 파일 경로 · 읽은 위치 · 로그 줄 — `G-24_WebLog.md`). 발생원은 web이다 | 두지 않는다 |
+| `logs.normalized` | 수집 · 정규화 파트(NiFi 정규화) | 수집 · 정규화 파트(NiFi 적재) · 스트림 · 탐지 파트(탐지 잡) | [[TERM]]의 정규화 이벤트 하나 | 출발지, 없으면 로그를 낸 자원 |
+| `alerts.new` | 스트림 · 탐지 파트(탐지 잡) | 스트림 · 탐지 파트(알림 잡) | [[TERM]]의 탐지 결과 하나 — 한 탐지 주기에서 같은 규칙 · 같은 묶는 기준 값에 걸린 이벤트의 건수와 처음 · 마지막 발생 시각([[ALERT-Fields]]). 새 알림인지 갱신인지는 알림 잡이 PostgreSQL을 보고 정한다 | 규칙 번호 + 묶는 기준 값 |
+| `logs.dlq` | 수집 · 정규화 파트 · 스트림 · 탐지 파트(탐지 잡 · 알림 잡) | 사람이 본다 | 원본(알림 저장 단계는 탐지 결과 메시지) + 실패한 단계 + 사유 코드 | 발생원 값 |
 
-원본 토픽과 정규화 토픽에는 같은 로그가 두 번 들어 있을 수 있다. 수집 구간이 200을 받지 못한 묶음을 다시 보내기 때문이다. 토픽에서는 지우지 않고 적재와 탐지가 `event_id`로 가린다(`02-1_EventSchema.md` [[EVT-Id]]).
+토픽은 이 여섯뿐이다(원본 셋 · 정규화 · 알림 · DLQ). 원본 토픽은 v0.26(2026-12-06 팀장 결정)에 발생원마다 하나씩 셋으로 나눴다 — 그 전에는 `logs.raw` 하나였다. AI 탐지가 쓰려던 요청 · 결과 토픽(`ml.requests` · `ml.results`)은 만들지 않는다 — AI 탐지를 범위에서 뺐다(2026-12-04, v0.23).
 
-원본 토픽의 값을 원본 바이트 그대로 두는 이유(2026-12-03 로컬 검증 반영): `event_id`는 원본 바이트로 계산하므로 값에 다른 것을 덧붙이면 계산할 때 다시 떼어 내야 한다. 발생원과 받은 시각은 키 · 헤더 · 타임스탬프에 이미 있다.
+**발생원은 토픽으로 가린다(v0.26).** 발생원 값([[EVT-Source]])마다 원본 토픽이 하나다 — cloudtrail은 `logs.raw.trail`, aws_waf는 `logs.raw.waf`, web은 `logs.raw.juice`. 보내는 쪽은 자기 발생원의 토픽에만 넣는다. 정규화는 읽은 토픽으로 발생원을 정하고, 레코드 헤더와 메시지 키는 붙어 있어도 보지 않는다. v0.25까지의 "헤더 `X-Log-Source`를 먼저 보고 없으면 메시지 키" 규칙과 DLQ 사유 `UNKNOWN_SOURCE`는 없앴다. 다른 발생원의 본문이 들어오면 그 토픽의 발생원으로 정규화하다 실패해 DLQ로 간다 — JSON이면 `MISSING_REQUIRED`, JSON이 아니면 `PARSE_ERROR`다(2026-12-06 로컬 재검증, `38_v0.26_변경기록_1206.md` 3절). 원본 토픽에 메시지 키를 두지 않는 이유: 발생원은 토픽이 말하고, 키를 발생원 값으로 고정하면 한 토픽의 메시지가 모두 한 파티션에 몰린다.
+
+원본 토픽과 정규화 토픽에는 같은 로그가 두 번 들어 있을 수 있다. 보내는 쪽이 브로커의 확인(ack)을 받지 못한 건을 다시 보내기 때문이다. 토픽에서는 지우지 않고 적재와 탐지가 `event_id`로 가린다(`02-1_EventSchema.md` [[EVT-Id]]).
+원본 토픽에는 보내는 쪽 셋이 관제 대상 VPC에서 인터넷 · 수집 포트(NLB)를 거쳐 직접 넣는다(v0.22, 데이터 흐름도 v3). NiFi에는 수신 흐름이 없고 원본 토픽을 소비자로 읽는다. 그래서 NiFi가 내려가 있어도 원본은 토픽에 쌓이고, NiFi가 돌아오면 그 자리부터 읽는다. 바깥에서 닿는 리스너와 클러스터 안의 리스너는 따로 둔다(`G-03_CloudSkeleton.md`).
+
+바깥 리스너에는 계정 인증(SASL)과 토픽별 권한(ACL)을 넣지 않는다(2026-12-05 팀장 결정). 접근 제한은 NLB 보안 그룹 하나라, 허용한 주소(수집 에이전트 서버)에서는 여섯 토픽 모두에 쓰고 읽을 수 있다 — 남는 위험이다(기본 설계서 TH-5). 그래서 "쓰기 권한이 없다"는 오류는 생기지 않는다.
+
+원본 토픽의 값을 원본 바이트 그대로 두는 이유(2026-12-03 로컬 검증 반영): `event_id`는 원본 바이트로 계산하므로 값에 다른 것을 덧붙이면 계산할 때 다시 떼어 내야 한다. 발생원은 토픽이, 받은 시각은 레코드 타임스탬프가 말한다(v0.26 — 그 전에는 발생원을 키와 헤더에 두었다).
 
 정규화 토픽의 키를 출발지로 두는 이유: 같은 출발지의 이벤트가 같은 파티션에 순서대로 들어가야 건수를 세는 탐지가 정확하다.
 
 | 설정 | 값 | 비고 |
 |---|---|---|
-| 복제 수 | 3 | 브로커 3대(Kafka 4.2 이상 · KRaft) |
+| 복제 수 | 3 | 브로커 3대(Kafka 4.3.2 · KRaft — 버전의 정본은 기본 설계서 §4.3). 보내는 쪽은 `acks=all`로 확인을 받는다 |
 | 보관 | 24시간 | 디스크가 브로커마다 15GB이고 클러스터를 매일 지운다. 오래 두는 것은 검색 저장소가 맡는다 |
+| 토픽 자동 생성 | 끔(`auto.create.topics.enable=false`) | 여섯 토픽은 기동 절차가 만든다(만드는 일은 `G-03_CloudSkeleton.md`의 범위다 — v0.27). 켜 두면 보내는 쪽이 토픽 이름을 틀리게 적어도 오류 없이 새 토픽이 생기고 로그가 거기에 쌓여 사라진 것처럼 보인다. 꺼 두어야 "없는 토픽" 오류가 나고 보내는 쪽이 경보를 낸다(`G-23_NoLoss.md`). 2026-12-05 검수에서 더했다 `[초안 — 인프라 · 수집 담당 확인]` |
 | 파티션 수 · 소비자 그룹 이름 | 정하지 않았다 | 스트림 · 탐지 파트가 정해 이 표에 더한다. 바꾸면 전후 처리량을 적는다 |
 
 ## 2. 처리 실패 메시지 — DLQ {#TOPIC-DLQ}
-수신 · 정규화 · 적재 · 탐지 · 알림 저장에 실패한 메시지는 `logs.dlq`로 보내고 다음 메시지로 넘어간다. 멈추지 않는다.
+정규화 · 적재 · 탐지 · 알림 저장에 실패한 메시지는 `logs.dlq`로 보내고 다음 메시지로 넘어간다. 멈추지 않는다.
 
 | 사유 코드 | 단계 | 뜻 |
 |---|---|---|
-| `UNKNOWN_SOURCE` | 수신 | `X-Log-Source` 헤더가 없거나 발생원 값([[EVT-Source]])이 아니다. 보낸 쪽은 200을 받고, 묶음은 원본 토픽에 들어가지 않는다 |
 | `PARSE_ERROR` | 정규화 | 원본을 읽을 수 없다 |
-| `MISSING_REQUIRED` | 정규화 | 필수 필드를 채울 수 없다 |
+| `MISSING_REQUIRED` | 정규화 | 필수 필드를 채울 수 없다. 다른 발생원의 본문이 잘못된 토픽에 들어온 경우도 대개 이 사유다(v0.26) |
 | `INVALID_VALUE` | 정규화 | 허용 값이 아니다 |
 | `INDEX_REJECTED` | 적재 | 검색 저장소가 문서를 거부했다 |
 | `RULE_ERROR` | 탐지 | 규칙을 평가하다 오류가 났다 |
-| `ALERT_SAVE_FAILED` | 백엔드 | 알림과 처리 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다(`G-10a_AlertFeed.md`) |
+| `ALERT_SAVE_FAILED` | 알림 저장(알림 잡) | 알림과 처리 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다(`G-07_AlertFeed.md`) |
 
-`UNKNOWN_SOURCE`와 `ALERT_SAVE_FAILED`는 2026-12-03 로컬 검증을 반영해 더했다. 앞의 것은 NiFi ListenHTTP가 헤더에 따라 400을 낼 수 없어서(응답 코드가 고정값), 뒤의 것은 알림 저장이 롤백된 뒤 건너뛰면 알림이 PostgreSQL에서 사라지기 때문이다. 변경 기록: `27_검증_반영_변경기록_1203.md` C-01 · C-06.
+`UNKNOWN_SOURCE`와 `ALERT_SAVE_FAILED`는 2026-12-03 로컬 검증을 반영해 더했다(변경 기록 `27_검증_반영_변경기록_1203.md` C-01 · C-06). 2026-12-05(v0.22)에 데이터 흐름도 v3에 맞춰 둘의 단계를 옮겼다 — `UNKNOWN_SOURCE`는 NiFi 수신(ListenHTTP)이 없어져 정규화가 가리고, `ALERT_SAVE_FAILED`는 백엔드가 아니라 Spark 알림 잡이 낸다. 알림 저장이 롤백된 뒤 건너뛰면 알림이 PostgreSQL에서 사라지므로 DLQ에 남긴다(`32_v3_반영_변경기록_1205.md` V-02 · V-05). 2026-12-05(v0.25)에 로컬 재검증(`37_로컬_재검증_결과.md`)을 반영해 `UNKNOWN_SOURCE`의 조건을 "헤더가 없으면 메시지 키를 본다"로 고쳤다 — Fluent Bit의 kafka 출력이 레코드 헤더를 붙이지 못한다. 2026-12-06(v0.26)에 `UNKNOWN_SOURCE`를 없앴다 — 발생원을 토픽으로 가리므로 모르는 발생원이 생기지 않는다. 사유 코드는 일곱 → 여섯이다.
 
 ## 3. 테스트
+아래 세 이름은 스토리 명세 9절의 행으로 닫는다(v0.27 — `41_전체_검증_결과_1206.md`의 지적). 같은 이름의 행은 스토리 명세에 없고 인수조건 집계(195행)에도 들어가지 않는다. 짝은 이름 목록 아래 표에 있다.
+
 test_normalized_topic_carries_schema_events_only
 test_failed_message_goes_to_dlq_with_reason
 test_pipeline_continues_after_failed_message
+
+| 이 문서의 이름 | 닫는 스토리 행 |
+|---|---|
+| test_normalized_topic_carries_schema_events_only | `test_collect_cloudtrail_sample_normalizes`(G-04) — 정규화 토픽의 건이 전부 스키마 검사를 통과한다. `test_collect_awswaf_sample_normalizes`(G-13)는 건수 · 발생원 값 · DLQ 0건만 본다(v0.28 — 발생원 값을 더해 적었다. 스키마 검사는 Then에 없다) |
+| test_failed_message_goes_to_dlq_with_reason | 사유마다 한 행 — `test_collect_broken_json_goes_to_dlq` · `test_collect_missing_required_goes_to_dlq` · `test_collect_invalid_value_goes_to_dlq`(G-04) · `test_collect_wrong_topic_body_goes_to_dlq`(G-13) · `test_load_unknown_field_is_rejected`(G-05 — `INDEX_REJECTED`. v0.28에서 더했다. 사유 여섯 가운데 이 짝이 빠져 있었다) · `test_detect_rule_error_goes_to_dlq`(G-06) · `test_alert_save_failure_goes_to_dlq`(G-07) |
+| test_pipeline_continues_after_failed_message | `test_collect_broken_json_goes_to_dlq`(G-04 — 깨진 한 건 뒤의 정상 한 건이 정규화 토픽에 간다) · `test_detect_rule_error_goes_to_dlq`(G-06) · `test_alert_save_failure_goes_to_dlq`(G-07 — 둘째 건이 저장된다) |

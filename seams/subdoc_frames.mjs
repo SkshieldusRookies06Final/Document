@@ -10,9 +10,10 @@
 // 그 기능의 결정(엔드포인트 · 규칙 · 예외 · 화면 · 테스트)은 비워 둔다 — 쓰는 사람 몫이다.
 // --check: 없음 · 틀 그대로 · 결정과 이유가 모자란 문서가 하나라도 있으면 exit 1 · 전부 접수됐으면 exit 0(막힌 곳은 목록으로 낸다) · 상위나 하위 목록 표를 못 찾으면 exit 2.
 // 9절 시나리오: 행 하나 = 테스트 이름 · 스토리(G-nn) · Given · When · Then. 기본은 세기만 한다(상태 칸에 "시나리오 N행 · 미완 M") — --gwt 를 줘야 판정에 넣는다.
+// 결정과 이유(8절): 2026-12-08부터 docs/adr/<같은 파일 이름>에 적는다. 8절이 ../adr/ 파일을 가리키면 그 파일의 표를 세고, 틀을 만들 때 adr 파일도 같이 만든다.
 // 이 스크립트는 내용을 검증하지 않는다 — 접수된 문서는 spec-freeze-gate 의 tree_gate.py · audit.py 로 간다.
 // 의존성 0 (Node 18+).
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MARK = "<!-- 틀: 다 채우면 이 줄을 지운다 -->";
@@ -25,7 +26,14 @@ const die = (m) => { console.error(m); process.exit(2); };
 if (!dir || !existsSync(dir)) die("사용: node seams/subdoc_frames.mjs <정본 디렉토리> [--check] [--upper 02_DevSpec.md]");
 
 const mds = readdirSync(dir).filter((f) => f.endsWith(".md"));
-const read = (f) => readFileSync(join(dir, f), "utf8");
+// 2026-12-08(ADR-123): 인수 시나리오 행은 <dir>/../stories/G-번호.md(조각은 번호 뒤에 글자)에 있다 — 스토리 명세의 9절 머리 바로 아래에 끼워 읽는다(파일은 고치지 않는다)
+const storyDir = join(dir, "..", "stories");
+const storyRows = (f) => {
+  const m = f.match(/^(G-\d+)_/); if (!m || !existsSync(storyDir)) return [];
+  return readdirSync(storyDir).filter((n) => new RegExp(`^${m[1]}[a-z]?\\.md$`).test(n)).sort()
+    .flatMap((n) => readFileSync(join(storyDir, n), "utf8").split(/\r?\n/).filter((l) => /^\| test_/.test(l)));
+};
+const read = (f) => { const t = readFileSync(join(dir, f), "utf8"); const rows = storyRows(f); return rows.length ? t.replace(/^(##\s*9\.[^\n]*\n)/m, (h) => h + rows.join("\n") + "\n") : t; };
 const upper = opt("--upper") ?? mds.filter((f) => /^\d\d_/.test(f) && /^>\s*트리:\s*상위/m.test(read(f))).sort().at(-1);
 if (!upper || !existsSync(join(dir, upper))) die("상위 문서(헤더 '> 트리: 상위')를 못 찾았다 — --upper 로 지정한다");
 const U = read(upper);
@@ -89,11 +97,19 @@ const state = (s) => {
   if (t.includes(MARK)) return { st: "틀 그대로", open: [] };
   const m = t.match(/^##\s*막힌 곳[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
   const open = (m ? m[1] : "").replace(/<!--[\s\S]*?-->/g, "").split("\n").map((x) => x.replace(/^[-*\d.\s]+/, "").trim()).filter((x) => x && !/^없음\.?$/.test(x));
-  // 결정과 이유: 표의 데이터 행 중 세 칸이 다 찬 것만 센다
+  // 결정과 이유: 표의 데이터 행 중 세 칸이 다 찬 것만 센다.
+  // 2026-12-08부터 결정은 docs/adr/G-xx_….md에 적는다 — 8절이 그 파일을 가리키면 그 파일의 표를 센다(가리키지 않으면 8절 안의 표를 센다)
   const w = t.match(/^##\s*\d*\.?\s*결정과 이유[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
-  const why = (w ? w[1] : "").replace(/<!--[\s\S]*?-->/g, "").split("\n").filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l)).slice(1)
+  let whyText = w ? w[1] : "", whyWhere = "";
+  const link = whyText.match(/\]\((\.\.\/adr\/[^)\s]+\.md)\)/) ?? whyText.match(/`(\.\.\/adr\/[^`\s]+\.md)`/);
+  if (link) {
+    const ap = join(dir, link[1]);
+    if (!existsSync(ap)) return { st: `결정 파일 없음 — ${link[1]}`, open, short: true };
+    whyText = readFileSync(ap, "utf8"); whyWhere = "(adr)";
+  }
+  const why = whyText.replace(/<!--[\s\S]*?-->/g, "").split("\n").filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l)).slice(1)
     .filter((l) => { const c = cells(l); return c.length >= 3 && c.slice(0, 3).every(Boolean); }).length;
-  if (why < WHY) return { st: `이유 ${why}행 — ${WHY}행 이상 필요`, open, short: true };
+  if (why < WHY) return { st: `이유 ${why}행${whyWhere} — ${WHY}행 이상 필요`, open, short: true };
   // 인수 시나리오: 9절 표에서 테스트 이름이 있는 행. 다섯 칸(이름 · 스토리 G-nn · Given · When · Then)이 다 차야 완성이다
   const sc = scenarios(t);
   const scTxt = sc.old ? ` · 시나리오 옛 형식 ${sc.old}줄(표로 옮긴다)` : ` · 시나리오 ${sc.rows}행${sc.bad ? ` · 미완 ${sc.bad}` : ""}`;
@@ -164,10 +180,7 @@ ${menu}
 <!-- 화면이 있으면 로딩 · 정상 · 빈 결과 · 에러 각각 무엇이 보이는가. 없으면 "해당 없음". -->
 
 ## 8. 결정과 이유
-<!-- 이 기능에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 발표에서 "왜 이렇게 했나"에 답할 내용이다.
-     "다른 선택지" 칸이 비면 결정이 아니다(고를 것이 없었다는 뜻). 이유는 한두 문장, 내 말로 쓴다. 상위가 정한 것은 여기 적지 않는다. -->
-| 정한 것 | 다른 선택지 | 이렇게 정한 이유 |
-|---|---|---|
+이 스토리의 결정과 이유는 [\`../adr/${s.file}\`](../adr/${s.file})에 적는다.
 
 ## 9. 테스트
 <!-- 인수 시나리오 표다. 3절 규칙과 4절 예외 한 줄마다 한 행 — 되는 경우 하나 이상, 안 되는 경우는 4절 행 수만큼.
@@ -180,6 +193,18 @@ ${menu}
 ## 막힌 곳
 <!-- 상위에 답이 없어 못 정한 것 · 다른 기능과 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
 `);
-  made++; console.log(`틀 생성: ${join(dir, s.file)}  (오너 ${s.owner || "미정"})`);
+  // 결정 기록 파일(docs/adr/) — 8절이 가리킨다. 이미 있으면 건드리지 않는다
+  const adrDir = join(dir, "..", "adr"), ap = join(adrDir, s.file);
+  if (!existsSync(adrDir)) mkdirSync(adrDir, { recursive: true });
+  if (!existsSync(ap)) writeFileSync(ap, `# ${num} 결정과 이유
+
+> 스토리 명세 [\`../spec/${s.file}\`](../spec/${s.file})의 8절이다. 이 스토리에서 담당이 정한 것만 적는다 — 상위가 정한 것은 적지 않는다.
+
+<!-- 이 기능에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 발표에서 "왜 이렇게 했나"에 답할 내용이다.
+     "다른 선택지" 칸이 비면 결정이 아니다(고를 것이 없었다는 뜻). 이유는 한두 문장, 내 말로 쓴다. -->
+| 정한 것 | 다른 선택지 | 이렇게 정한 이유 |
+|---|---|---|
+`);
+  made++; console.log(`틀 생성: ${join(dir, s.file)} · ${ap}  (오너 ${s.owner || "미정"})`);
 }
 console.log(`기능 하위 ${feats.length}개 중 틀 ${made}개 생성. 접수 현황: --check`);

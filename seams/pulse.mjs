@@ -217,7 +217,14 @@ const scen = new Map(); const orphanScen = []; let scenFiles = 0, oldFmt = 0;
 if (existsSync(SPEC)) {
   const cellsOf = (l) => l.split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim());
   for (const f of readdirSync(SPEC).filter((n) => n.endsWith(".md")).sort()) {
-    const t = readFileSync(`${SPEC}/${f}`, "utf8");
+    let t = readFileSync(`${SPEC}/${f}`, "utf8");
+    // 2026-12-08(ADR-123): 인수 시나리오 행은 <SPEC>/../stories/G-번호.md(조각은 번호 뒤에 글자)에 있다 — 스토리 명세의 9절 머리 아래에 끼워 읽는다
+    const sid = f.match(/^(G-\d+)_/), sdir = `${SPEC}/../stories`;
+    if (sid && existsSync(sdir)) {
+      const rows = readdirSync(sdir).filter((n) => new RegExp(`^${sid[1]}[a-z]?\\.md$`).test(n)).sort()
+        .flatMap((n) => readFileSync(`${sdir}/${n}`, "utf8").split(/\r?\n/).filter((l) => /^\| test_/.test(l)));
+      if (rows.length) t = t.replace(/^(##\s*9\.[^\n]*\n)/m, (h) => h + rows.join("\n") + "\n");
+    }
     const m = t.match(/^##\s*9\.[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m); if (!m) continue;
     let used = false;
     for (const l of m[1].replace(/<!--[\s\S]*?-->/g, "").split("\n")) {

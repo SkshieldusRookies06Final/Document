@@ -1,4 +1,6 @@
 # 02-13 보고서(기간 통계 · 정탐 비율 · LLM 초안)
+
+> 12/8 결정 반영 전 — 정본은 docs/spec이다(2026-12-08 기본 설계서 v0.30). 이 초안의 내용이 정본과 다르면 정본이 맞다
 > 트리: 하위 · 상위: 02_DevSpec.md
 > 참조: [[TERM]] [[ERR]] [[NFR]] [[STORE]] [[ST-Alert]] [[EVT-Source]] [[ALERT-Priority]]
 

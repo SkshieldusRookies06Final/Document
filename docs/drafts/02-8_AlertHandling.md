@@ -1,4 +1,6 @@
 # 02-8 알림 저장 · 실시간 전달 · 확인과 종결 · 관제 메인 화면
+
+> 12/8 결정 반영 전 — 정본은 docs/spec이다(2026-12-08 기본 설계서 v0.30). 이 초안의 내용이 정본과 다르면 정본이 맞다
 > 트리: 하위 · 상위: 02_DevSpec.md
 > 참조: [[TERM]] [[FLOW]] [[ERR]] [[ST-Alert]] [[NFR]] [[STORE]] [[TOPIC-List]] [[TOPIC-DLQ]] [[ALERT-Fields]] [[ALERT-Priority]]
 

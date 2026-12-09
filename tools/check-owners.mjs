@@ -24,30 +24,41 @@ for (const f of files) DOC[f] = fs.readFileSync(path.join(ROOT, f), 'utf8').spli
 const short = f => f.replace('docs/spec/', '');
 const ID = /(?<!구)G-\d+[a-z]?(?:-[ab])?/g; // 구G-는 번호 재정렬(2026-12-06) 전의 옛 번호다
 const storyOf = f => { const b = path.basename(f); const m = b.match(/^(G-\d+[a-z]?(?:-[ab])?)_/); return m ? m[1] : null; };
+// 2026-12-08(ADR-123): 인수조건 행은 docs/stories/G-번호.md(조각은 G-번호 뒤에 글자)에 있다.
+// 스토리 명세의 "테스트" 절 끝에 끼워 읽는다 — 아래 검사는 "G-xx의 테스트"를 그 스토리 파일들의 행으로 본다(파일은 고치지 않는다).
+const storyDir = path.join(ROOT, 'docs/stories');
+const storyRows = id => !fs.existsSync(storyDir) ? [] : fs.readdirSync(storyDir).filter(f => new RegExp('^' + id + '[a-z]?\\.md$').test(f)).sort()
+  .flatMap(f => fs.readFileSync(path.join(storyDir, f), 'utf8').split(/\r?\n/).filter(l => /^\| test_/.test(l)));
+for (const f of files) {
+  const id = storyOf(f); if (!id) continue;
+  const L = DOC[f]; const s9 = L.findIndex(l => /^## 테스트/.test(l)); if (s9 < 0) continue;
+  let e = L.findIndex((l, i) => i > s9 && /^## /.test(l)); if (e < 0) e = L.length;
+  L.splice(e, 0, ...storyRows(id));
+}
 
-// 스토리 명세: 머리 · 1절 · 9절 · 막힌 곳의 줄 범위
+// 스토리 명세: 머리 · "이 기능이 하는 일" · "테스트" · 정하지 못한 것의 줄 범위
 const STORY = {};
 for (const f of files) {
   const id = storyOf(f); if (!id) continue;
   const L = DOC[f];
-  const head = L.slice(0, 12).join('\n');
-  const m = head.match(/릴리즈 (R\d) · 우선순위 (필수|권장) · 인수조건: 초안 (\d+)행/);
+  const head = L.slice(0, 30).join('\n'); // 머리의 > 참조: 목록이 길어 30줄까지 본다
+  const m = head.match(/릴리즈 (R\d) · 우선순위 (필수|권장|고도화) · 인수조건: 초안 (\d+)행/);
   if (!m) continue; // 나눈 표 · 지운 스토리
   const at = re => L.findIndex(l => re.test(l));
-  const s1 = at(/^## 1\./), s2 = at(/^## 2\./), s9 = at(/^## 9\./), task = at(/^## 태스크/), blk = at(/^## 막힌 곳/);
+  const s1 = at(/^## 이 기능이 하는 일/), s2 = at(/^## 엔드포인트/), s9 = at(/^## 테스트/), task = at(/^## 태스크/), blk = at(/^## 정하지 못한 것/);
   const settled = L.findIndex((l, i) => i > blk && /^아래는 이미 정해진 것/.test(l));
   STORY[id] = { id, file: f, L, release: m[1], priority: m[2], rows: +m[3], s1, s2, s9, task, blk, settled,
     sec(name) {
-      if (name === '1절') return [s1, s2 < 0 ? L.length : s2];
-      if (name === '9절') return [s9, blk < 0 ? L.length : blk];
-      if (name === '막힌 곳') return [blk, L.length];
+      if (name === '이 기능이 하는 일') return [s1, s2 < 0 ? L.length : s2];
+      if (name === '테스트') return [s9, blk < 0 ? L.length : blk];
+      if (name === '정하지 못한 것') return [blk, L.length];
       return [0, L.length];
     } };
 }
 const stories = Object.keys(STORY);
 const relNum = id => +STORY[id].release.slice(1);
 
-// 이력 줄인가 — 스토리 머리(1절 앞) · 변경 표 · 판별 목록 · "v0.x에서 …" 문단
+// 이력 줄인가 — 스토리 머리("이 기능이 하는 일" 앞) · 변경 표 · 판별 목록 · "v0.x에서 …" 문단
 function isHistory(f, i) {
   const L = DOC[f], l = L[i];
   const id = storyOf(f);
@@ -70,9 +81,9 @@ const FACTS = CFG.facts.map(fc => {
   const o = STORY[fc.owner]; let defLine = -1;
   if (!o) H('주인', fc.fact, `주인 스토리 ${fc.owner}가 없다`);
   else {
-    const re = new RegExp(fc.def); const [a, b] = o.sec('1절');
+    const re = new RegExp(fc.def); const [a, b] = o.sec('이 기능이 하는 일');
     for (let i = a; i < b; i++) if (re.test(o.L[i])) { defLine = i; break; }
-    if (defLine < 0) H('주인', fc.fact, `${fc.owner} 1절에 정의 줄이 없다(찾는 낱말: ${fc.def})`);
+    if (defLine < 0) H('주인', fc.fact, `${fc.owner}의 "이 기능이 하는 일"에 정의 줄이 없다(찾는 낱말: ${fc.def})`);
   }
   const rre = new RegExp(fc.rows || fc.find); const viewers = {};
   for (const id of (fc.rowsIn || stories)) for (const [i, l] of rowsOf(id)) if (rre.test(l)) (viewers[id] ||= []).push(l.match(/^\| (test_\w+)/)[1]);
@@ -82,7 +93,7 @@ const FACTS = CFG.facts.map(fc => {
 // ---------- 2. 이름 붙인 값
 const VALUES = {};
 for (const id of stories) {
-  const s = STORY[id]; const [a, b] = s.sec('1절');
+  const s = STORY[id]; const [a, b] = s.sec('이 기능이 하는 일');
   for (let i = a; i < b; i++) {
     const m = s.L[i].match(/^\| `([a-z][a-z0-9_]+)` \| (.*)\|\s*$/);
     if (m && m[1].includes('_')) (VALUES[m[1]] ||= []).push({ id, line: i, cell: m[2].trim() });
@@ -97,7 +108,7 @@ for (const [name, tabs] of Object.entries(VALUES)) {
     for (const t of tabs) { const m = t.cell.match(/정의는 (?<!구)(G-\d+[a-z]?(?:-[ab])?)/); if (m) pointed.add(m[1]); else if (!/정의는/.test(t.cell)) pointed.add(t.id); if (/정의는 이 스토리/.test(t.cell)) pointed.add(t.id); }
     if (pointed.size !== 1) H('값', name, `정의 스토리가 하나로 모이지 않는다: ${[...pointed].join(' · ') || '없음'} (표가 있는 곳: ${tabs.map(t => t.id).join(' · ')})`);
     owner = tabs.find(t => pointed.has(t.id)) || tabs[0];
-    const nums = new Set(tabs.map(t => (t.cell.match(/^[^(]+/) || [''])[0].trim()));
+    const nums = new Set(tabs.map(t => (t.cell.match(/^미정 — 담당이 정한다|^[^(]+/) || [''])[0].trim()));
     if (nums.size !== 1) H('값', name, `표마다 값이 다르다: ${[...nums].join(' / ')}`);
   }
   const users = {}; let inRows = [];
@@ -114,7 +125,7 @@ for (const [name, tabs] of Object.entries(VALUES)) {
 const pre = new RegExp('`((?:' + CFG.valuePrefixes.join('|') + ')_[a-z0-9_]+)`', 'g');
 const undefinedNames = {};
 for (const f of files) DOC[f].forEach((l, i) => { if (isHistory(f, i)) return; for (const m of l.matchAll(pre)) if (!VAL[m[1]] && !CFG.notValues.includes(m[1])) (undefinedNames[m[1]] ||= []).push(`${short(f)}:${i + 1}`); });
-for (const [n, w] of Object.entries(undefinedNames)) S('값', w[0], `\`${n}\` — 출발 값 표에 없는 이름이다(${w.length}곳)`);
+for (const [n, w] of Object.entries(undefinedNames)) S('값', w[0], `\`${n}\` — 정해진 값 표에 없는 이름이다(${w.length}곳)`);
 
 // ---------- 3. 가리킴 대조: 사실의 낱말 바로 뒤 괄호가 가리키는 스토리
 const POINT = [];
@@ -134,7 +145,7 @@ for (const fc of TARGETS) {
         const tail = l.slice(m.index + m[0].length, m.index + m[0].length + 160);
         let seg = null; const p = tail.search(/[(（]/);
         if (p >= 0 && p <= 40) { const q = tail.indexOf(')', p); seg = tail.slice(p, q < 0 ? undefined : q + 1); }
-        else { const d = tail.slice(0, 60).match(/(은|는|이|가|도) `?(?<!구)G-\d+[a-z]?(?:-[ab])?[^ ]*`?(가|이|에|의| 1절| 담당)/); if (d) seg = d[0]; }
+        else { const d = tail.slice(0, 60).match(/(은|는|이|가|도) `?(?<!구)G-\d+[a-z]?(?:-[ab])?[^ ]*`?(가|이|에|의| \[이 기능이 하는 일\]| 담당)/); if (d) seg = d[0]; }
         if (!seg) continue;
         const refs = new Set((stripOld(seg).match(ID) || []).filter(r => r !== me && STORY[r]));
         if (!refs.size) continue;
@@ -148,20 +159,21 @@ for (const fc of TARGETS) {
   POINT.push(st); for (const o of st.off) hard.push({ kind: '가리킴', where: o.where, msg: o.msg, key: o.key });
 }
 
-// ---------- 4. "G-xx 막힌 곳 / 1절 / 9절 / 출발 값 표"라고 가리킨 자리에 그 낱말이 있는가
+// ---------- 4. "G-xx 정하지 못한 것 / 이 기능이 하는 일 / 테스트 / 정해진 값 표"라고 가리킨 자리에 그 낱말이 있는가
+// 절은 제목 링크로 가리킨다: G-03 [이 기능이 하는 일](G-03_CloudSkeleton.md#이-기능이-하는-일)
 const STOP = new Set('정하 않았 있다 없다 이미 그것 것을 것은 어느 스토 담당 한다 된다 이다 이고 하는 에서 으로 같은 그대 위의 아래 이것 무엇 어떻 것이 수 있 때문 대로 까지 부터 에는 에도 이를 정한 적었 적는 올렸 열려 가리 그리 여기 정해 보는 행이 행은 행을 둔다 두지 한계 확인'.split(' '));
-const stems = s => { const out = new Set();
+const stems = s => { const out = new Set(); s = s.replace(/\]\([^)]*\)/g, ']');   // 링크 주소의 낱말은 세지 않는다
   for (const m of s.matchAll(/`([^`]+)`/g)) out.add('`' + m[1] + '`');
   for (const m of s.replace(/`[^`]*`/g, ' ').matchAll(/[가-힣]{2,}|[A-Za-z][A-Za-z0-9_-]{2,}/g)) { const w = /[가-힣]/.test(m[0]) ? m[0].slice(0, 2) : m[0].toLowerCase(); if (!STOP.has(w) && !/^g-\d/.test(w)) out.add(w); }
   return [...out]; };
-const secText = (id, name) => { const s = STORY[id]; const [a, b] = name === '출발 값 표' ? s.sec('1절') : s.sec(name); return a < 0 ? null : s.L.slice(a, b).join('\n'); };
+const secText = (id, name) => { const s = STORY[id]; const [a, b] = name === '정해진 값 표' ? s.sec('이 기능이 하는 일') : s.sec(name); return a < 0 ? null : s.L.slice(a, b).join('\n'); };
 const PTR = { total: 0, strongOk: 0, weakOk: 0 };
-const ptrRe = /(?<!구)(G-\d+[a-z]?(?:-[ab])?)(?:\([^)]*\))?(?:의)? ?(막힌 곳|1절|9절|출발 값 표)/g;
+const ptrRe = /(?<!구)(G-\d+[a-z]?(?:-[ab])?)(?:\([^)]*\))?(?:의)? ?(정하지 못한 것|\[이 기능이 하는 일\]\([^)]*\)|\[테스트\]\([^)]*\)|정해진 값 표)/g;
 for (const f of files) {
   DOC[f].forEach((l, i) => {
     if (isHistory(f, i)) return;
     for (const m of l.matchAll(ptrRe)) {
-      const id = m[1], name = m[2]; const where = `${short(f)}:${i + 1}`;
+      const id = m[1], name = m[2].replace(/^\[([^\]]+)\].*$/, '$1'); const where = `${short(f)}:${i + 1}`;
       if (!STORY[id]) { S('자리', where, `${id} ${name} — 그런 스토리 명세가 없다`); continue; }
       PTR.total++;
       const text = secText(id, name);
@@ -183,16 +195,16 @@ for (const f of files) {
   });
 }
 
-// ---------- 5. README "정하지 못해 막힌 곳" 표의 "어디에" 칸
+// ---------- 5. README "정하지 못한 것" 표의 "어디에" 칸
 const RB = { rows: 0, cells: 0 };
-{ const L = DOC['README.md']; const a = L.findIndex(l => /^## 정하지 못해 막힌 곳/.test(l)); const b = L.findIndex((l, i) => i > a && /^## /.test(l));
+{ const L = DOC['README.md']; const a = L.findIndex(l => /^## 정하지 못한 것/.test(l)); const b = L.findIndex((l, i) => i > a && /^## /.test(l));
   for (let i = a + 1; i < b; i++) { const c = L[i].split('|').map(x => x.trim()); if (c.length < 4 || /^-+$/.test(c[1]) || c[1] === '무엇') continue;
     RB.rows++; const what = c[1], whereCell = stripOld(c[c.length - 2]); const st = stems(what);
     for (const id of new Set(whereCell.match(ID) || [])) { if (!STORY[id]) continue; RB.cells++;
-      const text = secText(id, '막힌 곳'); const hit = st.filter(x => text && text.includes(x)).length;
-      if (!text || (st.length >= 3 && hit / st.length < 0.4)) S('README 막힌 곳', `README.md:${i + 1}`, `"${what.slice(0, 50)}" — ${id} 막힌 곳에서 낱말을 못 찾았다(${hit}/${st.length})`); } } }
+      const text = secText(id, '정하지 못한 것'); const hit = st.filter(x => text && text.includes(x)).length;
+      if (!text || (st.length >= 3 && hit / st.length < 0.4)) S('README 정하지 못한 것', `README.md:${i + 1}`, `"${what.slice(0, 50)}" — ${id} 정하지 못한 것에서 낱말을 못 찾았다(${hit}/${st.length})`); } } }
 
-// ---------- 6. 기본 설계서 §3 · §13 · §15 · PRD 요구 표의 "정의 위치" 칸이 주인 표와 같은가
+// ---------- 6. 기본 설계서 흐름 · 저장 · 위협 모델 · 화면 목록 · PRD 요구 표의 "정의 위치" 칸이 주인 표와 같은가
 const DEFCOL = { rows: 0, checked: 0 };
 function defCol(f, startRe, endRe, label) {
   const L = DOC[f]; const a = L.findIndex(l => startRe.test(l)); const b = endRe ? L.findIndex((l, i) => i > a && endRe.test(l)) : L.length;
@@ -203,32 +215,32 @@ function defCol(f, startRe, endRe, label) {
       const ok = [fc.owner, ...(fc.alsoOwner || [])];
       if (!ok.some(o => pointed.has(o))) S('정의 위치', `${short(f)}:${i + 1}`, `${label} ${c[1]} — "${fc.fact}"를 말하는데 정의 위치 칸에 주인 ${fc.owner}가 없다(칸: ${[...pointed].join(' · ')})`); } }
 }
-defCol('docs/spec/02_DevSpec.md', /^## 3\. 흐름/, /^## 4\./, '§3');
-defCol('docs/spec/02_DevSpec.md', /^## 7\. 저장/, /^## 8\./, '§7');
-defCol('docs/spec/02_DevSpec.md', /^## 13\. 위협/, /^## 15\./, '§13');
-defCol('docs/spec/02_DevSpec.md', /^## 15\. 화면/, /^## 16\./, '§15');
+defCol('docs/spec/02_DevSpec.md', /^## 흐름/, /^## 규약/, '흐름');
+defCol('docs/spec/02_DevSpec.md', /^## 저장/, /^## 실행 환경/, '저장');
+defCol('docs/spec/02_DevSpec.md', /^## 위협/, /^## 화면 목록/, '위협 모델');
+defCol('docs/spec/02_DevSpec.md', /^## 화면 목록/, /^## API 목록/, '화면 목록');
 defCol('docs/spec/01_PRD.md', /^## /, null, 'PRD');
 
-// ---------- 7. 주인이 없는 사실이 가리킨 막힌 곳에 실제로 열려 있는가
-for (const u of CFG.unowned) for (const id of u.where) { const t = secText(id, '막힌 곳'); if (!t || !new RegExp(u.find).test(t)) H('주인 없음', u.fact, `${id} 막힌 곳에 "${u.find}"가 없다`); }
+// ---------- 7. 주인이 없는 사실이 가리킨 정하지 못한 것에 실제로 열려 있는가
+for (const u of CFG.unowned) for (const id of u.where) { const t = secText(id, '정하지 못한 것'); if (!t || !new RegExp(u.find).test(t)) H('주인 없음', u.fact, `${id} 정하지 못한 것에 "${u.find}"가 없다`); }
 
 // ---------- 내보내기
 if (args.has('--write')) {
   const o = [];
   const loc = (id, i) => `\`${short(STORY[id].file)}:${i + 1}\``;
   o.push('# 주인 표 — 사실마다 정의가 있는 스토리 하나', '',
-    '이 문서는 `tools/check-owners.mjs --write`가 만든다. 손으로 고치지 않는다 — 사실을 더하거나 주인을 바꾸려면 `tools/owners-facts.json`을 고치고 다시 만든다. 이름 붙인 값은 스토리 명세 1절의 출발 값 표에서 읽는다.', '',
-    '- **주인**은 그 사실의 정의가 1절에 있는 스토리다. 다른 문서가 그 사실을 가리킬 때는 주인을 가리킨다.',
-    '- **보는 행**은 9절에서 그 사실을 관찰하는 행이다. "행이 있다"는 뜻으로는 그 스토리를 가리켜도 된다.',
+    '이 문서는 `tools/check-owners.mjs --write`가 만든다. 손으로 고치지 않는다 — 사실을 더하거나 주인을 바꾸려면 `tools/owners-facts.json`을 고치고 다시 만든다. 이름 붙인 값은 스토리 명세 "이 기능이 하는 일"의 정해진 값 표에서 읽는다.', '',
+    '- **주인**은 그 사실의 정의가 스토리 명세 "이 기능이 하는 일"에 있는 스토리다. 다른 문서가 그 사실을 가리킬 때는 주인을 가리킨다.',
+    '- **보는 행**은 스토리 파일의 인수조건(스토리 명세 "테스트")에서 그 사실을 관찰하는 행이다. "행이 있다"는 뜻으로는 그 스토리를 가리켜도 된다.',
     '- 줄 번호는 만든 때의 것이다. 문서를 고치면 다시 만든다(`node tools/check-owners.mjs --write`).',
     '- 검사: `node tools/check-owners.mjs` — 주인을 벗어난 가리킴 · 가리킨 자리에 낱말이 없는 줄 · 정의가 둘인 값을 찾는다.', '',
-    `## 1. 사실 (${FACTS.length}행)`, '', '| 사실 | 주인 스토리(정의 줄) | 보는 행이 있는 스토리 | 옮긴 이력 |', '|---|---|---|---|');
+    `## 사실 (${FACTS.length}행)`, '', '| 사실 | 주인 스토리(정의 줄) | 보는 행이 있는 스토리 |', '|---|---|---|');
   for (const fc of FACTS) { const v = Object.entries(fc.viewers).map(([id, r]) => `${id}(${r.map(x => '`' + x + '`').join(' · ')})`).join(' · ');
-    o.push(`| ${fc.fact} | ${fc.owner} — ${fc.defLine >= 0 ? loc(fc.owner, fc.defLine) : '정의 줄 없음'}${fc.alsoOwner ? ` (같이: ${fc.alsoOwner.join(' · ')})` : ''} | ${v || fc.rowsNote || '없음'}${v && fc.rowsNote ? ' — ' + fc.rowsNote : ''} | ${fc.history} |`); }
-  o.push('', `## 2. 주인이 없는 사실 (${CFG.unowned.length}행)`, '', '| 사실 | 주인 | 열려 있는 곳 | 메모 |', '|---|---|---|---|');
-  for (const u of CFG.unowned) o.push(`| ${u.fact} | 없음 — 팀장이 정한다 | ${u.where.map(x => x + ' 막힌 곳').join(' · ')} | ${u.note} |`);
+    o.push(`| ${fc.fact} | ${fc.owner} — ${fc.defLine >= 0 ? loc(fc.owner, fc.defLine) : '정의 줄 없음'}${fc.alsoOwner ? ` (같이: ${fc.alsoOwner.join(' · ')})` : ''} | ${v || fc.rowsNote || '없음'}${v && fc.rowsNote ? ' — ' + fc.rowsNote : ''} |`); }
+  o.push('', `## 주인이 없는 사실 (${CFG.unowned.length}행)`, '', '| 사실 | 주인 | 열려 있는 곳 | 메모 |', '|---|---|---|---|');
+  for (const u of CFG.unowned) o.push(`| ${u.fact} | 없음 — 계획 회의에서 정한다 | ${u.where.map(x => x + ' 정하지 못한 것').join(' · ')} | ${u.note} |`);
   const names = Object.values(VAL).sort((a, b) => a.name.localeCompare(b.name));
-  o.push('', `## 3. 이름 붙인 값 (${names.length}행)`, '', '정의는 출발 값 표가 있는 스토리다. 표가 여러 스토리에 있으면 "정의는 G-xx"라고 적힌 쪽이 주인이다.', '', '| 이름 | 값 | 정의 스토리(표의 줄) | 쓰는 곳 | 9절 행이 쓰는 스토리 |', '|---|---|---|---|---|');
+  o.push('', `## 이름 붙인 값 (${names.length}행)`, '', '정의는 정해진 값 표가 있는 스토리다. 표가 여러 스토리에 있으면 "정의는 G-xx"라고 적힌 쪽이 주인이다.', '', '| 이름 | 값 | 정의 스토리(표의 줄) | 쓰는 곳 | 인수조건 행이 쓰는 스토리 |', '|---|---|---|---|---|');
   for (const v of names) o.push(`| \`${v.name}\` | ${v.value.replace(/\|/g, '/')} | ${v.owner}(${STORY[v.owner].release}) — ${loc(v.owner, v.line)} | ${Object.keys(v.users).filter(u => u !== v.owner).join(' · ') || '—'} | ${v.inRows.join(' · ') || '없음'} |`);
   fs.writeFileSync(path.join(ROOT, 'docs/OWNERS.md'), o.join('\n') + '\n');
   console.log(`docs/OWNERS.md — 사실 ${FACTS.length}행 · 주인 없음 ${CFG.unowned.length}행 · 이름 붙인 값 ${names.length}행`);
@@ -241,8 +253,8 @@ console.log('\n[가리킴 대조] 사실 | 낱말이 나온 곳 | 스토리를 �
 for (const p of POINT.filter(p => !p.isValue)) console.log(`  ${p.fact} | ${p.found} | ${p.pointing} | ${p.same} | ${p.off.length}`);
 { const v = POINT.filter(p => p.isValue); const sum = k => v.reduce((a, p) => a + (k === 'off' ? p.off.length : p[k]), 0);
   console.log(`  이름 붙인 값 ${v.length}개(합) | ${sum('found')} | ${sum('pointing')} | ${sum('same')} | ${sum('off')}`); }
-console.log(`\n[자리] "G-xx 막힌 곳 · 1절 · 9절 · 출발 값 표" 가리킴 ${PTR.total}곳 — 이름으로 확인 ${PTR.strongOk} · 낱말로 확인 ${PTR.weakOk}`);
-console.log(`[README 막힌 곳 표] ${RB.rows}행 · "어디에" 칸의 스토리 ${RB.cells}곳`);
+console.log(`\n[자리] "G-xx 정하지 못한 것 · 이 기능이 하는 일 · 테스트 · 정해진 값 표" 가리킴 ${PTR.total}곳 — 이름으로 확인 ${PTR.strongOk} · 낱말로 확인 ${PTR.weakOk}`);
+console.log(`[README 정하지 못한 것 표] ${RB.rows}행 · "어디에" 칸의 스토리 ${RB.cells}곳`);
 console.log(`[정의 위치 칸] 스토리를 가리킨 행 ${DEFCOL.rows} · 주인 표의 사실을 말하는 곳 ${DEFCOL.checked}`);
 console.log(`\n어긋남(고쳐야 한다) ${hard.length}건`); for (const h of hard) console.log(`  [${h.kind}] ${h.where} — ${h.msg}${h.key ? `\n      (그대로 두려면 owners-reviewed.txt에: ${h.key})` : ''}`);
 console.log(`\n사람이 볼 것 ${soft.length}건`); for (const s of soft) console.log(`  [${s.kind}] ${s.where} — ${s.msg}\n      (읽고 그대로 두려면: ${s.key})`);

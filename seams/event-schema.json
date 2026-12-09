@@ -20,6 +20,8 @@
     "cloud_account": {"type": "string"},
     "cloud_region":  {"type": "string"},
     "src_country":   {"type": "string"},
+    "asset_name":    {"type": "string"},
+    "asset_criticality": {"type": "string"},
     "message":       {"type": "string", "required": true},
     "raw":           {"type": "string", "required": true} },
   "additional": false }

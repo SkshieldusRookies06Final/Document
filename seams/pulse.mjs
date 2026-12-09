@@ -3,7 +3,7 @@
 //
 //   node seams/pulse.mjs [--days 7] [--stale 3] [--ticket-days 5] [--wip 2] [--main main]
 //                        [--team-file team.txt] [--goals GOALS.md] [--tasks tasks] [--spec docs/spec] [--now YYYY-MM-DD]
-//   node seams/pulse.mjs --stories                스토리 보드 — 제품 백로그(목표 원장)의 행 전부를 스토리로 보고, 행마다 인수 시나리오 수(기능 명세서 9절 표의 스토리 칸)와
+//   node seams/pulse.mjs --stories                스토리 보드 — 제품 백로그(목표 원장)의 행 전부를 스토리로 보고, 행마다 인수 시나리오 수(기능 명세서 "테스트" 절의 표의 스토리 칸)와
 //                                                 그 스토리에 달린 티켓(담당 · main에 들어감/진행/미착수)을 한 표로 낸다. 기본 출력에는 탐색·실행 중인 스토리만 나온다.
 //   node seams/pulse.mjs --gate [--must-closed]   게이트 모드 — 목표 원장만 판정한다: NO-EVIDENCE·NO-TICKET이 있으면 exit 1,
 //                                                 --must-closed면 필수 행이 남아도 exit 1, GOALS.md를 못 읽으면 exit 2. 사람 신호는 판정에 쓰지 않는다.
@@ -211,14 +211,21 @@ else {
   }
 }
 
-// ── 5. 스토리 — 백로그 행마다 인수 시나리오(기능 명세서 9절 표)와 티켓을 모은다
+// ── 5. 스토리 — 백로그 행마다 인수 시나리오(기능 명세서 "테스트" 절의 표)와 티켓을 모은다
 const ALLSTORIES = args.includes("--stories");
 const scen = new Map(); const orphanScen = []; let scenFiles = 0, oldFmt = 0;
 if (existsSync(SPEC)) {
   const cellsOf = (l) => l.split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim());
   for (const f of readdirSync(SPEC).filter((n) => n.endsWith(".md")).sort()) {
-    const t = readFileSync(`${SPEC}/${f}`, "utf8");
-    const m = t.match(/^##\s*9\.[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m); if (!m) continue;
+    let t = readFileSync(`${SPEC}/${f}`, "utf8");
+    // 2026-12-08(ADR-123): 인수 시나리오 행은 <SPEC>/../stories/G-번호.md(조각은 번호 뒤에 글자)에 있다 — 스토리 명세의 "테스트" 절 머리 아래에 끼워 읽는다
+    const sid = f.match(/^(G-\d+)_/), sdir = `${SPEC}/../stories`;
+    if (sid && existsSync(sdir)) {
+      const rows = readdirSync(sdir).filter((n) => new RegExp(`^${sid[1]}[a-z]?\\.md$`).test(n)).sort()
+        .flatMap((n) => readFileSync(`${sdir}/${n}`, "utf8").split(/\r?\n/).filter((l) => /^\| test_/.test(l)));
+      if (rows.length) t = t.replace(/^(##\s*(?:9\.\s*)?테스트[^\n]*\n)/m, (h) => h + rows.join("\n") + "\n");
+    }
+    const m = t.match(/^##\s*(?:9\.\s*)?테스트[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m); if (!m) continue;
     let used = false;
     for (const l of m[1].replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
       const name = l.match(/(?<![A-Za-z0-9_])test_\w+/); if (!name) continue;
@@ -256,7 +263,7 @@ if (stories.length) {
   for (const s of stories) { if (show.includes(s)) continue; const sc = scen.get(s.id) ?? []; const ok = sc.filter((x) => x.done).length; if (s.st === "실행" && sc.length && ok < sc.length) notReady.push(`${s.id}(빈 칸 ${sc.length - ok}행)`); }
   flags["NOT-READY"] = notReady.length;
   if (!existsSync(SPEC)) out.push(`> ${SPEC}/ 없음 — 인수 시나리오는 세지 않았다(--spec 으로 지정).`);
-  else if (!scenFiles) out.push(`> ${SPEC}/ 에 9절 시나리오 표가 있는 문서가 없다 — 시나리오 수는 미검사${oldFmt ? ` (이름만 나열한 옛 형식 ${oldFmt}줄 — 표로 옮기면 센다)` : ""}.`);
+  else if (!scenFiles) out.push(`> ${SPEC}/ 에 "테스트" 절 시나리오 표가 있는 문서가 없다 — 시나리오 수는 미검사${oldFmt ? ` (이름만 나열한 옛 형식 ${oldFmt}줄 — 표로 옮기면 센다)` : ""}.`);
   else if (oldFmt) out.push(`> 이름만 나열한 옛 형식 ${oldFmt}줄은 세지 않았다 — 표로 옮긴다.`);
   if (notReady.length) out.push(`NOT-READY: ${notReady.join(" · ")} — 실행 중인데 인수 시나리오의 스토리·Given·When·Then 칸이 덜 찼다. 기능 오너가 채울 때까지 새 티켓을 열지 않는다`);
   if (orphanScen.length) { out.push(`NO-STORY ${orphanScen.length}건:`); for (const x of orphanScen.slice(0, 8)) out.push(`- ${x}`); if (orphanScen.length > 8) out.push(`- … 외 ${orphanScen.length - 8}건`); }

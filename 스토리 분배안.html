@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스토리 분배안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* LAYOUT: 왼쪽 남은 카드 더미(분배안 여덟 묶음) · 오른쪽 이름 상자 여덟 — 카드를 끌어 이름에 넣으면 아래 검사 · 단계 지도 · 가장 긴 줄이 다시 계산된다.
+   보드와 같은 강철 패널 · 흰 카드 · 경보 빨강. 단계 다섯은 각자 색. */
+:root{--bg:#d5dbe0;--card:#fff;--sunk:#eef1f3;--ink:#0c0e10;--ink2:#4a535b;--line:#b8c1c8;--red:#e8251a;--redink:#a3170f;--redsoft:#fde2e0;--ok:#1d6b3a;--oksoft:#dff1e5;--amb:#8a5a00;--ambsoft:#fbefd5;--blue:#1f6fb2;--edge:#8a959e;
+ --sI:#5b6b78;--sC:#1f6fb2;--sD:#7a3fb0;--sB:#c2410c;--sM:#4d7c0f;
+ --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--f-num:"Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191c;--card:#1f2327;--sunk:#121417;--ink:#eef1f3;--ink2:#9aa4ad;--line:#353b41;--redink:#ffb4ae;--redsoft:#45130f;--ok:#5fd38a;--oksoft:#143321;--amb:#f2c46b;--ambsoft:#3a2c0c;--blue:#6fb0ee;--edge:#5d6770;--sI:#9fb0bd;--sC:#6fb0ee;--sD:#c39af0;--sB:#f59a6b;--sM:#9ed36a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16191c;--card:#1f2327;--sunk:#121417;--ink:#eef1f3;--ink2:#9aa4ad;--line:#353b41;--redink:#ffb4ae;--redsoft:#45130f;--ok:#5fd38a;--oksoft:#143321;--amb:#f2c46b;--ambsoft:#3a2c0c;--blue:#6fb0ee;--edge:#5d6770;--sI:#9fb0bd;--sC:#6fb0ee;--sD:#c39af0;--sB:#f59a6b;--sM:#9ed36a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip}
+.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.wrap{max-width:1340px;margin:0 auto;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(28px,4.2vw,42px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h2{font-size:21px;margin:0;text-wrap:balance}
+.sub{color:var(--ink2);margin:0;max-width:78ch}
+button,select{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:600}button.fill{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header.top{padding-block:clamp(24px,4vw,44px) 6px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:14px;color:var(--ink2);align-items:baseline}
+.facts b{color:var(--ink);font-size:22px;margin-right:3px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+#saved{font-size:13px;color:var(--ink2)}
+.checks{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.checks h2{font-size:16px}
+.checks ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;font-size:14px}
+.checks li{display:flex;gap:8px;align-items:baseline}
+.checks li::before{content:"✓";font-weight:700;color:var(--ok);flex:none}
+.checks li.bad::before{content:"!";color:var(--redink)}
+.checks li.bad{color:var(--redink)}
+
+/* 보드 */
+.board{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr);gap:16px;align-items:start;margin-top:18px}
+.pool{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 16px);overflow:auto;background:var(--sunk);border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:140px}
+.poolh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.poolh span{font-size:14px;color:var(--ink2)}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:160px;transition:border-color .15s,background .15s}
+body.picking .slot,body.picking .pool{border-style:dashed;border-color:var(--ink2)}
+.slot.over,.pool.over{border-color:var(--red)!important;border-style:solid!important;background:var(--redsoft)}
+.sh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.sh h3{margin:0;font-size:18px}
+.sh select{min-height:34px;font-size:14px;margin-top:4px}
+.tot{text-align:right;white-space:nowrap}.tot b{font-size:22px;line-height:1}.tot small{display:block;font-size:12px;color:var(--ink2)}
+.bar{height:8px;background:var(--sunk);border-radius:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px;transition:width .3s}
+.bar i.hi{background:var(--red)}
+.bar .tg{position:absolute;top:0;bottom:0;width:2px;background:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.stc{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap;line-height:1.6}
+.s-I{color:var(--sI)}.s-C{color:var(--sC)}.s-D{color:var(--sD)}.s-B{color:var(--sB)}.s-M{color:var(--sM)}
+.rel{display:grid;gap:2px}
+.rel div{display:grid;grid-template-columns:2.2em minmax(0,1fr) 1.8em;gap:6px;align-items:center;font-size:11px;color:var(--ink2)}
+.rel .tr{height:7px;background:var(--sunk);border-radius:3px;display:flex;overflow:hidden}
+.rel .tr i{display:block;height:100%;background:var(--ink)}
+.rel .tr i.x{background:var(--ok)}
+.rel b{font-size:11px;color:var(--ink);text-align:right}
+.warn{font-size:13px;color:var(--redink);font-weight:600;display:grid;gap:1px}
+.io{font-size:12px;color:var(--ink2);border-top:1px solid var(--line);padding-top:6px;display:grid;gap:1px}.io b{color:var(--ink)}
+.empty{border:1.5px dashed var(--line);border-radius:10px;padding:14px 10px;text-align:center;color:var(--ink2);font-size:14px}
+
+.grp{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--line);padding-top:8px}
+.grph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.grph b{font-size:15px}.grph span{font-size:13px;color:var(--ink2)}
+.grp p{margin:0;font-size:12px;color:var(--ink2)}
+.grp select{min-height:34px;font-size:13px}
+.role{font-size:12px;font-weight:700;color:var(--redink);background:var(--redsoft);padding:1px 6px;border-radius:4px;vertical-align:2px}
+
+/* 카드 */
+.cd{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--ink2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:grab;user-select:none;-webkit-user-select:none;box-shadow:0 2px 0 var(--line)}
+.cd.k-b{border-top-color:var(--red)}.cd.k-s,.cd.k-e{border-top-color:var(--amb)}.cd.k-l{border-top-color:var(--blue)}
+.cd.sel{outline:3px solid var(--red);outline-offset:1px}
+.cd.dragging{opacity:.3}
+.c1{display:flex;gap:7px;align-items:flex-start}
+.grip{flex:none;width:24px;height:24px;display:grid;place-items:center;touch-action:none;border-radius:6px;background:var(--sunk);color:var(--ink2);cursor:grab}
+.grip svg{width:11px;height:15px;fill:currentColor}
+.c1 h4{flex:1;margin:0;font-size:14px;line-height:1.35}
+.rw{font:700 16px var(--f-num);white-space:nowrap}.rw small{font:400 11px var(--f-body);color:var(--ink2)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--ink2)}
+.meta .lv3{color:var(--redink);font-weight:700}.meta .lv2{color:var(--ink);font-weight:600}.meta .lv1{color:var(--ok);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:3px}
+.kd{font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;white-space:nowrap;line-height:1.7}
+.kd-b{background:var(--redsoft);color:var(--redink)}.kd-s,.kd-e{background:var(--ambsoft);color:var(--amb)}.kd-l{background:var(--sunk);color:var(--blue)}.kd-n{background:var(--sunk);color:var(--ink2)}.kd-x{background:var(--oksoft);color:var(--ok)}
+.cd details{font-size:12px}
+.cd summary{cursor:pointer;color:var(--ink2);min-height:26px;display:flex;align-items:center}
+.dtb{display:grid;gap:5px;padding-top:3px;cursor:auto;user-select:text;-webkit-user-select:text}
+.dtb dl{margin:0;display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:2px 8px}.dtb dt{color:var(--ink2)}.dtb dd{margin:0}
+.dtb ul{margin:0;padding:0;list-style:none}
+.dtb li{display:grid;grid-template-columns:3.4em minmax(0,1fr) 3.6em;gap:5px;padding:2px 0;border-top:1px dashed var(--line)}.dtb li .n{text-align:right}
+.cfoot{display:flex;justify-content:flex-end}.cfoot button{min-height:28px;font-size:12px;padding:0 9px}
+.ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.3);margin:0}
+.hint{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);color:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;font-size:15px}
+.hint button{background:transparent;color:var(--bg);border-color:var(--bg)}
+
+/* 아래 */
+.sec{margin-top:36px}.sec>.sub{margin:4px 0 12px}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;color:var(--ink2);font-size:13px;font-weight:600;white-space:nowrap}
+.mx{min-width:780px}.mx tbody th{white-space:nowrap}.mx small{color:var(--ink2);font-weight:400}
+.mx td.on{background:var(--oksoft);font-size:13px}.c{text-align:center}.r{text-align:right}
+.mx td.bad{color:var(--redink);font-weight:700}
+.chain{list-style:none;margin:0;padding:12px;display:flex;flex-wrap:wrap;gap:8px 4px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.chain li{display:flex;align-items:center;gap:4px}
+.chain li+li::before{content:"→";color:var(--ink2);font-weight:700;padding:0 2px}
+.chain li.hand::before{content:"인계 →";color:var(--redink);font-size:12px;font-weight:700}
+.step{border:2px solid var(--red);border-radius:8px;padding:4px 8px;display:grid;line-height:1.3;background:var(--card)}
+.step span{font-size:12px;color:var(--ink2)}
+.rules{margin:12px 0 0;padding-left:22px;max-width:92ch;font-size:15px}.rules li{margin:6px 0}
+.out{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.out .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.out textarea{width:100%;min-height:240px;font:14px/1.6 var(--f-body);border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--sunk);color:var(--ink);resize:vertical}
+#msg{font-size:14px;color:var(--ink2)}
+.glay{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto;padding:6px}
+.gbox svg{display:block;width:100%;height:auto;min-width:960px}
+.gbox .hd{font:600 12px var(--f-body);fill:var(--ink2)}
+.gbox .e{fill:none;stroke:var(--edge);stroke-width:1.2;opacity:.55}
+.gbox .e.cp{stroke:var(--red);stroke-width:2;opacity:.85}
+.gbox .e.hl{stroke:var(--ink);stroke-width:2.2;opacity:1}
+.gbox .e.dim{opacity:.08}
+.gbox .nd{cursor:pointer}
+.gbox .nd rect{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.gbox .nd.own rect{fill:var(--oksoft)}
+.gbox .nd.cp rect{stroke:var(--red);stroke-width:2}
+.gbox .nd.mine rect{stroke:var(--ink);stroke-width:2.4;stroke-dasharray:4 3}
+.gbox .nd.on rect{stroke:var(--ink);stroke-width:3}
+.gbox .nd.dim{opacity:.22}
+.gbox .t1{font:700 12px var(--f-num);fill:var(--ink)}
+.gbox .t1 tspan{font:400 10px var(--f-body);fill:var(--ink2)}
+.gbox .t2{font:500 11px var(--f-body);fill:var(--ink2)}
+.gbox .nd.none .t2{fill:var(--redink)}
+.ginfo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.ginfo h3{margin:0 0 6px;font-size:16px;line-height:1.35}
+.ginfo p{margin:4px 0;color:var(--ink2)}
+.ginfo ul{margin:2px 0 8px;padding-left:18px}.ginfo li{margin:2px 0}
+.ginfo .lbl{font-weight:700;margin-top:8px;color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:3px;border:2px solid var(--line);vertical-align:-1px;margin-right:5px;background:var(--card)}
+footer{height:90px}
+@media(max-width:1100px){.slots{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}.pool{position:static;max-height:none}.checks ul{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+
+<header class="wrap top">
+  <h1>카드를 끌어 이름에 넣으면 그 사람 몫이다</h1>
+  <p class="sub">왼쪽 더미의 카드는 분배안의 여덟 묶음으로 나뉘어 있다. 묶음마다 모두가 파이프라인의 두 단계 이상을 겪고 병목이 겹치지 않게 짜 두었으니, 묶음을 통째로 이름에 넣거나 카드를 하나씩 끌어 넣는다. 휴대폰은 카드를 누르고 이름 상자를 누른다. 넣을 때마다 행 · 겪는 단계 · 병목 규칙 검사가 다시 계산된다. 팀장 카드는 미리 넣어 두었다. 숫자는 ORDER.md의 인수조건 행이다.</p>
+  <div class="facts"><span><b class="n" id="fRows">0</b>/ 196 넣은 행</span><span><b class="n" id="fStage">0</b>명이 2단계 이상</span><span><b class="n" id="fHand">0</b>가장 긴 줄의 인계</span><span><b class="n" id="fBad">0</b>어긋난 규칙</span></div>
+  <div class="toolbar"><button type="button" id="reset">처음 상태로 되돌리기</button><span id="saved" role="status">넣은 것은 이 브라우저에 저장된다.</span></div>
+  <section class="checks" aria-labelledby="ckT"><h2 id="ckT">규칙 검사</h2><ul id="checks"></ul></section>
+</header>
+
+<main class="wrap">
+  <div class="board" id="board">
+    <aside class="pool" id="pool" data-drop="_pool" tabindex="0" aria-label="남은 카드 더미"></aside>
+    <div class="slots" id="slots"></div>
+  </div>
+
+  <section class="sec" aria-labelledby="mT">
+    <h2 id="mT">단계 지도</h2>
+    <p class="sub">칸이 찬 곳이 그 사람이 겪는 단계다. 단계가 하나뿐인 사람은 빨갛게 표시된다. 인프라 단계는 G-01을 닫은 직후 전원이 로그 한 건을 수집부터 검색 화면까지 보내 보는 것으로 모두 겪는다.</p>
+    <div class="tbl"><table class="mx" id="mx"></table></div>
+  </section>
+
+  <section class="sec" aria-labelledby="gT">
+    <h2 id="gT">스토리 연결도</h2>
+    <p class="sub">필수 조각 60개를 ‘먼저 끝나야 할 것’ 순서대로 단계별 열에 세웠다. 선은 왼쪽 조각이 끝나야 오른쪽 조각을 시작할 수 있다는 뜻이고, 조각 아래 이름은 지금 넣은 사람이다. 조각을 누르면 그 조각이 기다리는 것과 그 조각을 기다리는 것이 진하게 남고 아래 칸에 자세한 내용이 나온다. 위에서 카드를 고르면 그 카드의 조각에 점선 테두리가 붙는다.</p>
+    <div class="glay"><div class="gbox" id="gbox"></div><aside class="ginfo" id="ginfo" aria-live="polite"></aside></div>
+    <div class="legend"><span><i style="border-color:var(--red)"></i>가장 긴 줄</span><span><i style="background:var(--oksoft)"></i>이름에 들어간 조각</span><span><i style="border-color:var(--ink);border-style:dashed"></i>위에서 고른 카드의 조각</span><span>고도화 G-20 · G-29 · G-31은 뺐다</span></div>
+  </section>
+
+  <section class="sec" aria-labelledby="bT">
+    <h2 id="bT">병목 해소</h2>
+    <p class="sub">가장 긴 줄 14조각(30.6인일)이 누구를 지나는지와, 병목 · 준병목 · 줄의 끝 카드마다의 해소 방법이다. 카드를 옮기면 따라 바뀐다.</p>
+    <ol class="chain" id="chain"></ol>
+    <div class="tbl" style="margin-top:12px"><table><thead><tr><th>카드</th><th>지금 담당</th><th class="r">뒤에 기다리는 조각</th><th>해소 방법</th></tr></thead><tbody id="bn"></tbody></table></div>
+    <ol class="rules">
+      <li><b>병목 다섯 장은 서로 다른 다섯 사람이 전담한다.</b> 그 기술을 가장 잘하는 사람을 팀장이 지정한다.</li>
+      <li><b>병목을 쥔 사람의 교차 카드는 자기 병목 조각이 끝난 뒤 시작한다.</b> 이름 상자의 막대에서 초록이 교차 카드의 행이다.</li>
+      <li><b>준병목(검색 · AWS WAF 수집)은 병목이 없는 서로 다른 사람이 쥔다.</b> 줄의 끝(통계 · LLM 보고서)은 주 카드가 백엔드인 사람이 함께 쥔다.</li>
+      <li><b>가장 긴 줄 위의 조각은 담당을 바꾸지 않는다.</b> 밀리면 뒤에 아무도 기다리지 않는 조각만 뗀다 — 알림 G-07b · 07d · 07e · 19d · 검색 G-08b · 08c · 08d · 09 · 채점 G-21b · 21c · 21d · 인프라 G-11b · 26.</li>
+      <li><b>인계 지점을 미리 알린다.</b> 넘겨주는 사람은 끝나는 날을 스크럼에서 말하고, 받는 사람은 그동안 세부 명세를 써 둔다.</li>
+      <li><b>줄기 확인 카드(재생 · GoTestWAF)는 서로 다른 사람이 쥐고</b>, 그 줄기의 수집 담당이 짝이 되어 질문을 받는다.</li>
+    </ol>
+  </section>
+
+  <section class="sec" aria-labelledby="oT">
+    <h2 id="oT">결과 — 단톡에 붙여 넣기</h2>
+    <div class="out" style="margin-top:12px">
+      <div class="row"><button class="fill" id="copy" type="button">결과 복사</button><span id="msg" role="status"></span></div>
+      <textarea id="res" readonly aria-label="분배 결과"></textarea>
+    </div>
+  </section>
+  <footer></footer>
+</main>
+<div class="hint" id="hint" hidden><span id="hintT"></span><button type="button" id="hintX">취소</button></div>
+
+<script>
+{
+const S={"G-01":["워킹 스켈레톤 — 로그 한 건이 수집 포트에서 검색 화면까지 간다","R1",2,54,"IDB",[],1],"G-02a":["맞는 사원인증키로 계정을 만든다","R1",3,60,"B",[],1],"G-02b":["잘못된 가입으로는 계정이 생기지 않는다","R1",4,0,"B",["G-02a"],2],"G-02c":["가입한 계정으로 로그인해 토큰을 받는다","R1",4,58,"B",["G-02a"],2],"G-02d":["로그인한 사람만 화면과 API를 쓴다","R1",2,56,"B",["G-02c"],3],"G-03":["EKS에서 견본 한 건이 끝까지 간다","R1",4,53,"I",["G-01","G-02d"],4],"G-04a":["CloudTrail 로그가 수집되어 정규화된다","R2",5,50,"C",["G-01","G-03"],5],"G-04b":["읽을 수 없는 원본은 사유와 함께 정규화 전 DLQ에 남는다","R2",3,12,"C",["G-04a"],6],"G-04c":["정규화할 때 자산 · 국가 · 차단 주소 목록 정보가 붙는다","R2",3,4,"C",["G-04a"],6],"G-05a":["넣은 만큼 쌓이고 저장 구조가 설계대로다","R2",4,20,"C",["G-04a"],6],"G-05b":["받을 수 없는 이벤트는 정규화 후 DLQ로 가고 저장소가 돌아오면 이어서 쌓는다","R2",4,0,"C",["G-05a"],7],"G-06a":["탐지 엔진이 DB의 탐지 규칙을 읽어 이벤트와 대조한다","R2",5,30,"D",["G-04a","G-01"],6],"G-06b":["첫 규칙이 알림을 만들고 같은 이벤트는 한 번만 탐지된다","R2",5,29,"D",["G-06a"],7],"G-07a":["알림 잡이 탐지 결과 한 건을 알림 한 건으로 저장한다","R2",3,23,"DB",["G-06b"],8],"G-07b":["알림 저장이 실패하거나 잡이 다시 떠도 알림을 잃지 않는다","R2",3,0,"DB",["G-07a"],9],"G-07c":["관제 메인의 알림 목록이 위험 레벨 순으로 보인다","R2",5,13,"B",["G-07a","G-02d"],9],"G-07d":["잘못된 알림 목록 조회는 오류로 알린다","R2",3,0,"B",["G-07c"],10],"G-07e":["새 알림이 새로 고침 없이 목록에 뜬다","R2",1,0,"B",["G-07c"],10],"G-08a":["요원이 기간과 조건으로 이벤트를 찾는다","R2",4,10,"B",["G-05a","G-02d"],7],"G-08b":["검색 결과는 쪽으로 나뉘고 목록에는 원본이 없다","R2",3,0,"B",["G-08a"],8],"G-08c":["잘못된 기간의 검색은 오류로 알린다","R2",4,0,"B",["G-08a"],8],"G-08d":["잘못된 조건 · 저장소 장애 · 토큰 없는 검색은 오류로 알린다","R2",3,0,"B",["G-08a"],8],"G-09":["요원이 이벤트 한 건의 전체 필드와 원본을 본다","R2",3,0,"B",["G-08a"],8],"G-10":["매일 지우고 다시 만들어도 이벤트와 알림이 이어진다","R2",4,2,"I",["G-03","G-05a","G-07a"],9],"G-11a":["main에 들어가면 자동으로 배포된다","R2",2,1,"I",["G-03","G-08a"],8],"G-11b":["배포 중에도 조회가 끊기지 않는다","R2",1,0,"I",["G-11a"],9],"G-12":["Juice Shop과 웹 방화벽이 선다","R2",2,12,"I",["G-03"],5],"G-13a":["AWS WAF 로그가 같은 길로 들어와 정규화된다","R2",4,11,"C",["G-04a","G-04b","G-03","G-12"],7],"G-13b":["수집 연결은 TLS로 암호화되고 허용한 서버에서 온 것만 받는다","R2",2,0,"C",["G-13a","G-03"],8],"G-13c":["차단 주소 목록에 있는 출발지의 차단 기록에 표시가 붙는다","R2",2,3,"C",["G-13a","G-04c"],8],"G-14a":["요원이 공격을 일으킬 때 정답표에 한 줄을 적는다","R3",3,7,"B",["G-02d"],4],"G-14b":["잘못 적은 정답표 줄은 저장되지 않는다","R3",4,0,"B",["G-14a"],5],"G-15a":["공개 공격 기록(CloudTrail)을 재생해 수집 포트로 넣는다","R3",4,1,"CD",["G-04a","G-03","G-05a","G-06b","G-07a"],9],"G-15b":["재생마다 정답표에 한 줄이 남고 다시 보내도 같은 이벤트다","R3",2,0,"CD",["G-15a","G-14a"],10],"G-16a":["CloudTrail 규칙 R-002 · R-006이 조건에 맞는 공격에만 알림을 만든다","R3",5,3,"D",["G-06b"],8],"G-16b":["CloudTrail 규칙 R-004 · R-007이 알림을 만들고 형식이 틀린 규칙 행은 빠진다","R3",3,3,"D",["G-06b"],8],"G-17a":["WAF 규칙 R-001이 통과된 웹 공격에 알림을 만든다","R3",4,5,"D",["G-06b","G-13a"],8],"G-17b":["WAF 규칙 R-005가 차단한 주소의 재접근에 알림을 만들고 정상 로그에는 알림이 없다","R3",3,2,"D",["G-17a","G-13c","G-16a","G-16b"],9],"G-18":["GoTestWAF로 실제 AWS WAF 공격 로그를 만들고, 통과된 웹 공격이 화면까지 간다","R3",5,0,"CD",["G-12","G-13a","G-17a","G-07c","G-14a"],10],"G-19a":["요원이 알림을 열어 근거와 처리 이력을 본다","R3",4,9,"B",["G-07c"],10],"G-19b":["새 알림을 연 요원이 담당 요원이 된다","R3",3,7,"B",["G-19a"],11],"G-19c":["요원이 확인한 알림을 판정과 메모로 종결한다","R3",3,6,"B",["G-19b"],12],"G-19d":["종결할 수 없는 때에는 알림의 상태가 그대로다","R3",3,0,"B",["G-19c"],13],"G-21a":["기간을 골라 정답표의 줄과 알림을 맞춰 정탐을 센다","R3",4,3,"B",["G-14a","G-07a"],9],"G-21b":["정탐은 발생 시각과 여유 시간으로 맞추고 평가용 줄만 센다","R3",3,0,"B",["G-21a"],10],"G-21c":["오탐과 미판정 · 사후 기입을 함께 센다","R3",3,0,"B",["G-21a","G-19c"],13],"G-21d":["채점 기간이 없으면 오류이고 기간의 끝은 넣지 않는다","R3",3,0,"B",["G-21a"],10],"G-22":["틀린 비밀번호가 이어지면 계정이 잠긴다","R3",4,0,"B",["G-02c"],3],"G-23a":["수집 에이전트가 멈췄다 돌아도, 서버를 다시 만들어도 빠진 로그가 없다","R2",4,1,"C",["G-13a","G-05a"],8],"G-23b":["조회나 전송이 실패해도 읽은 위치를 지키고 다시 보낸다","R2",4,0,"C",["G-23a"],9],"G-24":["Juice Shop 서버의 접속 로그를 Fluent Bit가 초 단위로 보낸다","R2",3,0,"C",["G-04a","G-13a","G-12"],8],"G-25":["건수를 세는 규칙이 돈다","R3",2,0,"D",["G-06b"],8],"G-26":["노드가 내려가거나 하나를 다시 배포해도 나머지는 돈다","R4",5,0,"I",["G-03","G-05a","G-10"],10],"G-27a":["요원이 기간별 이벤트 통계를 본다","R4",3,3,"B",["G-08a"],8],"G-27b":["요원이 정탐 비율을 본다","R4",2,1,"B",["G-27a","G-19c"],13],"G-27c":["잘못된 통계 조회는 오류로 알린다","R4",4,0,"B",["G-27a"],9],"G-28":["요원이 LLM이 쓴 보고서 초안을 받아 확인한다","R4",3,0,"B",["G-27b"],14],"G-30a":["목표 처리량에서 유실이 없다는 것과 구간별 지연을 숫자로 안다","R4",1,0,"ID",["G-05a","G-16a","G-16b","G-17a","G-17b","G-07a"],10],"G-30b":["검색 응답을 숫자로 안다","R4",1,0,"ID",[],1],"G-36":["알림마다 ML이 계산한 정탐 확률이 붙고 관제 메인의 목록과 상세에 보인다","R3",4,0,"BM",["G-07a","G-07c","G-19a"],11]};
+const C=[{"id":"m1","m":1,"n":"인프라","g":["G-01","G-03","G-10","G-11","G-12","G-26","G-30"],"sk":"Docker Compose · Terraform · EKS · CI/CD","when":"지금(R1) — G-01은 바로, G-03은 G-02d 다음(S1)","why":"G-01 · G-03 뒤에 스토리 50개 넘게 걸린다. G-12 뒤에 12개","t":["가장 긴 줄","인프라 주 담당"]},{"id":"m2","m":1,"n":"가입 · 로그인 · 접근 제어","g":["G-02"],"sk":"Spring Boot · Spring Security · JWT · React 폼","when":"지금(R1) — S1에 닫는다","why":"G-02a → c → d가 줄의 맨 앞. 늦으면 60개가 밀린다","t":["가장 긴 줄"]},{"id":"m3","m":1,"n":"CloudTrail 수집 · 적재","g":["G-04","G-05"],"sk":"Python 수집 에이전트 · NiFi · Kafka · Elasticsearch","when":"S1 동안 세부 명세 → R2 첫 주","why":"G-04a 뒤에 50개, G-05a 뒤에 20개","t":["가장 긴 줄"]},{"id":"m4","m":1,"n":"탐지 엔진","g":["G-06"],"sk":"Scala · Spark 스트리밍 · PostgreSQL","when":"S1 동안 세부 명세 → R2","why":"G-06a · b가 줄 위에 있고 뒤에 30개","t":["가장 긴 줄"]},{"id":"m5","m":1,"n":"알림 저장 · 목록 · 확인과 종결","g":["G-07","G-19"],"sk":"Spark 알림 잡 · Spring API · SSE · 알림 테이블 설계","when":"S1 동안 G-07 세부 명세(알림 테이블 약속 포함)","why":"G-07a 뒤에 23개. 줄의 가운데(G-07a → c → G-19a → b → c)","t":["가장 긴 줄"]},{"id":"f1","n":"이벤트 검색 · 상세","g":["G-08","G-09"],"sk":"Spring · Elasticsearch 질의 · React 목록","when":"S1 동안 세부 명세 → R2","why":"G-08a 뒤에 10개(자동 배포 · 통계)","t":["준병목","화면 많음"]},{"id":"f2","n":"AWS WAF 수집","g":["G-13"],"sk":"수집 에이전트 · NiFi 정규화 · TLS","when":"S1 동안 세부 명세 → R2","why":"G-13a 뒤에 11개(WAF 규칙 · GoTestWAF · Fluent Bit)","t":["준병목","추천: CloudTrail 수집 담당"]},{"id":"f3","n":"빠진 로그 없음(이어 읽기)","g":["G-23"],"sk":"수집 에이전트 · S3 위치 파일 · 재전송","when":"R2 뒤쪽","why":"수집이 멈췄다 돌아도 빠짐이 없게","t":["추천: WAF 수집 담당"]},{"id":"f4","n":"웹 접속 로그(Fluent Bit)","g":["G-24"],"sk":"Fluent Bit · Kafka 출력","when":"R2 뒤쪽","why":"작은 카드 — 다른 카드와 같이 가져가기 좋다","t":[]},{"id":"f5","n":"CloudTrail 탐지 규칙","g":["G-16"],"sk":"Scala · 규칙 행 작성","when":"S2 동안 세부 명세 → R3","why":"R-002 · 004 · 006 · 007","t":["추천: 탐지 엔진 담당"]},{"id":"f6","n":"WAF 탐지 규칙","g":["G-17"],"sk":"Scala · AWS WAF 로그 필드","when":"조건은 12/11 확정 → R3","why":"R-001 · R-005. GoTestWAF 평가가 이 규칙을 쓴다","t":["추천: 탐지 엔진 담당"]},{"id":"f7","n":"임계치 규칙","g":["G-25"],"sk":"Spark 창 집계","when":"R3","why":"건수를 세는 규칙(R-101)","t":[]},{"id":"f8","n":"공격 기록 재생","g":["G-15"],"sk":"Python 스크립트 · CloudTrail 공개 데이터","when":"S2 동안 세부 명세 → R3","why":"채점 재료를 만든다","t":["추천: CloudTrail 수집 담당"]},{"id":"f9","n":"GoTestWAF","g":["G-18"],"sk":"GoTestWAF 0.5.11 · Juice Shop · AWS WAF","when":"R3","why":"실제 WAF 공격 로그 · 평가에 들어간다","t":[]},{"id":"f10","n":"정답표","g":["G-14"],"sk":"Spring API · React 입력 폼","when":"S2 동안 세부 명세 → R3","why":"G-14a 뒤에 7개(재생 · 채점 · GoTestWAF)","t":["추천: ML 담당"]},{"id":"f11","n":"채점(정탐 · 오탐)","g":["G-21"],"sk":"Spring 집계 API · React 표","when":"R3","why":"탐지 성능 평가 화면","t":["화면 많음"]},{"id":"f12","n":"통계","g":["G-27"],"sk":"Spring 집계 · 차트","when":"R4","why":"G-27b가 가장 긴 줄의 끝 앞","t":["줄의 끝"]},{"id":"f13","n":"LLM 보고서 초안","g":["G-28"],"sk":"OpenAI API(GPT-6.1 Sol) · Spring","when":"R4","why":"가장 긴 줄의 마지막 스토리","t":["줄의 끝"]},{"id":"f14","n":"계정 잠금","g":["G-22"],"sk":"Spring Security","when":"R3","why":"작은 카드","t":["추천: 팀장"]},{"id":"f15","n":"ML 정탐 확률","g":["G-36"],"sk":"모델 학습 · ML 서비스 · alerts.new 소비","when":"학습은 지금부터, 연결은 R3","why":"ML 주 담당 몫","t":["ML 주 담당"]}];
+const DF={"m1":[3,"실제 AWS에서 EKS · LB Controller · NLB를 띄우고 매일 지웠다 다시 만든다. 디버깅이 길다","보통"],"m2":[1,"Spring Security · JWT 표준 구현. 예제가 많다","잘 됨"],"m3":[3,"NiFi는 GUI 설정이라 코드로 생성이 어렵고 Kafka · ES · 에이전트를 한꺼번에 맞춘다","보통"],"m4":[3,"Scala Spark 스트리밍 · 체크포인트 · 중복 탐지 방지. 팀에 익숙한 사람이 적다","보통"],"m5":[2,"알림 잡(Spark)과 API · 실시간 표시 · 두 요원 동시 열기(409)까지 걸친다","잘 됨"],"f1":[2,"ES 질의 · 쪽 나누기 · 오류 코드가 많지만 정형화된 일이다","잘 됨"],"f2":[2,"CloudTrail 수집 길을 다시 쓰지만 TLS · 주소 제한 · 차단 표시가 더해진다","보통"],"f3":[3,"멈췄다 돌아도 빠짐이 없게 — 위치 파일 · 재전송 · 중복 처리를 맞춰야 한다","보통"],"f4":[1,"Fluent Bit 설정 파일 하나에 가깝다","보통"],"f5":[2,"공격 기법을 이해해 조건을 정해야 한다. 코드는 짧다","잘 됨"],"f6":[2,"조건이 12/11에 정해지고 실제 WAF 로그를 봐야 한다","보통"],"f7":[2,"시간 창으로 건수를 센다","잘 됨"],"f8":[2,"공개 데이터를 실행마다 고유한 값으로 바꿔 넣는다","잘 됨"],"f9":[2,"실제 AWS에서 돌리고 WAF가 막은 요청을 빼고 센다","보통"],"f10":[1,"입력 폼과 저장 API","잘 됨"],"f11":[2,"정답표와 알림을 발생 시각 · 여유 시간으로 맞추는 로직","잘 됨"],"f12":[1,"집계 API와 차트","잘 됨"],"f13":[1,"API 호출과 실패 처리(503)","잘 됨"],"f14":[1,"실패 횟수 세기와 잠금","잘 됨"],"f15":[3,"데이터 · 모델 선택 · 다시 맞추기 · ML 서비스 연결까지 모두 한다","보통"]};
+const P=["윤동호","김정현","손인선","황인찬","원종현","이원구","김영서","채수림"];
+const LEAD="윤동호";
+const TG=p=>p===LEAD?20:25;
+/* 분배안의 여덟 묶음 — 왼쪽 더미에서 추천 묶음으로 보인다 */
+const BUN=[
+ {n:"팀장 묶음",c:["m2","f14","f7"],w:"인증 서비스 하나로 가입 · 로그인 · 잠금을 잇고 건수 세기 규칙을 교차로 겪는다"},
+ {n:"인프라 묶음",c:["m1","f4"],w:"인프라 카드가 탐지 · 백엔드를 지나고, Fluent Bit 설정이 교차다"},
+ {n:"CloudTrail 수집 묶음",c:["m3","f6"],w:"자기가 넣은 로그를 잡는 규칙을 짠다(R3)"},
+ {n:"탐지 묶음",c:["m4","f11"],w:"자기 탐지가 맞았는지 세는 채점으로 넘어간다(R3)"},
+ {n:"알림 묶음",c:["m5"],w:"알림 카드 하나가 탐지와 백엔드 · 화면을 모두 지난다"},
+ {n:"검색 묶음",c:["f1","f5"],w:"검색 API · 화면을 만들고 그 이벤트를 잡는 규칙을 짠다"},
+ {n:"평가 · 보고 묶음",c:["f12","f10","f8","f13"],w:"정답표 → 통계 → 보고서, 재생으로 공격을 처음부터 화면까지 돌린다. 정답표 G-14a는 R2에 먼저"},
+ {n:"WAF 줄기 묶음",c:["f2","f3","f9","f15"],w:"AWS WAF를 수집부터 GoTestWAF 공격까지 본다. ML 주 담당이 따로 있으면 ML 정탐 확률을 그쪽으로"}
+];
+const KIND={m1:"b",m2:"b",m3:"b",m4:"b",m5:"b",f1:"s",f2:"s",f12:"e",f13:"e",f8:"l",f9:"l"};
+const KN={b:"병목",s:"준병목",e:"줄의 끝",l:"줄기 확인",n:"일반"};
+const HOW={m2:"세부 명세와 인증 약속(토큰 · 401 · X-User)을 개발 전에 확정한다. 같은 사람의 다른 카드는 G-02c 뒤에 잇는다",
+ m1:"G-01을 담당 기준으로 닫고 전원 실행은 그 직후에 한다. 교차 카드는 G-12가 선 뒤",
+ m3:"G-04a를 R2 첫 주에 닫는다. 교차 카드는 R3에 시작한다",
+ m4:"G-04a를 기다리는 동안 G-06 세부 명세와 규칙 테이블 칸을 맞춘다. 교차 카드는 R3",
+ m5:"교차 카드 없이 전담한다. 밀리면 뒤에 아무도 기다리지 않는 G-07b · 07d · 07e · 19d만 뗀다",
+ f1:"병목이 없는 사람이 쥔다. G-08a를 R2 안에 먼저 닫는다. 밀리면 G-08b · 08c · 08d · 09를 뗀다",
+ f2:"병목이 없는 사람이 쥔다. G-13a를 먼저 닫는다(뒤에 11개)",
+ f12:"주 카드가 백엔드인 사람이 쥔다. G-27b는 가장 긴 줄 위라 담당을 바꾸지 않는다",
+ f13:"통계와 같은 사람이 쥔다 — G-28이 G-27b를 바로 기다린다"};
+const SO="ICDBM",SN={I:"인프라",C:"수집·정규화",D:"스트림·탐지",B:"백엔드·화면",M:"ML"};
+const CP=["G-02a","G-02c","G-02d","G-03","G-04a","G-06a","G-06b","G-07a","G-07c","G-19a","G-19b","G-19c","G-27b","G-28"];
+const LV=["","하","중","상"];
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const base=k=>k.match(/G-\d+/)[0];
+const $=id=>document.getElementById(id);
+const sortSt=s=>[...s].sort((a,b)=>SO.indexOf(a)-SO.indexOf(b));
+const chip=x=>`<span class="stc s-${x}">${SN[x]}</span>`;
+
+const cardOf={};
+C.forEach(c=>{c.s=Object.keys(S).filter(k=>c.g.includes(base(k)));c.s.forEach(k=>cardOf[k]=c);
+ c.r=c.s.reduce((a,k)=>a+S[k][2],0);c.st=new Set(c.s.flatMap(k=>S[k][4].split("")));
+ [c.lv,c.dw,c.ag]=DF[c.id];c.rs=[...new Set(c.s.map(k=>S[k][1]))].sort();c.wait=Math.max(...c.s.map(k=>S[k][3]));c.k=KIND[c.id]||"n"});
+const byId=Object.fromEntries(C.map(c=>[c.id,c]));
+const bunOf={};BUN.forEach((b,i)=>b.c.forEach(id=>bunOf[id]=i));
+
+/* 상태 — 카드 → 이름 */
+const KEY="storyPlanPeople1210";
+const fresh=()=>({m2:LEAD,f14:LEAD,f7:LEAD});
+let st=fresh(),sel=null,drag=null,pending=false;
+const openSet=new Set();
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v==="object")st=v}catch(e){}
+Object.keys(st).forEach(k=>{if(!byId[k]||!P.includes(st[k]))delete st[k]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));$("saved").textContent="이 브라우저에 저장했다."}catch(e){$("saved").textContent="저장하지 못했다 — 결과를 복사해 둔다."}};
+const cardsOf=p=>C.filter(c=>st[c.id]===p).sort((x,y)=>(x.k==="b"?-1:0)-(y.k==="b"?-1:0)||y.r-x.r);
+const ownerOfStory=k=>{const c=cardOf[k];return c&&st[c.id]||""};
+const mainOf=cs=>cs.find(c=>c.k==="b")||cs[0];
+const isCross=(c,cs)=>{const m=mainOf(cs);return m&&c!==m&&![...c.st].some(x=>m.st.has(x))};
+const stagesOf=cs=>new Set(cs.flatMap(c=>[...c.st]));
+const rowsOf=cs=>cs.reduce((a,c)=>a+c.r,0);
+
+const GRIP='<svg viewBox="0 0 12 16" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="8" r="1.6"/><circle cx="9" cy="8" r="1.6"/><circle cx="3" cy="13" r="1.6"/><circle cx="9" cy="13" r="1.6"/></svg>';
+function cardHTML(c,cs){
+ const x=cs&&isCross(c,cs);
+ return `<article class="cd k-${c.k}${sel===c.id?" sel":""}" data-id="${c.id}" tabindex="0" aria-label="${esc(c.n)} 카드, ${c.r}행">
+ <div class="c1"><span class="grip" title="끌어서 옮기기">${GRIP}</span><h4>${esc(c.n)}</h4><span class="rw n">${c.r}<small>행</small></span></div>
+ <div class="chips">${sortSt(c.st).map(chip).join("")}</div>
+ <div class="meta"><span class="lv${c.lv}">난이도 ${LV[c.lv]}</span><span>${c.rs.join("·")}</span><span>${(c.r*0.6).toFixed(1)}인일</span></div>
+ <div class="tags"><span class="kd kd-${c.k}">${KN[c.k]}</span>${x?`<span class="kd kd-x">교차</span>`:""}${c.wait?`<span class="kd kd-n">뒤에 ${c.wait}</span>`:""}<span class="kd kd-n">${esc(BUN[bunOf[c.id]].n)}</span></div>
+ <details data-d="${c.id}"${openSet.has(c.id)?" open":""}><summary>자세히</summary><div class="dtb">
+  <dl><dt>문서</dt><dd>${c.g.join(" · ")}</dd><dt>역량</dt><dd>${esc(c.sk)}</dd><dt>언제</dt><dd>${esc(c.when)}</dd><dt>어려운 점</dt><dd>${esc(c.dw)}</dd></dl>
+  <ul>${c.s.map(k=>`<li><b>${k.slice(2)}</b><span>${esc(S[k][0])}</span><span class="n">${S[k][1]} · ${S[k][2]}행</span></li>`).join("")}</ul>
+ </div></details>
+ ${cs?`<div class="cfoot"><button type="button" data-x="${c.id}">빼기</button></div>`:""}
+</article>`}
+
+function personWarn(p,cs){
+ const w=[],r=rowsOf(cs),tg=TG(p);
+ if(cs.length&&stagesOf(cs).size<2)w.push("단계가 하나뿐이다 — 다른 영역 카드를 하나 더한다");
+ const b=cs.filter(c=>c.k==="b");if(b.length>1)w.push(`병목 카드 ${b.length}장 — 병목은 한 사람에 한 장`);
+ if(b.length&&cs.some(c=>c.k==="s"||c.id==="f3"))w.push("병목을 쥔 사람에게 R2 준병목 · 큰 R2 카드가 겹친다");
+ if(cs.length&&(r>tg+5||r<tg-5))w.push(`${r}행 — 목표 ${tg}에서 5행 넘게 벗어났다`);
+ return w}
+
+function boxHTML(p){
+ const cs=cardsOf(p),r=rowsOf(cs),tg=TG(p),stg=stagesOf(cs),mx=40,maxR=20;
+ const byR={R1:[0,0],R2:[0,0],R3:[0,0],R4:[0,0]};cs.forEach(c=>{const x=isCross(c,cs)?1:0;c.s.forEach(k=>byR[S[k][1]][x]+=S[k][2])});
+ const from=new Map(),to=new Map();
+ cs.forEach(c=>c.s.forEach(k=>{S[k][5].forEach(q=>{const o=ownerOfStory(q);if(cardOf[q]&&st[cardOf[q].id]!==p){const key=o||"미정";from.set(key,(from.get(key)||0)+1)}});
+  Object.keys(S).forEach(q=>{if(S[q][5].includes(k)&&st[cardOf[q].id]!==p){const key=ownerOfStory(q)||"미정";to.set(key,(to.get(key)||0)+1)}})}));
+ const w=personWarn(p,cs),hard=cs.filter(c=>c.lv===3).length;
+ return `<section class="slot" data-drop="${esc(p)}" tabindex="0" aria-label="${esc(p)} 상자, ${r}행">
+ <div class="sh"><div><h3>${esc(p)}${p===LEAD?` <small class="role">팀장</small>`:""}</h3><div class="chips">${stg.size?sortSt(stg).map(chip).join(""):`<span class="stc" style="color:var(--ink2)">단계 없음</span>`}</div></div>
+ <div class="tot"><b class="n">${r}</b>행<small class="n">목표 ${tg} · ${(r*0.6).toFixed(1)}인일${hard?` · 상 ${hard}`:""}</small></div></div>
+ <div class="bar"><i class="${r>tg+5?"hi":""}" style="width:${Math.min(r,mx)/mx*100}%"></i><span class="tg" style="left:${tg/mx*100}%"></span></div>
+ ${cs.length?`<div class="rel" aria-label="릴리즈별 행(초록은 교차 카드)">${["R1","R2","R3","R4"].map(R=>{const [m,x]=byR[R];return `<div><span>${R}</span><span class="tr"><i style="width:${m/maxR*100}%"></i><i class="x" style="width:${x/maxR*100}%"></i></span><b class="n">${m+x||""}</b></div>`}).join("")}</div>`:""}
+ ${w.length?`<div class="warn">${w.map(x=>`<span>! ${esc(x)}</span>`).join("")}</div>`:""}
+ ${cs.length?cs.map(c=>cardHTML(c,cs)).join(""):`<div class="empty">여기에 카드를 놓는다</div>`}
+ ${cs.length?`<div class="io"><span><b>먼저 받을 사람</b> ${from.size?[...from].map(([o,n])=>`${esc(o)} ${n}`).join(" · "):"없음"}</span><span><b>넘겨줄 사람</b> ${to.size?[...to].map(([o,n])=>`${esc(o)} ${n}`).join(" · "):"없음"}</span></div>`:""}
+</section>`}
+
+function checks(){
+ const L=[],at=id=>st[id];
+ const un=C.filter(c=>!at(c.id));
+ L.push([!un.length,un.length?`아직 이름에 넣지 않은 카드 ${un.length}장(${rowsOf(un)}행)`:"카드 20장이 모두 이름에 들어갔다"]);
+ const bs=C.filter(c=>c.k==="b").map(c=>at(c.id)).filter(Boolean);
+ L.push([new Set(bs).size===5&&bs.length===5,bs.length<5?`병목 카드 ${5-bs.length}장이 비어 있다`:"병목 다섯 장이 서로 다른 다섯 사람에게 있다"]);
+ const one=P.filter(p=>{const cs=cardsOf(p);return cs.length&&stagesOf(cs).size<2});
+ L.push([!one.length,one.length?`단계가 하나뿐인 사람: ${one.join(", ")}`:"카드를 가진 모든 사람이 2단계 이상을 겪는다"]);
+ const bSet=new Set(bs);
+ L.push([at("f1")&&at("f2")&&at("f1")!==at("f2")&&!bSet.has(at("f1"))&&!bSet.has(at("f2")),"준병목(검색 · AWS WAF 수집)은 병목이 없는 서로 다른 사람에게 있다"]);
+ L.push([at("f8")&&at("f9")&&at("f8")!==at("f9"),"줄기 확인(재생 · GoTestWAF)은 서로 다른 사람에게 있다"]);
+ let eOk=at("f12")&&at("f12")===at("f13")&&at("f12")!==LEAD;if(eOk){const m=mainOf(cardsOf(at("f12")));eOk=m&&m.st.has("B")}
+ L.push([!!eOk,"줄의 끝(통계 · LLM 보고서)은 주 카드가 백엔드인 한 사람(팀장 제외)에게 있다"]);
+ const off=P.map(p=>[p,rowsOf(cardsOf(p))]).filter(([p,r])=>r&&Math.abs(r-TG(p))>5);
+ L.push([!off.length,off.length?`목표에서 5행 넘게 벗어난 사람: ${off.map(([p,r])=>p+" "+r+"행").join(", ")}`:"카드를 가진 모든 사람이 목표 ±5행 안이다"]);
+ const none=P.filter(p=>!cardsOf(p).length);
+ L.push([!none.length,none.length?`카드가 없는 사람: ${none.join(", ")}`:"여덟 명 모두 카드가 있다"]);
+ return L}
+
+/* 연결도 — 단계별 열, 앞 단계 위치의 평균으로 줄 세우기, 화면 폭에 맞춰 줄어든다 */
+const SUCC={};Object.keys(S).forEach(k=>S[k][5].forEach(p=>(SUCC[p]=SUCC[p]||[]).push(k)));
+const GK=Object.keys(S);
+const cols={};GK.forEach(k=>(cols[S[k][6]]=cols[S[k][6]]||[]).push(k));
+const DS=Object.keys(cols).map(Number).sort((a,b)=>a-b);
+const NW=92,NH=34,CW=104,RH=40,TOP=30,LEFT=6;
+const maxN=Math.max(...DS.map(d=>cols[d].length));
+const pos={},ci=k=>C.indexOf(cardOf[k]);
+DS.forEach((d,i)=>{const arr=cols[d],bc={};
+ arr.forEach(k=>{const ps=S[k][5].filter(p=>pos[p]);bc[k]=ps.length?ps.reduce((a,p)=>a+pos[p].y,0)/ps.length:ci(k)*RH});
+ arr.sort((a,b)=>bc[a]-bc[b]||ci(a)-ci(b));
+ const off=(maxN-arr.length)*RH/2;arr.forEach((k,j)=>pos[k]={x:LEFT+i*CW,y:TOP+off+j*RH})});
+const GW=LEFT*2+(DS.length-1)*CW+NW,GH=TOP+maxN*RH;
+const walk=(k,next,set)=>{(next(k)||[]).forEach(x=>{if(!set.has(x)&&pos[x]){set.add(x);walk(x,next,set)}});return set};
+const cpEdge=new Set(CP.slice(1).map((k,i)=>CP[i]+">"+k));
+let selNode=null;
+function drawGraph(){
+ let anc=null,des=null;if(selNode){anc=walk(selNode,k=>S[k][5],new Set());des=walk(selNode,k=>SUCC[k],new Set())}
+ const inA=k=>k===selNode||anc.has(k),inD=k=>k===selNode||des.has(k);
+ let e="",n="";
+ GK.forEach(k=>S[k][5].forEach(p=>{if(!pos[p])return;const a=pos[p],b=pos[k];
+  const x1=a.x+NW,y1=a.y+NH/2,x2=b.x,y2=b.y+NH/2,dx=Math.max(24,(x2-x1)/2);
+  let cl="e";if(cpEdge.has(p+">"+k))cl+=" cp";
+  if(selNode)cl+=(inA(k)&&anc.has(p))||(inD(p)&&des.has(k))?" hl":" dim";
+  e+=`<path class="${cl}" d="M${x1} ${y1}C${x1+dx} ${y1} ${x2-dx} ${y2} ${x2} ${y2}"/>`}));
+ GK.forEach(k=>{const {x,y}=pos[k],o=ownerOfStory(k),c=cardOf[k];
+  let cl="nd"+(o?" own":" none");if(CP.includes(k))cl+=" cp";if(sel&&c.id===sel)cl+=" mine";
+  if(selNode){if(k===selNode)cl+=" on";else if(!anc.has(k)&&!des.has(k))cl+=" dim"}
+  n+=`<g class="${cl}" data-k="${k}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(k+" "+S[k][0])}"><title>${esc(k+" "+S[k][0]+" — "+c.n)}</title><rect width="${NW}" height="${NH}" rx="6"/><text class="t1" x="7" y="14">${k.slice(2)}<tspan dx="4">${S[k][1]}·${S[k][2]}행</tspan></text><text class="t2" x="7" y="28">${esc(o||"담당 없음")}</text></g>`});
+ const hd=DS.map((d,i)=>`<text class="hd" x="${LEFT+i*CW+4}" y="18">${d}단계</text>`).join("");
+ $("gbox").innerHTML=`<svg viewBox="0 0 ${GW} ${GH}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="스토리 연결도">${hd}${e}${n}</svg>`;
+ const gi=$("ginfo");
+ if(!selNode){gi.innerHTML=`<h3>조각을 누른다</h3><p>그 조각이 시작하려면 무엇이 끝나야 하는지, 끝나면 누가 이어받는지가 보인다.</p><p class="lbl">지금 바로 시작할 수 있는 조각</p><ul>${GK.filter(k=>!S[k][5].length).map(k=>`<li><b>${k}</b> ${esc(S[k][0])} — ${esc(ownerOfStory(k)||"담당 없음")}</li>`).join("")}</ul>`;return}
+ const k=selNode,c=cardOf[k];
+ const li=ks=>ks.length?`<ul>${ks.map(x=>`<li><b>${x}</b> ${esc(S[x]?S[x][0]:"고도화")} — ${esc(cardOf[x]?cardOf[x].n:"고도화")} · ${esc(ownerOfStory(x)||"담당 없음")}</li>`).join("")}</ul>`:`<p>없음</p>`;
+ gi.innerHTML=`<h3>${k} ${esc(S[k][0])}</h3><p>${S[k][1]} · ${S[k][2]}행 · ${S[k][6]}단계 · 카드 ‘${esc(c.n)}’ · ${esc(st[c.id]||"담당 없음")}</p><p class="lbl">먼저 끝나야 할 것</p>${li(S[k][5])}<p class="lbl">이 조각을 기다리는 것</p>${li(SUCC[k]||[])}<p>뒤에 줄줄이 기다리는 조각 ${S[k][3]}개${CP.includes(k)?" · 가장 긴 줄 위":""}</p><button type="button" id="gClear">선택 풀기</button>`;
+}
+
+function render(){
+ if(drag&&drag.on){pending=true;return}
+ const free=C.filter(c=>!st[c.id]);
+ const groups=BUN.map((b,i)=>[i,b,b.c.filter(id=>!st[id]).map(id=>byId[id])]).filter(g=>g[2].length);
+ $("pool").innerHTML=`<div class="poolh"><h2>남은 카드 <span class="n">${free.length}</span>장</h2><span class="n">${rowsOf(free)}행</span></div>`+
+  (groups.length?groups.map(([i,b,cs])=>`<div class="grp"><div class="grph"><b>${esc(b.n)}</b><span class="n">${rowsOf(cs)}행</span></div>
+   <div class="chips">${sortSt(stagesOf(cs)).map(chip).join("")}</div><p>${esc(b.w)}</p>
+   <select data-g="${i}" aria-label="${esc(b.n)} 통째로 넣을 사람"><option value="">묶음 통째로 넣기 — 이름 고르기</option>${P.map(p=>`<option>${esc(p)}</option>`).join("")}</select>
+   ${cs.map(c=>cardHTML(c,null)).join("")}</div>`).join(""):`<div class="empty">모든 카드가 이름에 들어갔다. 이름에서 뺀 카드가 여기로 온다.</div>`);
+ $("slots").innerHTML=P.map(boxHTML).join("");
+ const L=checks();
+ $("checks").innerHTML=L.map(([ok,t])=>`<li class="${ok?"":"bad"}">${esc(t)}</li>`).join("");
+ $("fRows").textContent=196-rowsOf(free);
+ $("fStage").textContent=P.filter(p=>stagesOf(cardsOf(p)).size>=2).length;
+ $("fBad").textContent=L.filter(x=>!x[0]).length;
+ $("mx").innerHTML=`<thead><tr><th>이름</th>${[...SO].map(x=>`<th>${SN[x]}</th>`).join("")}<th class="c">단계</th><th class="c">행</th></tr></thead><tbody>${P.map(p=>{const cs=cardsOf(p),n=stagesOf(cs).size;
+  return `<tr><th scope="row">${esc(p)}${p===LEAD?" <small>팀장</small>":""}</th>${[...SO].map(x=>{const h=cs.filter(c=>c.st.has(x));return `<td class="${h.length?"on":""}">${h.map(c=>esc(c.n)).join("<br>")}</td>`}).join("")}<td class="c n ${n<2?"bad":""}">${n}</td><td class="c n">${rowsOf(cs)}</td></tr>`}).join("")}</tbody>`;
+ let hand=0;
+ $("chain").innerHTML=CP.map((k,i)=>{const o=ownerOfStory(k),po=i?ownerOfStory(CP[i-1]):o;const h=i&&(o!==po||!o);if(h)hand++;
+  return `<li class="${h?"hand":""}"><div class="step"><b class="n">${k.slice(2)}</b><span>${o?esc(o):"미정"}</span><span>${esc(cardOf[k].n)}</span></div></li>`}).join("");
+ $("fHand").textContent=hand;
+ $("bn").innerHTML=["m2","m1","m3","m4","m5","f1","f2","f12","f13"].map(id=>{const c=byId[id];
+  return `<tr><td><span class="kd kd-${c.k}">${KN[c.k]}</span> <b>${esc(c.n)}</b></td><td>${st[id]?esc(st[id]):"미정"}</td><td class="r n">${c.wait}</td><td>${esc(HOW[id])}</td></tr>`}).join("");
+ document.body.classList.toggle("picking",!!sel);
+ const h=$("hint");h.hidden=!sel;if(sel)$("hintT").textContent=`‘${byId[sel].n}’ 카드를 골랐다. 놓을 이름 상자나 남은 카드 더미를 누른다.`;
+ drawGraph();
+ writeResult(L,hand);
+}
+
+function writeResult(L,hand){
+ const T=["[스토리 분배 — 계획 회의에서 확정]",""];
+ P.forEach(p=>{const cs=cardsOf(p);if(!cs.length){T.push(`■ ${p} — 카드 없음`);return}
+  T.push(`■ ${p}${p===LEAD?"(팀장)":""} · ${rowsOf(cs)}행 · ${sortSt(stagesOf(cs)).map(x=>SN[x]).join("/")}`);
+  cs.forEach(c=>T.push(`  - ${c.n} ${c.r}행 · ${KN[c.k]}${isCross(c,cs)?" · 교차":""} · 난이도 ${LV[c.lv]} · ${c.rs.join("·")}`))});
+ const free=C.filter(c=>!st[c.id]);if(free.length)T.push("",`남은 카드 ${free.length}장: ${free.map(c=>c.n).join(", ")}`);
+ T.push("",`가장 긴 줄 인계 ${hand}번`);
+ const bad=L.filter(x=>!x[0]);T.push(bad.length?`어긋난 규칙: ${bad.map(x=>x[1]).join(" / ")}`:"규칙 검사 모두 통과");
+ T.push("다음: 세부 명세 → 팀장 ERD 틀에 테이블 칸 채우기 → ERD 확정 → 개발");
+ $("res").value=T.join("\n");
+}
+
+function assign(id,to){
+ if(!byId[id])return;
+ if(to==="_pool"||!to)delete st[id];else{if(!P.includes(to))return;st[id]=to}
+ save();$("gbox").addEventListener("click",e=>{const g=e.target.closest("[data-k]");if(!g)return;selNode=selNode===g.dataset.k?null:g.dataset.k;drawGraph()});
+$("gbox").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const g=e.target.closest("[data-k]");if(!g)return;e.preventDefault();selNode=selNode===g.dataset.k?null:g.dataset.k;drawGraph()});
+$("ginfo").addEventListener("click",e=>{if(e.target.id==="gClear"){selNode=null;drawGraph()}});
+
+render();
+}
+const setSel=id=>{sel=id;render()};
+
+/* 끌어 놓기 — 마우스는 카드 어디서나, 터치는 손잡이에서 */
+let justDragged=false,overEl=null;
+const board=$("board");
+board.addEventListener("pointerdown",e=>{
+ const cd=e.target.closest(".cd");if(!cd||e.button>0)return;
+ if(e.target.closest("button,summary,.dtb,select"))return;
+ if(e.pointerType!=="mouse"&&!e.target.closest(".grip"))return;
+ const b=cd.getBoundingClientRect();
+ drag={id:cd.dataset.id,el:cd,x0:e.clientX,y0:e.clientY,on:false,dx:e.clientX-b.left,dy:e.clientY-b.top};
+});
+window.addEventListener("pointermove",e=>{
+ if(!drag)return;
+ if(!drag.on){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
+  drag.on=true;const g=drag.el.cloneNode(true);g.classList.add("ghost");g.classList.remove("sel");g.style.width=drag.el.offsetWidth+"px";g.removeAttribute("tabindex");document.body.appendChild(g);drag.g=g;drag.el.classList.add("dragging")}
+ e.preventDefault();
+ drag.g.style.transform=`translate(${e.clientX-drag.dx}px,${e.clientY-drag.dy}px) rotate(2deg)`;
+ const t=document.elementFromPoint(e.clientX,e.clientY),z=t&&t.closest("[data-drop]");
+ if(overEl!==z){overEl&&overEl.classList.remove("over");overEl=z;z&&z.classList.add("over")}
+ if(e.clientY<60)window.scrollBy(0,-14);else if(e.clientY>innerHeight-60)window.scrollBy(0,14);
+},{passive:false});
+const endDrag=cancel=>{
+ if(!drag)return;const d=drag;drag=null;
+ if(d.on){d.g.remove();d.el.classList.remove("dragging");overEl&&overEl.classList.remove("over");
+  const z=overEl;overEl=null;justDragged=true;setTimeout(()=>justDragged=false,60);
+  if(!cancel&&z){sel=null;pending=false;assign(d.id,z.dataset.drop)}else{pending=false;render()}}
+};
+window.addEventListener("pointerup",()=>endDrag(false));
+window.addEventListener("pointercancel",()=>endDrag(true));
+
+board.addEventListener("click",e=>{
+ if(justDragged)return;const t=e.target;
+ if(t.closest("select"))return;
+ const x=t.closest("[data-x]");if(x){assign(x.dataset.x,"_pool");return}
+ if(t.closest("summary,.dtb"))return;
+ const cd=t.closest(".cd"),z=t.closest("[data-drop]");
+ if(sel&&z&&(!cd||(cd.dataset.id!==sel&&z.dataset.drop!=="_pool"))){const id=sel;sel=null;assign(id,z.dataset.drop);return}
+ if(cd)setSel(sel===cd.dataset.id?null:cd.dataset.id);
+});
+board.addEventListener("keydown",e=>{
+ if(e.key!=="Enter"&&e.key!==" ")return;if(e.target.closest("summary,button,select"))return;
+ const cd=e.target.closest(".cd"),z=e.target.closest("[data-drop]");
+ if(cd&&e.target===cd){e.preventDefault();setSel(sel===cd.dataset.id?null:cd.dataset.id)}
+ else if(sel&&z&&e.target===z){e.preventDefault();const id=sel;sel=null;assign(id,z.dataset.drop)}
+});
+board.addEventListener("change",e=>{const s=e.target.closest("select[data-g]");if(!s||!s.value)return;
+ const p=s.value;BUN[+s.dataset.g].c.forEach(id=>{if(!st[id])st[id]=p});save();render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sel)setSel(null)});
+$("hintX").addEventListener("click",()=>setSel(null));
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.d){d.open?openSet.add(d.dataset.d):openSet.delete(d.dataset.d)}},true);
+$("reset").addEventListener("click",()=>{st=fresh();sel=null;save();render();$("saved").textContent="처음 상태(팀장 카드만 배치)로 되돌렸다."});
+$("copy").addEventListener("click",()=>{const m=$("msg"),t=$("res");
+ navigator.clipboard.writeText(t.value).then(()=>m.textContent="복사했다",()=>{t.select();m.textContent="복사가 막혔다 — 글을 길게 눌러 복사한다"})});
+
+render();
+}
+</script>
+</body></html>

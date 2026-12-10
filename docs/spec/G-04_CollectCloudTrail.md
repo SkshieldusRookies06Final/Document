@@ -379,7 +379,7 @@
 행을 읽을 때 알아 둘 것:
 
 - 11행 가운데 9행은 견본을 raw 토픽에 넣는 것으로 시작한다. 나머지 둘은 `test_normalize_seed_data_twice_keeps_row_count`와 `test_collect_no_ack_keeps_position`이다.
-- 정규화 실패를 보는 행의 DLQ는 정규화 전 DLQ다.
+- 정규화 실패를 보는 세 행(`test_collect_broken_json_goes_to_dlq` · `test_collect_missing_required_goes_to_dlq` · `test_collect_invalid_value_goes_to_dlq`)의 DLQ는 정규화 전 DLQ다.
 - `test_normalize_enriches_asset_geo_blocklist`의 세부 값(자산 항목 · 국가 값)은 담당이 정한다. 차단 IP 표시는 cloudtrail 기록에 붙지 않는다(ADR-125). 이 행은 빈 캐시에서 시작한다.
 - 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 위 행(cloudtrail 기록)의 Then에는 표시가 없다.
 - `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 보지 않는다(정하지 못한 것).

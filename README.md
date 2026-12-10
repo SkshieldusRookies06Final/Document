@@ -49,6 +49,7 @@
 |---|---|
 | `README.md` | 들머리 — 읽는 순서 · 문서 지도 · 집계 · 릴리즈 · 정하지 못한 것 모음 |
 | `GOALS.md` | 제품 백로그 — 스토리의 성공 기준 · 에픽 · 슬라이스 · 무게 · 오너 · 상태 |
+| `깃허브_운영_규칙.md` | 깃허브 운영 규칙 — Git-flow 브랜치 · 태스크 브랜치 이름 · 커밋 메시지 · PR과 리뷰 · Redmine `refs` |
 | `docs/spec/` | 큰 명세(PRD · 기본 설계서 · 공통 인터페이스 명세 셋)와 스토리 명세 32개 |
 | `docs/spec/_archive/` | 뺀 스토리 · 나누기 전 스토리의 명세와 AI 탐지의 기록. 정본이 아니다 |
 | `docs/stories/` | 스토리 파일 63개 — 스토리마다의 인수조건 표와 태스크 표 |
@@ -443,7 +444,7 @@ HTTPS 수신(ListenHTTP · Fluent Bit http 출력 · 200 직후 강제 종료)�
 - API(`GET /alerts`)의 알림 행을 줄 때는 `--rows`를 붙인다. 붙이지 않으면 같은 `alert_key`의 행을 한 건으로 세고 안내 한 줄을 낸다.
 - `alert_key`는 G-20(고도화)의 필드다.
 - `subdoc_frames.mjs`는 표 머리를 찾아 읽고, 설명 문장 속 백틱 안의 테스트 이름은 세지 않는다.
-- `pulse.mjs`는 `G-13` 꼴의 번호를 읽는다. 현황판은 `pulse.mjs --main develop`으로 돌린다(`../31_깃허브_운영_규칙.md`).
+- `pulse.mjs`는 `G-13` 꼴의 번호를 읽는다. 현황판은 `pulse.mjs --main develop`으로 돌린다(`깃허브_운영_규칙.md`).
 - `check-words.mjs`의 기본 낱말에 "탐지 성능 평가"은 없다.
 - `run_gate.mjs` · `scaffold_docs.mjs` · `check-scope.mjs`는 스킬의 기본값이고 이 프로젝트에 맞추지 않았다. 쓸지는 미정이다(`../36_재검증_결과.md`).
 

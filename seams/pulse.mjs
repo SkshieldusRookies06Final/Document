@@ -156,7 +156,7 @@ const over = [...wipBy].filter(([, ids]) => ids.length > WIP);
 flags.WIP = over.length;
 if (over.length) out.push(`WIP(동시 진행 ${WIP}개 초과): ${over.map(([n, ids]) => `${n} ${ids.length}개(${ids.join(",")})`).join(" · ")}`);
 if (orphan.length) out.push(`티켓 파일 없는 태그: ${orphan.join(" · ")}`);
-const isDoc = (s) => /^\[문서\]/.test(s.trim());   // 태스크 번호가 없는 문서 · 저장소 설정 커밋(31_깃허브_운영_규칙.md 6절)
+const isDoc = (s) => /^\[문서\]/.test(s.trim());   // 태스크 번호가 없는 문서 · 저장소 설정 커밋(깃허브_운영_규칙.md 6절)
 const untagged = onMain.filter((c) => c.t >= since && !tagOf(c.s).length && !isDoc(c.s));
 flags["NO-TAG"] = untagged.length;
 if (untagged.length) {

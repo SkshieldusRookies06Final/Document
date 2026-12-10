@@ -333,10 +333,10 @@
 **cloudtrail의 결과(`action`).** 원본에는 결과 필드가 없어 정규화가 만든다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) — cloudtrail은 success · failure).
 
 - 원본에 `errorCode`가 있거나 `responseElements.ConsoleLogin`이 `"Failure"`이면 failure, 아니면 success다.
-- 콘솔 로그인 실패는 `errorCode` 없이 `errorMessage`("Failed authentication")와 `responseElements.ConsoleLogin`("Failure")으로 남는다. `errorCode`만 보면 success가 되어 R-101(G-25)이 울리지 않는다.
+- 콘솔 로그인 실패는 `errorCode` 없이 `errorMessage`("Failed authentication")와 `responseElements.ConsoleLogin`("Failure")으로 남는다. `errorCode`만 보면 success가 되어 R-102(G-25b)가 울리지 않는다.
 - EC2의 DryRun 호출(`errorCode` = `Client.DryRunOperation`)도 failure가 된다. 이 값을 보는 규칙은 없다.
 - 실패한 콘솔 로그인 기록의 모양은 AWS 문서의 예시로 정했다. 클라우드 첫 주에 실제 실패 기록 한 건으로 확인한다.
-- R-101의 조건은 `event_name`이 ConsoleLogin이고 `action`이 failure인 것이 된다(G-25가 다시 적는다).
+- R-102의 조건은 `event_name`이 ConsoleLogin이고 `action`이 failure인 것이다(G-25b).
 
 **cloudtrail의 사람이 읽는 한 줄(`message`).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
 
@@ -383,7 +383,7 @@
 - `test_normalize_enriches_asset_geo_blocklist`의 세부 값(자산 항목 · 국가 값)은 담당이 정한다. 차단 IP 표시는 cloudtrail 기록에 붙지 않는다(ADR-125). 이 행은 빈 캐시에서 시작한다.
 - 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 위 행(cloudtrail 기록)의 Then에는 표시가 없다.
 - `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 보지 않는다(정하지 못한 것).
-- `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 대응 · 결과 · 사람이 읽는 한 줄과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-101(G-25)과 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 다섯 행이어서다(ADR-121).
+- `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 대응 · 결과 · 사람이 읽는 한 줄과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-102(G-25b)와 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 다섯 행이어서다(ADR-121).
 - `test_collect_sg_ingress_port_is_extracted`의 Then은 "목적지 포트에 22가 있다"다. 목적지 포트를 정수 목록으로 바꾸는 공통 스키마 변경([규칙](#규칙))의 앞과 뒤에 다 맞는다.
 - `test_collect_no_ack_keeps_position`은 오프셋이 바뀌지 않는 것과 같은 건을 재전송하는 것만 본다.
 - `test_collect_invalid_value_goes_to_dlq`의 Given은 `eventTime`이 시각 형식이 아닌 원본이다. 결과는 원본에 없고 정규화가 만드는 값이라, cloudtrail에서 `INVALID_VALUE`가 나는 것은 이 경우다([규칙](#규칙)). `test_collect_missing_required_goes_to_dlq`(시각 값이 없음)와 짝을 이룬다.

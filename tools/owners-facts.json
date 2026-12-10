@@ -27,10 +27,6 @@
     {"fact": "담당 요원(알림을 연 요원 · `assignee_id`)", "find": "담당 요원", "owner": "G-19", "alsoOwner": ["G-07"], "def": "연 요원이 담당 요원", "rows": "assignee", "history": "v0.30: 새로 적었다(제출 요구사항 RQ-16 · RQ-17 — 2026-12-08). 목록에서 누구에게 보이는지는 G-07의 \"이 기능이 하는 일\"에 있다. 2026-12-08: 다른 요원이 맡은 ACK를 열면 담당이 바뀌던 규칙과 전체 보기(`scope`) 사실을 지웠다(ADR-118)"}
   ],
   "unowned": [
-    { "fact": "CloudTrail 추적 · 그것을 받는 로그 그룹 · 추적용 S3 버킷을 만드는 묶음", "find": "CloudTrail", "where": ["G-03", "G-04"], "note": "어느 스토리의 범위 칸에도 없다. G-10은 이름과 보관 기간만 정하지 못한 것에 둔다" },
-    { "fact": "관제 대상 EC2의 인스턴스 메타데이터 보호(IMDSv2 · 홉 한도)를 쓸지와 거는 Terraform", "find": "IMDSv2", "where": ["G-12"], "note": "쓸지는 G-12 정하지 못한 것에 있고, 그 EC2는 G-03이 세운다" },
-    { "fact": "수집 에이전트의 체크포인트 파일을 두는 S3 버킷", "find": "체크포인트 파일을 두는 버킷", "where": ["G-03"], "note": "버킷을 정하지 않았다" },
-    { "fact": "이미지 저장소(ECR)를 종료 때 남기는지", "find": "ECR", "where": ["G-03"], "note": "적은 문서가 없다" }
   ],
   "valuePrefixes": ["alert", "auth", "collect", "detect", "gotestwaf", "gt", "load", "ops", "replay", "report", "response", "search", "signup", "skeleton", "stream", "web"],
   "notValues": ["alert_key", "alert_id", "alert_count", "detect_time", "alert_time"]

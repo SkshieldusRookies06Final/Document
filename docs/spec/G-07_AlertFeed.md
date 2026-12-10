@@ -78,8 +78,8 @@
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고, 알림 처리 작업과 ML 서비스가 다른 소비자 그룹으로 따로 읽는다. 메시지 하나가 탐지 결과 하나다. 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07a |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다. 메시지 하나가 탐지 결과 하나다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07b |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-07e |
-| 알림 메시지 필드 | JSON 객체 하나에 필드 11개(필수 10개): `detection_id` · `rule_id` · `rule_name` · `engine`(simple · threshold) · `source_type` · `priority` · `title` · `group`(object, 그룹 키의 이름과 값) · `occurred_at` · `detected_at` · `response`(필수 아님) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
-| `detection_id` | 문자열 · 필수. SHA-256 16진수 64자. 탐지 작업이 계산한다. 한 건 규칙은 `rule_id`와 근거 이벤트의 `event_id`, R-101은 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07a |
+| 알림 메시지 필드 | JSON 객체 하나에 필드 12개(필수 11개): `detection_id` · `rule_id` · `rule_name` · `engine`(simple · threshold) · `source_type` · `priority` · `title` · `group`(object, 그룹 키의 이름과 값) · `matched_rules`(array, 걸린 규칙 목록) · `occurred_at` · `detected_at` · `response`(필수 아님) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
+| `detection_id` | 문자열 · 필수. SHA-256 16진수 64자. 탐지 작업이 계산한다. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`, R-101은 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07a |
 | `detection_id` | 문자열 · 필수 · SHA-256 16진수 64자. 알림 테이블에 고유 제약이 있어 같은 값은 한 행이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07b |
 | `occurred_at` · `detected_at` | 문자열 · 필수 · ISO 8601 UTC. `occurred_at`은 발생 시각(한 건 규칙은 근거 이벤트의 `@timestamp`, R-101은 미정)이고 `detected_at`은 엔진이 탐지한 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
 | `priority` | P1 · P2 · P3. 탐지 규칙 테이블에 적은 값을 그대로 쓴다. 로그 소스로 정하지 않고 점수로 다시 계산하지 않는다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07a |
@@ -178,7 +178,7 @@
 | `occurred_at` | 발생 시각. ISO 8601 UTC |
 | `detection_id` | SHA-256 16진수 64자 |
 
-- 한 건 규칙의 `detection_id`는 `rule_id`와 근거 이벤트의 `event_id`로 계산한다.
+- 한 건 규칙의 `detection_id`는 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다.
 - 임계치 규칙 R-101의 `detection_id`는 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다.
 - 이름이나 형식을 바꾸려면 이 스토리의 담당이 바꾸고 `02-3_Alert.md`와 관련 문서를 같이 고친다.
 - 임계치 규칙에서 `occurred_at`에 어느 시각을 쓰는지는 미정이다 — G-25 담당(정하지 못한 것).
@@ -250,7 +250,7 @@
 
 - 탐지 결과 식별자(`detection_id` — 고유 제약, 같은 값은 한 행)
 - 규칙 번호와 이름 · 엔진 · 로그 소스 · 위험 등급 · 제목
-- 그룹 키의 이름과 값
+- 그룹 키의 이름과 값 · 걸린 규칙 목록(`matched_rules` — 열의 타입은 담당이 정한다)
 - 발생 시각 · 탐지한 시각
 - 권장 대응(`response` — 메시지의 값을 그대로 쓰고, 비어도 된다)
 

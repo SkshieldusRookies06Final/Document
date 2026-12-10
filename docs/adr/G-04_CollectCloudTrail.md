@@ -21,4 +21,5 @@ G-04 담당이 정한 것 가운데 다른 담당의 문서가 따라 고쳐야 
 | G-24 | `host` · `message` | Juice Shop의 `host` 값이 자산 테이블의 키다. web의 `message` 규칙이 없다 — G-13과 같은 제안 |
 | G-01 | 52 · 123 · 124행 | 자산 칸 `host_value`(text · 기본 키) · `asset_name`(text · 비우지 않음) · `asset_criticality`(text · CHECK 세 값), "서버 · 계정 등" → `host`. GeoIP 칸 `network`(cidr · 기본 키) · `country_code`, GiST 색인 |
 | G-03 | 권한 | CloudTrail 로그 그룹의 쓰기 권한은 CloudTrail 서비스만(위 위협 목록 행) |
+| G-03 · G-03 스토리 | 명세 312–314행 · 스토리 86행 | CloudTrail 로그 그룹의 이름이 `soc-cloudtrail`로 정해졌다(G-04 담당 — ADR-126). 정하지 못한 것에서 뺀다 |
 

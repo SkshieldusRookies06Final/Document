@@ -81,7 +81,7 @@
 | `asset_name` | 문자열 · 선택. 정규화가 자산 테이블(PostgreSQL)에서 찾아 붙이는 관제 대상 자원의 이름 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04c |
 | `asset_criticality` | 문자열 · 선택. 자산 테이블의 중요도를 `asset_name`과 함께 붙인다. 글자 값이고 Elasticsearch 색인 타입은 keyword다. 알림의 위험 등급과 다른 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04c |
 | `src_country` | 문자열 · 선택 · 국가 코드 두 글자. GeoIP에서 출발지 주소가 든 대역으로 찾아 붙인다. 찾지 못하거나 조회가 실패하면 null로 둔다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04c |
-| `rule_labels` | 배열 · 선택 · 문자열 목록. 웹 방화벽이 붙인 표시와 정규화가 붙이는 차단 IP 표시가 들어간다. 표시 값과 붙이는 로그 소스는 G-13이 정한다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04c |
+| `rule_labels` | 배열 · 선택 · 문자열 목록. 웹 방화벽이 붙인 표시와 정규화가 붙이는 차단 IP 표시가 들어간다. 표시 값은 G-13이 정한다. 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125) | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04c |
 | 차단 IP 표시의 값 | `collect_blocklist_label` = `soc:blocklist` | G-13 명세 [정해진 값](G-13_CollectWaf.md#정해진-값) | G-04c |
 | 읽기만 한다 | NiFi 정규화는 자산 · GeoIP · 차단 IP 목록을 PostgreSQL에서 찾아 붙이고, 이 테이블들을 읽기만 한다 | 기본 설계서 [PostgreSQL에서 읽기만 하는 것](02_DevSpec.md#postgresql에서-읽기만-하는-것) | G-04c |
 | 자산 테이블 | NiFi 정규화가 읽는다. 이름과 중요도를 초기 데이터로 넣는다. 등록 화면은 두지 않는다 | 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
@@ -109,7 +109,7 @@
 - 자산과 GeoIP 테이블에 초기 데이터를 넣는다.
 - 정규화 결과를 스키마로 검사하고, 통과하지 못한 건은 정규화 전 DLQ로 보낸다.
 - 브로커의 확인(ack)을 받은 건까지만 체크포인트를 갱신하고, 확인이 없으면 같은 건을 재전송한다(WBS 4.1.1).
-- CloudTrail 추적 · 그것을 받는 로그 그룹 · 추적용 S3 버킷을 Terraform으로 만든다(ADR-126 — 수집하는 쪽이 만든다).
+- CloudTrail 추적 · 그것을 받는 로그 그룹 · 추적용 S3 버킷을 Terraform으로 만든다(ADR-126 — 수집하는 쪽이 만든다). 로그 그룹 이름은 `soc-cloudtrail`이고 보관 기간은 7일이다(G-03 [Kafka · NiFi · 저장](G-03_CloudSkeleton.md#kafka--nifi--저장)).
 - 보안 그룹 변경에서 연 포트를 옮긴다.
 
 먼저 있어야 하는 것에 G-03이 있는 이유: 첫 인수조건이 쓰는 `collect_port`와 바깥 리스너 TLS의 정의가 G-03에 있다.
@@ -190,7 +190,7 @@
 - 로그 소스는 읽은 토픽으로 정한다. ConsumeKafka 하나에 토픽 셋을 주고 `kafka.topic` 속성으로 가른다(로컬 재검증 `38_v0.26_변경기록_1206.md` 3절).
 - 헤더와 메시지 키는 보지 않는다. `UNKNOWN_SOURCE`는 없다.
 - 원본의 출발지 자리에 IP가 아닌 값(AWS 서비스 이름 등)이 와도 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 출발지에 원본 문자열 그대로 담는다(ADR-131). DLQ로 보내지 않는다. IP가 아니면 출발지 국가는 붙지 않는다. `test_collect_non_ip_source_kept_as_string`이 본다.
-- 출발지와 행위 계정(`user`)이 둘 다 null인 기록도 저장한다. AWS가 쓴 기록에는 거의 없어 정규화의 잘못 · 원본 형식의 변경 · 끼워 넣은 기록의 신호일 수 있다. 클라우드 첫 주에 그 건수를 세어 0인지 보고, 아니면 원본을 본다.
+- 출발지와 행위 계정(`user`)이 둘 다 null인 기록도 저장한다. 출발지가 null인 것은 원본에 `sourceIPAddress`가 없을 때뿐이라 AWS가 쓴 기록에는 거의 없고, 정규화의 잘못 · 원본 형식의 변경 · 끼워 넣은 기록의 신호일 수 있다. 클라우드 첫 주에 그 건수를 세어 0인지 보고, 아니면 원본을 본다.
 - 정규화는 Redis를 캐시로 쓴다(데이터 흐름도 v3의 "캐시 관리"). 캐시하는 것은 데이터 보강 값이다([데이터 보강 (RQ-7)](#데이터-보강-rq-7)).
 
 **PublishKafka의 트랜잭션.**
@@ -202,17 +202,17 @@
 ### 데이터 보강 (RQ-7)
 **찾아 붙이는 것.**
 
-- 정규화는 자산 · 출발지 국가를 PostgreSQL에서 찾아 붙이고, 출발지가 차단 IP 목록에 있으면 차단 IP 표시를 붙인다.
-- 국가는 GeoIP 테이블(GeoLite2 국가 CSV를 넣은 것)에서 출발지 주소가 든 대역으로 찾는다.
-- GeoIP 테이블의 칸은 `network`(cidr · 기본 키) · `country_code`(국가 코드 두 글자) 둘이다. `network`에 GiST 색인(inet)을 두고 `network >>= 출발지` 로 찾는다. IPv4와 IPv6를 한 테이블에 둔다.
-- 넣는 작업이 GeoLite2 국가 CSV의 대역 파일(IPv4 · IPv6)과 국가 파일을 미리 합쳐 넣는다. 대역 줄의 국가 번호가 비면 등록 국가 번호를 쓰고, 둘 다 없으면 그 줄은 넣지 않는다. 사설 주소처럼 표에 없는 출발지는 국가가 null이다.
+- 정규화는 자산 · 출발지 국가를 PostgreSQL에서 찾아 붙이고, aws_waf의 deny 기록이고 출발지가 차단 IP 목록에 있으면 차단 IP 표시를 붙인다(ADR-125).
+- 국가는 GeoIP 테이블(GeoLite2 국가 CSV를 넣은 것)에서 출발지 주소가 든 대역으로 찾는다. 출발지가 IP가 아니면(AWS 서비스 이름 등 — ADR-131) 찾지 않고 국가는 null이다.
+- GeoIP 테이블의 칸은 `network`(cidr · 기본 키) · `country_code`(국가 코드 두 글자) 둘이다. `network`에 GiST 색인(inet)을 두고 `network >>= 출발지` 로 찾는다.
+- 넣는 작업이 GeoLite2 국가 CSV의 대역 파일(IPv4)과 국가 파일을 미리 합쳐 넣는다. 대역 줄의 국가 번호가 비면 등록 국가 번호를 쓰고, 둘 다 없으면 그 줄은 넣지 않는다. 사설 주소처럼 표에 없는 출발지는 국가가 null이다.
 - GeoLite2 국가 CSV는 팀 GitHub 조직의 멘토 저장소(Mantor, 비공개) `docs/정규화/geoip/`의 두 파일(`GeoLite2-Country-Blocks-IPv4.csv` · `GeoLite2-Country-Locations-utf.csv`)을 그대로 쓴다. 갱신하지 않는다(프로젝트 동안 고정). MaxMind 계정과 키는 필요 없다. 국가를 보는 탐지 규칙이 없어 검색과 화면에만 쓰인다.
 - 대역 파일이 IPv4뿐이라 출발지가 IPv6면 국가가 null이다. 넣는 작업이 파일을 가져오는 방법은 담당이 구현하며 정한다.
 - 국가는 로그 소스와 상관없이 GeoIP 테이블에서 찾는다. AWS WAF 원본의 국가 값(`httpRequest.country`)은 필드로 옮기지 않는다(`raw`에 남는다). 같은 출발지는 어느 로그 소스에서 오든 같은 국가다.
-- 내부 여부 필드는 더하지 않는다. 내부 주소만 볼 때는 출발지(`src_ip` — 색인 타입 ip)를 대역으로 찾는다(G-05).
+- 내부 여부 필드는 더하지 않는다. 내부 주소를 보는 탐지 규칙이 없고, 더하면 공통 스키마(이벤트 스키마 · G-05)를 바꿔야 한다. 출발지는 색인 타입 keyword라 대역으로 찾지 못한다(ADR-131).
 - 자산은 이벤트의 `host` 값으로 자산 테이블에서 찾아 이름 · 중요도를 붙인다. 정확히 같은 값만 찾는다. `host`는 필수라 모든 로그 소스의 이벤트에 있다(cloudtrail은 일을 처리한 AWS 서비스 — [규칙](#규칙)). aws_waf · web의 `host`에 무엇을 넣는지는 G-13 · G-24가 정하고, 그 값이 자산 테이블의 키가 된다.
 - 자산 테이블의 칸은 `host_value`(찾는 값 · 고유) · `asset_name` · `asset_criticality` 셋이다.
-- 출발지가 차단 IP 목록에 있을 때 붙이는 차단 IP 표시의 값과 붙이는 로그 소스는 G-13이 정한다.
+- 차단 IP 표시의 값은 G-13이 정한다(`collect_blocklist_label`).
 - 테이블의 스키마는 G-01이 만든다.
 
 **자산 보강 필드.**
@@ -262,7 +262,7 @@
 
 - 자주 찾는 값은 Redis에 캐시한다.
 - Redis는 백업하지 않는다. 캐시가 비어도 정규화 결과는 같아야 한다. 비면 PostgreSQL에서 다시 찾아 채운다.
-- 키는 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`다. 찾지 못한 결과("없음")도 캐시한다. 대부분의 출발지는 차단 IP 목록에 없어, 캐시하지 않으면 이벤트마다 PostgreSQL에 묻는다.
+- 키는 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`다. 찾지 못한 결과("없음")도 캐시한다. 대부분의 출발지는 차단 IP 목록에 없어, 캐시하지 않으면 이벤트마다 PostgreSQL에 묻는다. 차단 IP는 aws_waf의 deny 기록에서만 찾는다(ADR-125).
 - 만료 시간은 자산 1시간 · GeoIP 24시간 · 차단 IP `collect_blocklist_cache_seconds`([정해진 값](#정해진-값))다. Redis는 매일 비므로 자산 · GeoIP는 하루 안에서만 뜻이 있다.
 - 차단 여부는 차단 IP 목록에서 끝나는 시각이 지나지 않은 행이 있는지로 본다(해제 뒤에도 행은 남는다 — G-31).
 - 차단 직후 `collect_blocklist_cache_seconds` 동안은 그 출발지의 "없음"이 캐시에 남아 표시가 붙지 않는다. 그동안의 재접근은 R-005(G-17)가 놓친다. 그래서 차단 뒤 재접근으로 R-005를 보는 행(G-31 `test_response_blocked_address_then_alerts_r005`)은 이 값보다 오래 기다린 뒤 요청한다. 해제 직후 "차단"이 남는 동안은 AWS WAF가 이미 허용해 결과가 deny가 아니므로 R-005가 울리지 않는다.
@@ -341,7 +341,7 @@
 **cloudtrail의 사람이 읽는 한 줄(`message`).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
 
 - 형식은 `{eventName} · {user} · {sourceIPAddress} · {action}`이다. 결과가 failure이고 원본에 `errorCode`가 있으면 결과 뒤에 괄호로 붙인다 — `failure(AccessDenied)`.
-- `sourceIPAddress`는 원본 값 그대로다. IP가 아니어서 `src_ip`가 null인 기록(AWS 서비스 이름 · `AWS Internal`)도 여기에는 남는다.
+- `sourceIPAddress`는 원본 값 그대로다(`src_ip`와 같은 값 — ADR-131).
 - 값이 없는 칸은 `-`로 둔다. 칸의 자리를 고정해 두 번째 칸이 늘 행위 계정이 되게 한다.
 - 요청과 응답의 내용(`requestParameters` · `responseElements`)은 넣지 않는다(기본 설계서 TH-7).
 - 예: `ConsoleLogin · arn:aws:iam::123456789012:user/kim · 203.0.113.7 · failure` · `RunInstances · arn:aws:sts::123456789012:assumed-role/app/i-0abc · ec2.amazonaws.com · success`

@@ -61,13 +61,12 @@
 | 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽. NiFi 정규화가 쓰고 사람이 본다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04a |
 | 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽. NiFi 정규화가 쓰고 사람이 본다. 값은 원본 + 실패한 단계 + 사유 코드, 메시지 키는 로그 소스 값이다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04b |
 | 로그 소스 | 읽은 토픽으로 정한다. `logs.raw.trail`이면 `source_type`은 cloudtrail이다. 레코드 헤더와 메시지 키는 붙어 있어도 보지 않는다. `UNKNOWN_SOURCE`는 없다 | 이벤트 스키마 [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) · 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-04a |
-| 정규화 이벤트의 필드 | 25개이고 필수는 9개(`event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `severity` · `message` · `raw`)다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a |
+| 정규화 이벤트의 필드 | 24개이고 필수는 8개(`event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw`)다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a |
 | `event_id` | 문자열 · 필수. SHA-256의 16진수 문자열이다. cloudtrail은 `source_type` + 줄바꿈 + `raw`로 계산하고, `raw`에는 받은 원본 한 건의 바이트를 그대로 둔다. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [만드는 법](02-1_EventSchema.md#만드는-법) | G-04a |
 | 같은 로그를 가르는 값 | cloudtrail은 원본 레코드의 `eventID`가 같은 로그에 다른 식별자를 갖게 한다 | 이벤트 스키마 [같은 로그를 가르는 값](02-1_EventSchema.md#같은-로그를-가르는-값) | G-04a |
 | `@timestamp` · `ingested_at` · `event_count` | `@timestamp`는 원본 로그가 일어난 시각, `ingested_at`은 정규화 토픽에 넣기 직전의 시각이고 둘 다 ISO 8601 UTC다. `event_count`는 항상 1이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a |
 | `src_ip` | 문자열 · 선택 · IP. 원본의 출발지 자리에 IP가 아닌 값(AWS 서비스 이름 등)이 오면 비운다. DLQ로 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · G-04 명세 [정규화 흐름](#정규화-흐름) | G-04a |
 | `dst_port` | 정수 · 선택 · 0~65535. 보안 그룹에 인바운드를 더하는 계정 활동에서는 연 포트(시작 포트)를 넣는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a |
-| `severity` | 문자열 · 필수. low · medium · high · critical. 로그 소스마다 원본 값을 이 넷으로 옮기는 표는 수집 기능이 정한다 | 이벤트 스키마 [심각도](02-1_EventSchema.md#심각도-evt-severity) | G-04a |
 | 수집 구간의 전송 | 메시지 하나가 원본 한 건이고 값에는 원본 바이트를 바꾸지 않고 넣는다. 한 건의 크기 상한은 두지 않는다. 자기 로그 소스의 토픽에만 넣고 레코드 헤더와 메시지 키는 두지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-04a |
 | 확인과 재전송 | 확인(`acks=all`)을 받은 건까지만 오프셋을 넘긴다. 확인이 없으면 기다리는 시간을 1초에서 60초까지 늘리며 같은 건을 재전송한다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-04a |
 | 수집 연결 | 클라우드에서는 TLS로 암호화하고 브로커의 인증서만 믿는다. 브로커 3대마다 바깥 리스너의 포트가 따로 있다. 로컬에는 로드밸런서가 없어 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [수집 연결](02_DevSpec.md#수집-연결) · [개발 환경](02_DevSpec.md#개발-환경) | G-04a |
@@ -78,9 +77,9 @@
 | `MISSING_REQUIRED` | 정규화 단계의 사유. 필수 필드를 채울 수 없다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04b |
 | `INVALID_VALUE` | 정규화 단계의 사유. 허용 값이 아니다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04b |
 | 사유 코드는 여섯 | 정규화 셋에 `INDEX_REJECTED` · `RULE_ERROR` · `ALERT_SAVE_FAILED`를 더한 여섯뿐이다. `UNKNOWN_SOURCE`는 없다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04b |
-| 필수 필드 | `event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `severity` · `message` · `raw` 아홉이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04b |
+| 필수 필드 | `event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw` 여덟이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04b |
 | `@timestamp` | 문자열 · 필수 · ISO 8601 UTC. 원본 로그가 일어난 시각이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04b |
-| 허용 값이 있는 필드 | `action`은 allow · deny · success · failure(선택), `severity`는 low · medium · high · critical(필수), `source_type`은 cloudtrail · aws_waf · web이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) · [심각도](02-1_EventSchema.md#심각도-evt-severity) | G-04b |
+| 허용 값이 있는 필드 | `action`은 allow · deny · success · failure(선택), `source_type`은 cloudtrail · aws_waf · web이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) | G-04b |
 | 데이터 보강이 안 되면 | 값이 없거나 조회가 실패하면 그 필드를 비우고 정규화를 이어 간다. DLQ로 보내지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-04b |
 | 데이터 보강이 안 되면 | 값이 없거나 조회가 실패하면 그 필드를 비우고 정규화를 이어 간다. DLQ로 보내지 않는다. DLQ 사유 코드는 여섯뿐이고 보강 실패의 사유는 없다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04c |
 | 유실 대조의 DLQ | 보낸 이벤트 식별자는 Elasticsearch나 DLQ 둘 가운데 한 곳에 있어야 한다. DLQ에 있는 건의 `event_id`는 원본에서 계산한다 | 기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr) · 이벤트 스키마 [쓰는 곳](02-1_EventSchema.md#쓰는-곳) | G-04b |
@@ -317,7 +316,7 @@
 - **GeoLite2 국가 CSV** — 받는 곳 · 계정과 키가 필요한지 · 갱신 주기 · 넣는 작업은 담당이 정한다. 넣는 작업은 여러 번 돌아도 결과가 같아야 한다(PostgreSQL을 매일 복원한다).
 - **자산 테이블의 칸과 초기 데이터** — 칸의 이름 · 타입, 초기 데이터(어떤 서버 · 계정을 몇 건 넣는지 · 중요도 값의 종류), 넣는 작업을 담당이 정한다. 칸은 G-01이 받아 만든다(GeoIP 테이블의 칸도 같다). 넣는 작업은 여러 번 돌아도 결과가 같아야 한다. 자산을 고치는 화면은 없다.
 - **aws_waf 원본의 국가 값** — 원본에 국가 값이 있을 때 GeoIP 값과 어느 것을 쓸지 담당이 정한다.
-- **로그 소스별 심각도 표와 cloudtrail의 결과(action) 판정** — 로컬 검증에서 임시로 정했다. 담당이 [규칙](#규칙)에서 정한다. 정해지면 `test_collect_invalid_value_goes_to_dlq`의 Given을 다시 쓴다([테스트](#테스트)). 콘솔 로그인 실패를 결과 필드로 옮기는 방법도 같이 정한다. R-101(G-25)이 본다.
+- **cloudtrail의 결과(action) 판정** — 로컬 검증에서 임시로 정했다. 담당이 [규칙](#규칙)에서 정한다. 정해지면 `test_collect_invalid_value_goes_to_dlq`의 Given을 다시 쓴다([테스트](#테스트)). 콘솔 로그인 실패를 결과 필드로 옮기는 방법도 같이 정한다. R-101(G-25)이 본다.
 - **로그 그룹을 조회하는 방법** — 로그 스트림이 여럿일 때 어떻게 읽는지, `collect_poll_seconds`마다 조회하는 호출 수가 API 한도에 걸리지 않는지가 미정이다.
 - **에이전트를 다시 띄우는 방법과 보는 곳** — 에이전트가 죽었을 때 다시 띄우는 방법, 보낸 수 · 못 보낸 수를 보는 곳, 경보(오류 로그)를 남기는 곳과 보는 사람이 미정이다. 운영 감시(G-29)는 고도화 · R4라 필수 스토리의 경보를 맡기지 않는다(G-23 정하지 못한 것). 담당이 정한다.
 - **보는 행이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 여덟이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · 범위로 연 포트는 시작 포트만 · 빈 Redis에서도 같은 결과 · Redis가 내려갔을 때 비우고 이어 감 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그. 행을 더할지 담당이 정한다.

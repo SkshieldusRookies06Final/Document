@@ -34,7 +34,7 @@
 | 1 | `README.md`(이 문서) | 문서 지도 · 집계 · 릴리즈 · 정하지 못한 것 표로 전체 크기와 열린 것을 잡는다 |
 | 2 | `docs/spec/01_PRD.md` | 사용자 · 기능 요구 · 비기능 요구 · 제약. 요구마다 제출 RQ와 무게(필수 · 고도화)가 맞는지 |
 | 3 | `docs/spec/02_DevSpec.md` | 용어 · 흐름 · 공통 기본값 · 오류 코드 · 알림 상태 · 비기능 목표 · 권한 · 화면과 API 목록(엔드포인트 16) |
-| 4 | `docs/spec/02-1_EventSchema.md` · `02-2_Topics.md` · `02-3_Alert.md` | 여러 스토리가 같이 쓰는 약속. 이벤트 필드 25 · 토픽 일곱 · DLQ 사유 여섯 · 알림 메시지 필드 11 |
+| 4 | `docs/spec/02-1_EventSchema.md` · `02-2_Topics.md` · `02-3_Alert.md` | 여러 스토리가 같이 쓰는 약속. 이벤트 필드 24 · 토픽 일곱 · DLQ 사유 여섯 · 알림 메시지 필드 11 |
 | 5 | `GOALS.md` | 백로그 66행. 성공 기준이 관찰할 수 있는 문장인지 · 무게 · 슬라이스 · 오너 |
 | 6 | `docs/EPICS.md` | 스토리마다 에픽(RQ)이 하나인지 · 하위 스토리가 없는 에픽 9개 |
 | 7 | `docs/ORDER.md` | 스토리마다 먼저 있어야 하는 것 · 크리티컬 패스 · 병목 |
@@ -70,7 +70,7 @@
 | 제품 백로그 | 66행(스토리 63 · 문서와 기록 3). 필수 62 · 고도화 4 |
 | 인수조건 | 220행(R1 19 · R2 93 · R3 70 · R4 38). 필수 201 · 고도화 19 |
 | 엔드포인트 | 16 |
-| 이벤트 필드 | 25(필수 9) |
+| 이벤트 필드 | 24(필수 8) |
 | 알림 메시지 필드 | 11(필수 10) |
 | 토픽 | 일곱(원본 셋 · 정규화 · 알림 · DLQ 둘) |
 | DLQ 사유 코드 · 로그 소스 | 여섯 · 셋 |
@@ -101,7 +101,7 @@
 | 백엔드 | 게이트웨이 · Spring 서비스 넷(인증 · 알림 · 이벤트 검색 · 보고·검증) · ML 서비스다. 서비스는 게이트웨이에서만 닿는다 | 기본 설계서 |
 | ML 정탐 확률 | 확률 필드는 `ml_probability`다. ML 서비스는 `alerts.new`만 읽는다(ADR-118). AI 탐지(2차 탐지)는 하지 않는다 | G-36 |
 | LLM 초안 | OpenAI API의 GPT-6.1 Sol을 백엔드가 부른다. 기간별 통계와 알림 요약만 보낸다(ADR-118). `POST /reports/draft`, 실패는 503 `LLM_UNAVAILABLE` | G-28 |
-| 이벤트 검색 | 조건에 심각도와 알림 상태가 있다. 기간이 거꾸로이거나 시작이 미래면 `INVALID_RANGE`다(ADR-119) | G-08 |
+| 이벤트 검색 | 조건에 알림 상태가 있다. 기간이 거꾸로이거나 시작이 미래면 `INVALID_RANGE`다(ADR-119) | G-08 |
 | 대응 | 웹 공격 알림의 IP 차단 하나다(G-31 — 고도화). 꺼져 있던 동안 시간이 지난 차단은 아침 기동 때 푼다 | G-31 |
 | 탐지 성능 평가 | 정탐 · 오탐만 세고 보인다. 리플레이와 GoTestWAF 0.5.11 시험을 넣는다. AWS WAF가 막은 요청은 뺀다 | G-21 · G-18 |
 | 검증 데이터 | 도구는 replay · gotestwaf · manual, 용도는 평가용 · 개발용 · 시연용이다. 탐지 성능 평가는 평가용 줄만 센다 | G-14 |
@@ -143,9 +143,8 @@
 | `[[NFR]]` | 비기능 목표 — 처리량 · 지연 · 유실 같은 수치 목표 | 기본 설계서 [비기능 목표](docs/spec/02_DevSpec.md#비기능-목표-nfr) (`02_DevSpec.md`) |
 | `[[STORE]]` | 저장 — 무엇을 어느 저장소에 두는가 | 기본 설계서 [저장](docs/spec/02_DevSpec.md#저장-store) (`02_DevSpec.md`) |
 | `[[ENV]]` | 실행 환경 — 클라우드와 로컬의 구성 · 운영 시각 · 일정 | 기본 설계서 [실행 환경](docs/spec/02_DevSpec.md#실행-환경-env) (`02_DevSpec.md`) |
-| `[[EVT-Fields]]` | 이벤트 필드 — 정규화 이벤트의 필드 25개(이름 · 타입 · 허용 값) | 이벤트 스키마 [필드](docs/spec/02-1_EventSchema.md#필드-evt-fields) (`02-1_EventSchema.md`) |
+| `[[EVT-Fields]]` | 이벤트 필드 — 정규화 이벤트의 필드 24개(이름 · 타입 · 허용 값) | 이벤트 스키마 [필드](docs/spec/02-1_EventSchema.md#필드-evt-fields) (`02-1_EventSchema.md`) |
 | `[[EVT-Source]]` | 로그 소스 — 로그를 내는 곳의 종류 셋(cloudtrail · aws_waf · web) | 이벤트 스키마 [로그 소스](docs/spec/02-1_EventSchema.md#로그-소스-evt-source) (`02-1_EventSchema.md`) |
-| `[[EVT-Severity]]` | 심각도 — 이벤트의 심각도 값 | 이벤트 스키마 [심각도](docs/spec/02-1_EventSchema.md#심각도-evt-severity) (`02-1_EventSchema.md`) |
 | `[[EVT-Id]]` | 이벤트 식별자와 중복 — 같은 로그를 한 번만 세게 하는 식별자와 만드는 법 | 이벤트 스키마 [이벤트 식별자와 중복](docs/spec/02-1_EventSchema.md#이벤트-식별자와-중복-evt-id) (`02-1_EventSchema.md`) |
 | `[[TOPIC-List]]` | 토픽 — Kafka 토픽 일곱과 누가 쓰고 읽는가 | 토픽 명세 [토픽](docs/spec/02-2_Topics.md#토픽-topic-list) (`02-2_Topics.md`) |
 | `[[TOPIC-DLQ]]` | DLQ — 처리에 실패한 메시지를 보내는 토픽과 사유 코드 | 토픽 명세 [처리 실패 메시지 — DLQ](docs/spec/02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) (`02-2_Topics.md`) |
@@ -157,7 +156,7 @@
 |---|---|
 | `docs/spec/01_PRD.md` | 사용자 · 기능 요구 · 비기능 요구 · 제약. 요구마다 제출 RQ 칸과 무게(필수 · 고도화)가 있다. 결정 기록은 `docs/adr/00_공통_결정기록.md`에 있다 |
 | `docs/spec/02_DevSpec.md` | 기본 설계서 — 용어 · 흐름 · 공통 기본값 · 오류 코드 · 알림 상태 · 비기능 목표 · 저장 · 실행 환경 · 권한 · 위협 모델 · 화면과 API 목록 |
-| `docs/spec/02-1_EventSchema.md` | 공통 인터페이스 명세 — 정규화 이벤트 스키마(필드 25 · 필수 9). 자산 보강 필드는 `asset_name` · `asset_criticality`다 |
+| `docs/spec/02-1_EventSchema.md` | 공통 인터페이스 명세 — 정규화 이벤트 스키마(필드 24 · 필수 8). 자산 보강 필드는 `asset_name` · `asset_criticality`다 |
 | `docs/spec/02-2_Topics.md` | 공통 인터페이스 명세 — Kafka 토픽 일곱(원본 셋 · 정규화 · 알림 · 정규화 전 DLQ · 정규화 후 DLQ) · DLQ 사유 코드 여섯(ADR-118) |
 | `docs/spec/02-3_Alert.md` | 공통 인터페이스 명세 — 알림 토픽의 탐지 결과 메시지(필드 11 · 필수 10). 알림 그룹핑 필드 넷은 G-20(고도화)의 범위다 |
 | `GOALS.md` | 제품 백로그 — 66행(스토리 63 · 문서와 기록 3. 필수 62 · 고도화 4). 위에 있는 행이 먼저다 |
@@ -452,7 +451,7 @@ HTTPS 수신(ListenHTTP · Fluent Bit http 출력 · 200 직후 강제 종료)�
 | 검사 | 명령 | 결과 (2026-12-09에 돌림) |
 |---|---|---|
 | 스토리 명세 접수 | `node seams/subdoc_frames.mjs docs/spec --check --gwt` | 32개 모두 미접수(틀 그대로). 담당이 세부를 채우기 전이라 이것이 맞는 상태다 |
-| 견본이 스키마대로인가 | `node seams/check-events.mjs seams/event-schema.json samples/events.ndjson --min 2` | 4건 · 필드 25개 통과 |
+| 견본이 스키마대로인가 | `node seams/check-events.mjs seams/event-schema.json samples/events.ndjson --min 2` | 4건 · 필드 24개 통과 |
 | 문서에 들어가면 안 되는 낱말 | `node seams/check-words.mjs docs GOALS.md README.md` (낱말 목록은 스크립트 안에 있다) | 0건 |
 
 - 집계는 머리의 "지금의 집계"에 있다. 세는 명령은 기본 설계서 [집계](docs/spec/02_DevSpec.md#집계)에 있다.

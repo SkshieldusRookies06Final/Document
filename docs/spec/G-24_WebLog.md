@@ -43,7 +43,7 @@
 | `event_id`(web) | SHA-256 16진수 문자열. `source_type` + 줄바꿈 + 파일 경로 + 줄바꿈 + 오프셋 + 줄바꿈 + 로그 줄로 계산한다 | 이벤트 스키마 [만드는 법](02-1_EventSchema.md#만드는-법) | G-24 |
 | `raw`(web) | 문자열 · 필수. web은 로그 줄을 둔다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [만드는 법](02-1_EventSchema.md#만드는-법) | G-24 |
 | 같은 로그를 가르는 값 | Fluent Bit tail 입력이 붙이는 파일 경로(`Path_Key`)와 오프셋(`Offset_Key`)이다. Fluent Bit가 넣는 읽은 시각(`@timestamp`)은 계산에 넣지 않고 `raw`에도 두지 않는다 | 이벤트 스키마 [같은 로그를 가르는 값](02-1_EventSchema.md#같은-로그를-가르는-값) | G-24 |
-| 필수 필드 | `event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `severity` · `message` · `raw` 아홉이다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-24 |
+| 필수 필드 | `event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw` 여덟이다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-24 |
 | 수집 구간의 전송 | 자기 로그 소스의 토픽에만 넣고 레코드 헤더와 메시지 키는 두지 않는다. 확인(`acks=all`)을 받은 건까지만 체크포인트를 넘긴다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-24 |
 | 수집 연결 | 인터넷을 거쳐 NLB로 들어와 브로커에 닿는다. TLS로 암호화하고 브로커의 인증서만 믿는다. 브로커 3대마다 바깥 리스너의 포트가 따로 있다 | 기본 설계서 [수집 연결](02_DevSpec.md#수집-연결) | G-24 |
 | Fluent Bit | 5.2.1. Juice Shop 서버의 웹 접속 로그를 읽어 같은 수집 엔드포인트로 raw 토픽에 넣는다(kafka 출력 · TLS) | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-24 |
@@ -188,7 +188,7 @@
 - **web 로그 소스의 정규화 규칙** — 접속 로그의 형식을 이벤트 스키마로 옮기는 규칙을 정하지 않았다. 로컬 검증은 host를 `juice-shop`으로 두고 돌렸다(검증용).
 - **오프셋을 남길 곳** — 관제 대상 EC2를 매일 지우면 Fluent Bit의 오프셋도 사라진다. 수집 에이전트처럼 S3에 둘지 정하지 않았다. 이것을 범위 칸에 넣을지도 담당이 정한다(아래 "오프셋에 대해 알아 둘 것").
 - **인수조건이 3행뿐** — 필수인데 3행이다. TLS가 아닌 연결을 거절하는 행 · 형식이 틀린 줄이 정규화 전 DLQ로 가는 행을 더할지 계획 회의에서 정한다.
-- **보는 행이 없는 [이 기능이 하는 일](#이-기능이-하는-일)의 규칙** — 다시 읽어도 식별자가 같음 · `raw`에는 로그 줄 · 전송이 멈춰도 버퍼에 남음 · web 정규화의 필수 필드(host · severity · @timestamp). 행을 더할지 담당이 정한다.
+- **보는 행이 없는 [이 기능이 하는 일](#이-기능이-하는-일)의 규칙** — 다시 읽어도 식별자가 같음 · `raw`에는 로그 줄 · 전송이 멈춰도 버퍼에 남음 · web 정규화의 필수 필드(host · @timestamp). 행을 더할지 담당이 정한다.
 - **"Juice Shop 서버"가 로컬 컨테이너여도 되는가** — `test_collect_web_log_arrives_within_5s`의 것이다. 로컬 컴포즈의 Juice Shop + Fluent Bit로 `web_arrive_seconds`를 재 보면 답이 나온다. R2 계획 때 정한다.
 
 오프셋에 대해 알아 둘 것:

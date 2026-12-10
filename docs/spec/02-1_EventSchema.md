@@ -6,7 +6,7 @@
 
 **한눈에**
 
-- 하는 일: 정규화 이벤트 하나의 필드 25개(필수 9개) · 로그 소스 값 셋 · 심각도 값 넷 · 이벤트 식별자를 만드는 법을 정한다.
+- 하는 일: 정규화 이벤트 하나의 필드 24개(필수 8개) · 로그 소스 값 셋 · 이벤트 식별자를 만드는 법을 정한다.
 - [필드](#필드-evt-fields)의 표가 `seams/event-schema.json`의 원본이다.
 - 문서 상태: `[초안 — …]` 표시가 붙은 곳은 확인 전이다. 미정은 "미정 — 정하는 사람"으로 적었다(모두 G-04 담당).
 - 검수할 때 볼 것:
@@ -21,7 +21,7 @@
 
 - 이 표가 `seams/event-schema.json`의 원본이다. 표가 바뀌면 같은 PR에서 그 파일도 바뀐다.
 - 표에 없는 필드는 보내지 않는다.
-- 필드는 25개이고 필수는 9개다.
+- 필드는 24개이고 필수는 8개다.
 
 | 필드 | 타입 | 필수 | 허용 값·형식 | 뜻 |
 |---|---|---|---|---|
@@ -31,7 +31,6 @@
 | ingested_at | string | 예 | ISO 8601 UTC | 정규화한 시각(정규화 토픽에 넣기 직전). 탐지 지연의 시작점으로 쓴다 |
 | source_type | string | 예 | 로그 소스([[EVT-Source]] — [로그 소스](#로그-소스-evt-source)) | 로그 소스 종류 |
 | host | string | 예 | | 로그를 낸 자원 |
-| severity | string | 예 | 심각도([[EVT-Severity]] — [심각도](#심각도-evt-severity)) | 로그 소스가 매긴 심각도 |
 | action | string | 아니오 | allow · deny · success · failure | 결과 |
 | event_name | string | 아니오 | | 무슨 일인가 |
 | http_method | string | 아니오 | | 웹 요청의 메서드 |
@@ -137,14 +136,6 @@
 | cloudtrail | `logs.raw.trail` |
 | aws_waf | `logs.raw.waf` |
 | web | `logs.raw.juice` |
-
-## 심각도 {#EVT-Severity}
-제목 끝의 `{#EVT-Severity}` — 이 절의 이름표다. 다른 문서의 `[[EVT-Severity]]`이 이 절을 가리킨다.
-
-`severity`: low, medium, high, critical. 로그 소스마다 원본 값을 이 넷으로 옮기는 표는 수집 기능이 정한다.
-
-심각도는 로그 소스가 매긴 값이고, 알림의 위험 등급(P1 · P2 · P3, `02-3_Alert.md`)과 다른 것이다.
-위험 등급은 탐지 규칙 테이블의 값이며 심각도에서 계산하지 않는다.
 
 ## 이벤트 식별자와 중복 {#EVT-Id}
 제목 끝의 `{#EVT-Id}` — 이 절의 이름표다. 다른 문서의 `[[EVT-Id]]`이 이 절을 가리킨다.

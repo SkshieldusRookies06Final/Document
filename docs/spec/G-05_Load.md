@@ -9,7 +9,7 @@
 - 스토리는 둘이다: G-05a(넣은 만큼 쌓인다 · 저장 구조) · G-05b(적재 실패 · 저장소 장애 · 오래된 색인 정리).
 - 문서 상태: [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)는 초안이다(담당 확인 전). [엔드포인트](#엔드포인트) · [규칙](#규칙) · [예외](#예외) · [화면 상태](#화면-상태)와 [결정과 이유](#결정과-이유), 태스크는 스토리 담당이 채운다.
 - 검수할 때 볼 것:
-  - 색인 타입 표가 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 필드 25개와 맞는가.
+  - 색인 타입 표가 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 필드 24개와 맞는가.
   - 유실 대조(이벤트 식별자)의 방법이 G-30 · 기본 설계서와 같은가.
   - 정하지 못한 것 네 줄의 정하는 사람이 맞는가.
 
@@ -138,8 +138,8 @@
 
 ### 색인 타입 표 `[초안 — 담당 확인 전]`
 - 참고 초안 `docs/drafts/02-5_Load.md`의 표와 같다.
-- `02-1_EventSchema.md` 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 필드 25개와 대조해 빠지거나 남는 필드가 없다.
-- 25개는 23개에 자산 보강 둘(`asset_name` · `asset_criticality`)이 붙은 것이다(G-04).
+- `02-1_EventSchema.md` 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 필드 24개와 대조해 빠지거나 남는 필드가 없다.
+- 24개는 22개에 자산 보강 둘(`asset_name` · `asset_criticality`)이 붙은 것이다(G-04).
 - 출발지 국가 `src_country`와 차단 IP 표시가 드는 `rule_labels`는 23개 안에 있다.
 - `asset_name` · `asset_criticality`의 색인 타입은 keyword다. 그래서 중요도는 글자 값이다. 값의 종류는 G-04 담당이 정한다.
 - 두 필드가 표에 없으면 보강된 이벤트가 모두 `INDEX_REJECTED`로 DLQ에 간다.
@@ -147,7 +147,7 @@
 
 | 필드 | 색인 타입 | 이유 |
 |---|---|---|
-| event_id · source_type · host · severity · action · event_name · user · user_type · cloud_account · cloud_region · src_country · http_method · url_path · rule_labels · asset_name · asset_criticality | keyword | 정확히 일치하는 조건과 집계 |
+| event_id · source_type · host · action · event_name · user · user_type · cloud_account · cloud_region · src_country · http_method · url_path · rule_labels · asset_name · asset_criticality | keyword | 정확히 일치하는 조건과 집계 |
 | @timestamp · ingested_at | date | 기간 조회 |
 | src_ip · dst_ip | ip | 대역 조회 |
 | dst_port · event_count | integer | 범위와 합계 |

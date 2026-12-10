@@ -5,7 +5,6 @@
     "ingested_at":   {"type": "string", "required": true, "format": "date-time"},
     "source_type":   {"type": "string", "required": true, "enum": ["cloudtrail", "aws_waf", "web"]},
     "host":          {"type": "string", "required": true},
-    "severity":      {"type": "string", "required": true, "enum": ["low", "medium", "high", "critical"]},
     "action":        {"type": "string", "enum": ["allow", "deny", "success", "failure"]},
     "event_name":    {"type": "string"},
     "http_method":   {"type": "string"},

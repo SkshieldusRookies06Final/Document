@@ -116,13 +116,15 @@ else {
 
 // ── 3. 티켓 — 커밋 제목의 [T-###] 로 센다
 const tagOf = (s) => [...s.matchAll(/\[(T-\d{3,})\]/g)].map((m) => m[1]);
+// 태스크 파일 이름에서 번호를 찾는다 — G04a-T-012-이름.md(스토리 먼저) · T-012-이름.md(예전) 둘 다
+const idOfFile = (n) => n.match(/(?:^|-)(T-\d{3,})(?=-|\.md$)/)?.[1];
 const tix = new Map();
-const files = existsSync(TASKS) ? readdirSync(TASKS).filter((n) => /^T-\d{3,}.*\.md$/.test(n)) : [];
+const files = existsSync(TASKS) ? readdirSync(TASKS).filter((n) => /\.md$/.test(n) && idOfFile(n)) : [];
 const goalRefs = new Set();   // 티켓 파일이 가리키는 목표 행 (머리 쪽 '목표:' 줄의 G-nn)
 const storyTix = new Map();   // 스토리(G-nn) → 그 스토리에 달린 티켓 번호들
 const ownerOf = new Map();    // 티켓 번호 → 머리 줄 **담당:** 의 이름
 for (const f of files) {
-  const id = f.match(/^T-\d{3,}/)[0];
+  const id = idOfFile(f);
   tix.set(id, { file: true, first: null, main: false, who: new Set() });
   for (const l of readFileSync(`${TASKS}/${f}`, "utf8").split("\n").slice(0, 12)) {
     const o = l.match(/담당:\**\s*([^·|*\n]+)/); if (o && !ownerOf.has(id)) ownerOf.set(id, o[1].trim());
@@ -154,7 +156,7 @@ const over = [...wipBy].filter(([, ids]) => ids.length > WIP);
 flags.WIP = over.length;
 if (over.length) out.push(`WIP(동시 진행 ${WIP}개 초과): ${over.map(([n, ids]) => `${n} ${ids.length}개(${ids.join(",")})`).join(" · ")}`);
 if (orphan.length) out.push(`티켓 파일 없는 태그: ${orphan.join(" · ")}`);
-const isDoc = (s) => /^\[문서\]/.test(s.trim());   // 태스크 번호가 없는 문서 · 저장소 설정 커밋(31_깃허브_운영_규칙.md 6절)
+const isDoc = (s) => /^\[문서\]/.test(s.trim());   // 태스크 번호가 없는 문서 · 저장소 설정 커밋(깃허브_운영_규칙.md 6절)
 const untagged = onMain.filter((c) => c.t >= since && !tagOf(c.s).length && !isDoc(c.s));
 flags["NO-TAG"] = untagged.length;
 if (untagged.length) {
@@ -276,7 +278,7 @@ if (args.includes("--daily")) {
   const d0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   do d0.setUTCDate(d0.getUTCDate() - 1); while ([0, 6].includes(d0.getUTCDay()));
   const d1 = new Date(d0.getTime() + 86400000);
-  const title = (id) => { const f = files.find((n) => n.startsWith(id)); if (!f) return id; const h = readFileSync(`${TASKS}/${f}`, "utf8").split("\n").find((l) => /^#\s/.test(l)); return h ? `${id} ${h.replace(/^#\s*/, "").replace(new RegExp(`^\\[?${id}\\]?\\s*[-—:·]?\\s*`), "")}`.trim() : id; };
+  const title = (id) => { const f = files.find((n) => idOfFile(n) === id); if (!f) return id; const h = readFileSync(`${TASKS}/${f}`, "utf8").split("\n").find((l) => /^#\s/.test(l)); return h ? `${id} ${h.replace(/^#\s*/, "").replace(new RegExp(`^\\[?(?:G\\d+[a-z]?-)?${id}\\]?\\s*[-—:·]?\\s*`), "")}`.trim() : id; };
   const D = [`## 데일리 스크럼 초안 — ${now.toISOString().slice(0, 10)} · 직전 작업일 ${d0.toISOString().slice(0, 10)} · 진행률 ${progress}`, "",
     "| 팀원 | 직전 작업일에 커밋한 티켓 | 그중 main에 들어간 것 | 진행 중(오늘 할 일 후보) | 신호 |", "|---|---|---|---|---|"];
   for (const name of people.keys()) {

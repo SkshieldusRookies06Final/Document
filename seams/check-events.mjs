@@ -10,7 +10,7 @@
 // 스키마 파일(JSON) — 정본의 이벤트 스키마 절에서 옮긴 것. 정본이 바뀌면 이 파일도 같은 PR에서 바뀐다.
 //   { "fields": { "event_id":  { "type": "string", "required": true },
 //                 "@timestamp": { "type": "string", "required": true, "format": "date-time" },
-//                 "src_ip":    { "type": "string", "format": "ip" },
+//                 "dst_ip":    { "type": "string", "format": "ip" },
 //                 "bytes":     { "type": "number", "min": 0 } },
 //     "additional": false }                    ← false면 스키마에 없는 필드가 오면 위반
 //   type: string | number | integer | boolean | object | array     format: date-time | ip

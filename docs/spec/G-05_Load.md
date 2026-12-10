@@ -68,7 +68,7 @@
 | 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패가 가는 토픽. 값은 원본 + 실패한 단계 + 사유 코드, 메시지 키는 로그 소스 값이다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-05b |
 | 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)만 간다. 적재 실패는 이리로 가지 않는다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-05b |
 | `INDEX_REJECTED` | 적재 단계의 사유. Elasticsearch가 문서를 거부했다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-05b |
-| `src_ip` | 문자열 · 선택 · IP 형식의 출발지다. 색인 타입은 ip다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · G-05 명세 [색인 타입 표 `[초안 — 담당 확인 전]`](#색인-타입-표-초안--담당-확인-전) | G-05b |
+| `src_ip` | 문자열 · 선택. 출발지다. 원본 문자열 그대로라 IP가 아닐 수 있다. 색인 타입은 keyword다(ADR-131) | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · G-05 명세 [색인 타입 표 `[초안 — 담당 확인 전]`](#색인-타입-표-초안--담당-확인-전) | G-05b |
 | `load_retention_days` | 7. 보관 기간은 한국 날짜의 색인 수로 센다 | G-05 명세 [정해진 값](#정해진-값) · [색인 이름과 보관 기간](#색인-이름과-보관-기간) | G-05b |
 | 보관 목표 | 이벤트 7일이다. 색인 삭제 설정 · 복원 뒤 건수 대조로 잰다 | 기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr) | G-05b |
 | TH-7 | 로그 속 개인정보가 권한 없는 사람에게 보이는 위협의 대응 가운데 하나가 보관 기간 뒤 삭제다 | 기본 설계서 [위협 모델](02_DevSpec.md#위협-모델) | G-05b |
@@ -140,16 +140,17 @@
 - 참고 초안 `docs/drafts/02-5_Load.md`의 표와 같다.
 - `02-1_EventSchema.md` 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 필드 24개와 대조해 빠지거나 남는 필드가 없다.
 - 24개는 22개에 자산 보강 둘(`asset_name` · `asset_criticality`)이 붙은 것이다(G-04).
-- 출발지 국가 `src_country`와 차단 IP 표시가 드는 `rule_labels`는 23개 안에 있다.
+- 출발지 국가 `src_country`와 차단 IP 표시가 드는 `rule_labels`는 22개 안에 있다.
 - `asset_name` · `asset_criticality`의 색인 타입은 keyword다. 그래서 중요도는 글자 값이다. 값의 종류는 G-04 담당이 정한다.
 - 두 필드가 표에 없으면 보강된 이벤트가 모두 `INDEX_REJECTED`로 DLQ에 간다.
+- `src_ip`는 원본 문자열 그대로라 IP가 아닌 값이 올 수 있어 keyword다. 출발지의 대역 조회는 하지 않는다(ADR-131).
 - 인수조건 `test_load_mapping_matches_spec`이 이 표를 본다.
 
 | 필드 | 색인 타입 | 이유 |
 |---|---|---|
-| event_id · source_type · host · action · event_name · user · user_type · cloud_account · cloud_region · src_country · http_method · url_path · rule_labels · asset_name · asset_criticality | keyword | 정확히 일치하는 조건과 집계 |
+| event_id · source_type · host · action · event_name · user · user_type · cloud_account · cloud_region · src_country · http_method · url_path · rule_labels · asset_name · asset_criticality · src_ip | keyword | 정확히 일치하는 조건과 집계 |
 | @timestamp · ingested_at | date | 기간 조회 |
-| src_ip · dst_ip | ip | 대역 조회 |
+| dst_ip | ip | 대역 조회 |
 | dst_port · event_count | integer | 범위와 합계 |
 | message · url_query | text | 글자 검색 |
 | raw | 색인하지 않고 저장만 | 화면 표시용 |

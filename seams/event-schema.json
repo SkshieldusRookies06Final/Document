@@ -11,7 +11,7 @@
     "url_path":      {"type": "string"},
     "url_query":     {"type": "string"},
     "rule_labels":   {"type": "array"},
-    "src_ip":        {"type": "string", "format": "ip"},
+    "src_ip":        {"type": "string"},
     "dst_ip":        {"type": "string", "format": "ip"},
     "dst_port":      {"type": "integer", "min": 0, "max": 65535},
     "user":          {"type": "string"},

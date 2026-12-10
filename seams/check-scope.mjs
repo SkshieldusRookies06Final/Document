@@ -15,11 +15,11 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 const git = (...a) => execFileSync("git", ["-c", "core.quotepath=off", ...a], { encoding: "utf8" }).split("\n").filter(Boolean);
 const fail = [];
 
-// ── 티켓 읽기: tasks/T-###*.md 의 [제약] 안 "- 수정 허용:" · "- 승인된 남의 파일:" 줄(이어지는 들여쓴 줄 포함)
+// ── 티켓 읽기: tasks/G00-T-###-*.md(스토리 먼저 · 예전 T-###-*.md도) 의 [제약] 안 "- 수정 허용:" · "- 승인된 남의 파일:" 줄(이어지는 들여쓴 줄 포함)
 function ticket(id) {
   const dir = "tasks";
-  const f = existsSync(dir) && readdirSync(dir).find((n) => n.startsWith(id + "-") || n === id + ".md");
-  if (!f) { console.error(`티켓 파일 없음: tasks/${id}-*.md`); process.exit(2); }
+  const f = existsSync(dir) && readdirSync(dir).find((n) => n.match(/(?:^|-)(T-\d+)(?=-|\.md$)/)?.[1] === id);
+  if (!f) { console.error(`티켓 파일 없음: tasks/*-${id}-*.md`); process.exit(2); }
   const lines = readFileSync(`${dir}/${f}`, "utf8").split("\n");
   const owner = (lines.find((l) => /\*\*담당:\*\*/.test(l)) ?? "").match(/\*\*담당:\*\*\s*([^·*\n]+)/)?.[1]?.trim() ?? "?";
   const allow = [];

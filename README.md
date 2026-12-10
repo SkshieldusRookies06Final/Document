@@ -406,7 +406,7 @@ HTTPS 수신(ListenHTTP · Fluent Bit http 출력 · 200 직후 강제 종료)�
 | `docs/PROCESS.md` | 진행 방식 — 역할 · 백로그 · 준비 조건과 완료 조건 · 한 주의 리듬 · 데일리 스크럼 · 바꾸는 길 |
 | `sprints/S1.md` | 첫 스프린트 안. 계획 회의에서 고쳐 확정한다 |
 | `docs/drafts/` | 기능 명세서 참고 초안 11개. 정본이 아니다. 서로 다르면 스토리 명세와 기본 설계서가 맞다 |
-| `docs/templates/태스크-양식.md` | 태스크 양식. 쓸 때는 `tasks/T-번호-이름.md`로 복사한다 |
+| `docs/templates/태스크-양식.md` | 태스크 양식. 쓸 때는 `tasks/T-번호-스토리-이름.md`(예: `T-012-G04a-체크포인트-파일.md`)로 복사한다 |
 | `docs/templates/스프린트-양식.md` | 스프린트 한 장 양식. 쓸 때는 `sprints/S번호.md`로 복사한다 |
 | `seams/event-schema.json` · `samples/events.ndjson` | 스키마 파일과 견본 4건(aws_waf 2 · cloudtrail 1 · web 1) |
 | `docs/OWNERS.md` · `tools/check-owners.mjs` | 주인 표 — 사실마다 정의가 있는 스토리 하나(사실 24 · 주인이 없는 사실 0 · 이름 붙인 값 48) |

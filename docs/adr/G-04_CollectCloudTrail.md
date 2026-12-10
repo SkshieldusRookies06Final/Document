@@ -12,7 +12,7 @@ G-04 담당이 정한 것 가운데 다른 담당의 문서가 따라 고쳐야 
 | | 1069행 | GeoLite2 CSV는 멘토 저장소의 것을 갱신 없이 |
 | | 위협 목록 | CloudTrail 로그 그룹에 직접 써(`logs:PutLogEvents`) 가짜 기록을 끼워 넣는 경로가 없다(TH-5는 수집 엔드포인트만). 대책: 로그 그룹 쓰기 권한은 CloudTrail 서비스만 |
 | 공통 결정 기록 `00_공통_결정기록.md` | 241행 · 새 ADR | "정하지 않은 것"에서 Redis 키 · 만료, 자산을 찾는 필드, 중요도 값을 뺀다. `dst_port` 정수 목록을 새 ADR로 |
-| G-25 | 142 · 143행 | R-101 조건 = `event_name` ConsoleLogin이고 `action` failure |
+| G-25 · G-25b | 건수를 세는 규칙 표 · 정하지 못한 것 | R-102 조건 = `event_name` ConsoleLogin이고 `action` failure(2026-12-10 ADR-132로 옛 R-101이 R-102가 됐다) |
 | G-23 | 193 · 195 · 197행 · S3 체크포인트 | `collect_send_timeout_seconds` 30 · `collect_alarm_minutes` 5 · `collect_lookback_seconds` 900. S3에 올리는 값은 이 스토리의 체크포인트 파일 |
 | G-16 · G-16a | 62행 · 41행 | `dst_port` 정의를 목록으로 |
 | G-31 | 인수조건 98행 | 차단 뒤 `collect_blocklist_cache_seconds`(10초)보다 오래 기다린 뒤 재접근한다 |

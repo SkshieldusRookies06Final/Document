@@ -83,7 +83,7 @@
 | 이름 | 값 |
 |---|---|
 | `load_retention_days` | 7 |
-| `load_index_pattern` | 이름 형식은 미정 — 담당이 정한다. 날짜는 `@timestamp`를 한국 시각(KST, UTC+9)으로 바꾼 날 |
+| `load_index_pattern` | `events-yyyy.MM.dd`(예: `events-2026.12.03`). 날짜는 `@timestamp`를 한국 시각(KST, UTC+9)으로 바꾼 날. 형식 글자는 소문자다 — 대문자 `YYYY`는 주 기준 연도, `DD`는 1년 중 며칠째다(Java SimpleDateFormat) |
 
 ### 적재 방식과 중복
 - 적재는 NiFi 2.13.0의 흐름이다(PutElasticsearchRecord · 팀 결정 D-11). Elasticsearch 7.10.0-oss에 넣는다.

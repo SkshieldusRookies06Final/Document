@@ -147,15 +147,20 @@
 해당 없음 — 엔드포인트가 없는 스토리다.
 
 ## 규칙
-<!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
+- **입력 및 오프셋 추적:** 관제 대상 EC2의 Fluent Bit 5.2.1은 호스트와 공유된 Juice Shop 접속 로그 경로를 `tail` 입력으로 읽는다. `Path_Key`, `Offset_Key`와 SQLite `DB` 오프셋 추적을 활성화하여 브로커의 `acks=all` 응답을 받은 레코드까지만 오프셋을 갱신한다.
+- **전송 및 버퍼링:** `kafka` 출력 플러그인(`Format json`, `Topics logs.raw.juice`, `Message_Key` 미설정)을 통해 수집 엔드포인트(`collect_port` `5140~5142`, 클라우드 환경 `SSL` + 고정 CA 인증서)로 전송한다. 브로커 단절 시 디스크 버퍼(`storage.type filesystem`)에 저장 후 복구 시 자동 재전송(`rdkafka.retries=10`)한다.
+- **도착 지연 상한:** Juice Shop 요청 발생 후 `web_arrive_seconds`(5초) 이내에 `logs.raw.juice` 토픽에 레코드가 도달해야 한다.
+- **정규화 및 `event_id`:** NiFi는 `logs.raw.juice`에서 읽은 레코드에 `source_type=web`, `host=juice-shop`을 부여하고 `event_id = SHA256("web\n" + path + "\n" + offset + "\n" + raw_line)`을 계산해 `logs.normalized` 및 Elasticsearch에 저장한다. 요청 본문은 수집·저장하지 않는다.
 
 ## 예외
-<!-- 담당이 채운다. [규칙](#규칙)의 "안 되는 경우" 한 줄마다 한 행. -->
 | 상황 | 응답 (상태 코드 · 오류 코드) | 바뀌는 것 |
 |---|---|---|
+| 브로커 일시 중단 또는 `acks=all` 미수신 | Fluent Bit 내부 재전송 대기 및 디스크 버퍼 적재 | 오프셋 미갱신 유지, 브로커 복구 후 동일 `event_id`로 재전송 |
+| `logs.raw.juice`에 JSON 파싱 불가 메시지 유입 | 정규화 실패 (`PARSE_ERROR`) | `logs.dlq.pre-normalize`로 원본 메시지 전송 |
+| JSON 레코드에 필수 필드(`path`, `offset`, 로그 줄) 누락 | 정규화 실패 (`MISSING_REQUIRED`) | `logs.dlq.pre-normalize`로 원본과 사유 코드 전송 |
 
 ## 화면 상태
-<!-- 담당이 채운다. 화면이 있으면 로딩 · 정상 · 빈 결과 · 에러 각각 무엇이 보이는가. 없으면 "해당 없음". -->
+해당 없음 — 백그라운드 로그 수집 파이프라인 스토리로 별도 UI 화면 상태가 없다.
 
 ## 결정과 이유
 이 스토리의 결정과 이유는 [`../adr/G-24_WebLog.md`](../adr/G-24_WebLog.md)에 적는다.

@@ -97,15 +97,20 @@
 해당 없음 — 엔드포인트가 없는 스토리다.
 
 ## 규칙
-<!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
+- **브랜치 및 트리거:** 모든 PR에서 비밀 값 없이 단위·정적 검사 워크플로우가 실행되며, 검사가 실패하면 `main` 병합 및 배포 단계 진입을 차단한다. 자동 배포는 `main` 브랜치 병합(`release/*`, `hotfix/*`) 시 변경된 서비스 폴더 경로 조건(`paths`)에 따라 해당 서비스만 빌드·푸시한다.
+- **클러스터 운영 시간 연동:** GitHub Actions는 OIDC IAM Role로 인증하며, 평일 `09:30~17:30` 외 클러스터가 종료된 시간대에는 ECR 이미지(`git-<short-sha>`) 푸시까지만 완료하고 EKS 배포 스텝은 정상 건너뜀(`Skipped`) 처리한다.
+- **무중단 배포 (G-11b):** 서비스 Deployment는 `RollingUpdate(maxUnavailable: 0, maxSurge: 1)`, AWS Load Balancer Controller `Pod Readiness Gate`, `preStop` 슬립(`10초`)을 적용한다. 이벤트 검색 서비스(`GET /events`) 배포 중 `deploy_probe_interval_seconds`(1초) 간격으로 조회 요청을 보낼 때 실패 응답(`5xx` 또는 연결 오류)은 `0건`이어야 한다.
+- **배포 상한 시간:** `kubectl rollout status` 대기 상한은 `deploy_rollout_timeout_seconds`(300초)로 제한한다.
 
 ## 예외
-<!-- 담당이 채운다. [규칙](#규칙)의 "안 되는 경우" 한 줄마다 한 행. -->
 | 상황 | 응답 (상태 코드 · 오류 코드) | 바뀌는 것 |
 |---|---|---|
+| PR 또는 `main` 빌드 단계에서 테스트·정적 검사 실패 | GitHub Actions 워크플로우 실패 (`exit 1`) | ECR 푸시 및 EKS 배포 실행 차단 |
+| 클러스터 미기동 시간대(`17:20~09:30`)에 `main` 병합 발생 | EKS 존재 확인 후 배포 스텝 `Skipped` | ECR 이미지 저장 완료 후 다음 날 `09:30` 기동 시 최신 태그 반영 |
+| 새 버전 파드의 `readinessProbe` 또는 ALB Readiness Gate 실패 | 롤아웃 일시 정지 (`maxUnavailable: 0`) | 기존 정상 파드 유지로 조회 요청 무중단 보장 |
 
 ## 화면 상태
-<!-- 담당이 채운다. 화면이 있으면 로딩 · 정상 · 빈 결과 · 에러 각각 무엇이 보이는가. 없으면 "해당 없음". -->
+해당 없음 — 백엔드 및 인프라 배포 파이프라인 스토리로 별도 UI 화면 상태가 없다.
 
 ## 결정과 이유
 이 스토리의 결정과 이유는 [`../adr/G-11_Deploy.md`](../adr/G-11_Deploy.md)에 적는다.

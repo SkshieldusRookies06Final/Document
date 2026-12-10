@@ -21,7 +21,7 @@
 | 바깥 리스너 TLS와 인증서 고정 | G-03 — `G-03_CloudSkeleton.md:130` | G-13(`test_collect_plain_connection_is_rejected`) |
 | 수집 엔드포인트 주소 제한 | G-03 — `G-03_CloudSkeleton.md:143` | G-13(`test_collect_rejects_unlisted_sender`) |
 | 토픽 일곱 만들기(클라우드) | G-03 — `G-03_CloudSkeleton.md:164` (같이: G-01) | G-03(`test_ops_fresh_apply_brings_up_all`) |
-| 관제 대상 VPC와 관제 대상 EC2 | G-03 — `G-03_CloudSkeleton.md:202` | 없음 — G-03 정하지 못한 것(보는 행이 없는 "이 기능이 하는 일"의 규칙) |
+| 관제 대상 VPC와 관제 대상 EC2 | G-03 — `G-03_CloudSkeleton.md:201` | 없음 — G-03 정하지 못한 것(보는 행이 없는 "이 기능이 하는 일"의 규칙) |
 | Juice Shop 컨테이너와 그 격리 | G-12 — `G-12_TargetVpc.md:112` | 없음 — 넣지 않기로 했다(2026-12-03 결정, G-12의 "테스트" 아래) |
 | Juice Shop 앞 ALB | G-12 — `G-12_TargetVpc.md:73` | G-12(`test_ops_target_webacl_blocks_only_blocklist` · `test_ops_target_request_is_logged`) |
 | 웹 ACL(차단 목록만 차단 · 관리형 규칙은 세기) | G-12 — `G-12_TargetVpc.md:59` | G-12(`test_ops_target_webacl_blocks_only_blocklist`) |
@@ -29,11 +29,11 @@
 | AWS WAF 로그를 로그 그룹으로 내보내기 | G-12 — `G-12_TargetVpc.md:99` | G-12(`test_ops_target_request_is_logged`) |
 | 오프셋의 형식 | G-04 — `G-04_CollectCloudTrail.md:150` | G-23(`test_collect_position_same_ms_not_resent` · `test_collect_late_arrival_not_skipped`) |
 | 오프셋의 S3 저장과 이어 읽기 | G-23 — `G-23_NoLoss.md:161` | G-23(`test_collect_agent_resumes_after_server_recreated`) |
-| 색인 고르기(한국 날짜 색인으로 기간을 고른다) | G-08 — `G-08_Search.md:138` (같이: G-05) | 따로 없음 |
+| 색인 고르기(한국 날짜 색인으로 기간을 고른다) | G-08 — `G-08_Search.md:137` (같이: G-05) | 따로 없음 |
 | PostgreSQL 테이블 넷의 스키마(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록) | G-01 — `G-01_Skeleton.md:112` | G-01(`test_ops_compose_creates_tables_and_auth_service`) — 테이블이 있는지만 본다 — 칸을 쓰는 행은 G-06 · G-04 · G-31에 있다 |
 | 탐지 규칙 테이블의 칸(D-01의 여덟 이름) | G-06 — `G-06_DetectEngine.md:139` (같이: G-01) | G-06(`test_detect_new_rule_row_needs_no_code_change`) · G-16(`test_detect_invalid_rule_row_is_excluded`) |
 | 데이터 보강(자산 · 출발지 국가 · 차단 IP 목록) | G-04 — `G-04_CollectCloudTrail.md:115` | G-04(`test_normalize_enriches_asset_geo_blocklist`) |
-| 알림의 정탐 확률 열(ML 서비스만 쓴다) | G-36 — `G-36_MLProbability.md:95` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only`) |
+| 알림의 정탐 확률 열(ML 서비스만 쓴다) | G-36 — `G-36_MLProbability.md:94` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only`) |
 | 담당 요원(알림을 연 요원 · `assignee_id`) | G-19 — `G-19_AlertReview.md:138` (같이: G-07) | G-07(`test_alert_list_shows_acked_only_to_assignee`) · G-19(`test_alert_reopen_by_assignee_adds_no_history`) |
 
 ## 주인이 없는 사실 (0행)
@@ -41,7 +41,7 @@
 | 사실 | 주인 | 열려 있는 곳 | 메모 |
 |---|---|---|---|
 
-## 이름 붙인 값 (48행)
+## 이름 붙인 값 (53행)
 
 정의는 정해진 값 표가 있는 스토리다. 표가 여러 스토리에 있으면 "정의는 G-xx"라고 적힌 쪽이 주인이다.
 
@@ -54,15 +54,18 @@
 | `asset_name` | string / 선택 | G-04(R2) — `G-04_CollectCloudTrail.md:219` | 01_PRD.md · 02-1_EventSchema.md · 02_DevSpec.md · G-05 · README.md | G-04 |
 | `auth_fail_limit` | 미정 — 담당이 정한다 | G-22(R3) — `G-22_Accounts.md:71` | — | G-22 |
 | `auth_lock_minutes` | 15 | G-22(R3) — `G-22_Accounts.md:72` | — | G-22 |
-| `auth_password_min` | 미정 — 담당이 정한다 | G-02(R1) — `G-02_Login.md:160` | G-22 | G-02 |
-| `auth_token_minutes` | 60 | G-02(R1) — `G-02_Login.md:159` | GOALS.md | G-02 |
+| `auth_password_max` | 64 | G-02(R1) — `G-02_Login.md:160` | — | 없음 |
+| `auth_password_min` | 8 | G-02(R1) — `G-02_Login.md:159` | G-22 | G-02 |
+| `auth_token_minutes` | 60 | G-02(R1) — `G-02_Login.md:158` | GOALS.md | G-02 |
+| `auth_username_max` | 20 | G-02(R1) — `G-02_Login.md:162` | — | 없음 |
+| `auth_username_min` | 4 | G-02(R1) — `G-02_Login.md:161` | — | 없음 |
 | `collect_alarm_minutes` | 미정 — 담당이 정한다. 이 시간 동안 확인이 없으면 경고 | G-04(R2) — `G-04_CollectCloudTrail.md:268` | G-23 | 없음 |
-| `collect_batch_max_bytes` | 미정 — 담당이 정한다. ADR-113 | G-13(R2) — `G-13_CollectWaf.md:218` | 02_DevSpec.md | 없음 |
-| `collect_blocklist_label` | soc:blocklist | G-13(R2) — `G-13_CollectWaf.md:220` | G-04 · G-17 | G-04 · G-13 · G-17 |
-| `collect_blocklist_rule_prefix` | soc-blocklist | G-13(R2) — `G-13_CollectWaf.md:219` | G-03 · G-12 · G-17 | G-12 |
+| `collect_batch_max_bytes` | 미정 — 담당이 정한다. ADR-113 | G-13(R2) — `G-13_CollectWaf.md:217` | 02_DevSpec.md | 없음 |
+| `collect_blocklist_label` | soc:blocklist | G-13(R2) — `G-13_CollectWaf.md:219` | G-04 · G-17 | G-04 · G-13 · G-17 |
+| `collect_blocklist_rule_prefix` | soc-blocklist | G-13(R2) — `G-13_CollectWaf.md:218` | G-03 · G-12 · G-17 | G-12 |
 | `collect_lookback_seconds` | 미정 — 담당이 정한다. 오프셋의 형식이 되돌아보는 구간. 정의는 이 스 | G-04(R2) — `G-04_CollectCloudTrail.md:265` | 02_DevSpec.md · G-23 · README.md | G-23 |
 | `collect_poll_seconds` | 5 | G-04(R2) — `G-04_CollectCloudTrail.md:264` | G-23 | G-23 |
-| `collect_port` | 5140 | G-03(R1) — `G-03_CloudSkeleton.md:256` | G-04 · G-13 · G-15 · G-23 · G-24 | G-04 · G-13 |
+| `collect_port` | 5140 | G-03(R1) — `G-03_CloudSkeleton.md:255` | G-04 · G-13 · G-15 · G-23 · G-24 | G-04 · G-13 |
 | `collect_position_save_seconds` | 미정 — 담당이 정한다 | G-23(R2) — `G-23_NoLoss.md:196` | — | 없음 |
 | `collect_retry_max_seconds` | 60 | G-04(R2) — `G-04_CollectCloudTrail.md:267` | G-23 | 없음 |
 | `collect_send_timeout_seconds` | 미정 — 담당이 정한다. 확인을 기다리는 시간. 정의는 이 스토리 | G-04(R2) — `G-04_CollectCloudTrail.md:266` | G-13 · G-23 | G-04 · G-13 |
@@ -70,8 +73,10 @@
 | `detect_dedup_watermark` | 1 hour | G-06(R2) — `G-06_DetectEngine.md:267` | 02-1_EventSchema.md · 02_DevSpec.md | 없음 |
 | `detect_r001_awswaf_prefixes` | 아래 앞부분 일곱 | G-17(R3) — `G-17_WebRules.md:157` | G-18 · G-21 | G-18 |
 | `detect_r002_ports` | 22 · 3389 · 3306 · 5432 · 6379 · 9092 ·  | G-16(R3) — `G-16_CloudTrailRules.md:130` | — | 없음 |
-| `detect_r101_count` | 10 | G-25(R3) — `G-25_Threshold.md:105` | — | G-25 |
-| `detect_r101_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:104` | — | G-25 |
+| `detect_r101_count` | 10 | G-25(R3) — `G-25_Threshold.md:127` | — | G-25 |
+| `detect_r101_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:126` | — | G-25 |
+| `detect_r102_count` | 10 | G-25(R3) — `G-25_Threshold.md:129` | — | G-25 |
+| `detect_r102_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:128` | — | G-25 |
 | `detection_id` | SHA-256 16진수 64자 | G-07(R2) — `G-07_AlertFeed.md:179` | 01_PRD.md · 02-2_Topics.md · 02-3_Alert.md · 02_DevSpec.md · G-06 · G-10 · G-20 · G-21 · G-23 · G-25 · G-36 · README.md · sprints/S1.md | G-06 · G-07 |
 | `gotestwaf_max_rps` | 2 | G-18(R3) — `G-18_GoTestWaf.md:209` | — | G-18 |
 | `gotestwaf_random_delay_ms` | 미정 — 담당이 정한다 | G-18(R3) — `G-18_GoTestWaf.md:207` | — | G-18 |
@@ -88,10 +93,10 @@
 | `replay_actor_prefix` | replay- | G-15(R3) — `G-15_Replay.md:193` | — | G-15 |
 | `report_bucket_minutes` | 미정 — 담당이 정한다 | G-27(R4) — `G-27_ReportStats.md:129` | — | G-27 |
 | `report_max_range_days` | 7 | G-27(R4) — `G-27_ReportStats.md:128` | GOALS.md | G-27 |
-| `response_block_hours` | 24 | G-31(R4) — `G-31_BlockAddress.md:162` | 01_PRD.md · 02_DevSpec.md · G-10 | G-31 |
-| `search_max_range_days` | 7 | G-08(R2) — `G-08_Search.md:149` | 02_DevSpec.md · G-19 | G-08 |
-| `search_page_max` | 100 | G-08(R2) — `G-08_Search.md:150` | GOALS.md | G-08 |
-| `signup_block_minutes` | 15 | G-02(R1) — `G-02_Login.md:162` | 02_DevSpec.md | 없음 |
-| `signup_fail_limit` | 5 | G-02(R1) — `G-02_Login.md:161` | 02_DevSpec.md | 없음 |
+| `response_block_hours` | 24 | G-31(R4) — `G-31_BlockAddress.md:170` | 01_PRD.md · 02_DevSpec.md · G-10 | G-31 |
+| `search_max_range_days` | 7 | G-08(R2) — `G-08_Search.md:148` | 02_DevSpec.md · G-19 | G-08 |
+| `search_page_max` | 100 | G-08(R2) — `G-08_Search.md:149` | GOALS.md | G-08 |
+| `signup_block_minutes` | 15 | G-02(R1) — `G-02_Login.md:164` | 02_DevSpec.md | 없음 |
+| `signup_fail_limit` | 5 | G-02(R1) — `G-02_Login.md:163` | 02_DevSpec.md | G-02 |
 | `skeleton_visible_seconds` | 60 | G-01(R1) — `G-01_Skeleton.md:132` | G-03 · GOALS.md | G-01 · G-03 |
 | `web_arrive_seconds` | 5 | G-24(R2) — `G-24_WebLog.md:144` | — | G-24 |

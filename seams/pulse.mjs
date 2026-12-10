@@ -2,7 +2,7 @@
 // seams/pulse.mjs — 주간 현황판: 사람·브랜치·티켓·목표 원장을 리포에서 뽑는다  (spec-bootcamp-long chapters/management.md §3)
 //
 //   node seams/pulse.mjs [--days 7] [--stale 3] [--ticket-days 5] [--wip 2] [--main main]
-//                        [--team-file team.txt] [--goals GOALS.md] [--tasks tasks] [--spec docs/spec] [--now YYYY-MM-DD]
+//                        [--team-file team.txt] [--goals GOALS.md] [--tasks docs/tasks] [--spec docs/spec] [--now YYYY-MM-DD]
 //   node seams/pulse.mjs --stories                스토리 보드 — 제품 백로그(목표 원장)의 행 전부를 스토리로 보고, 행마다 인수 시나리오 수(기능 명세서 "테스트" 절의 표의 스토리 칸)와
 //                                                 그 스토리에 달린 티켓(담당 · main에 들어감/진행/미착수)을 한 표로 낸다. 기본 출력에는 탐색·실행 중인 스토리만 나온다.
 //   node seams/pulse.mjs --gate [--must-closed]   게이트 모드 — 목표 원장만 판정한다: NO-EVIDENCE·NO-TICKET이 있으면 exit 1,
@@ -12,7 +12,7 @@
 // 진행률: 목표 원장의 닫힌 행 / (전체 − 보류). 느낌이 아니라 증거가 붙은 닫힘만 센다(NO-EVIDENCE 행은 빼고 센다).
 //
 // 기본은 현황판이다 — 신호가 있어도 exit 0. (exit 2 = git 리포가 아니거나 기준 브랜치가 없음) 게이트로 쓰려면 --gate.
-// 신호: QUIET(무소식) · STALE-BRANCH(묵은 브랜치) · LONG-TICKET(오래 열린 티켓) · WIP(동시 진행 초과) · NO-TAG([T-###]도 [문서]도 없는 main 커밋 — [문서]는 태스크 번호가 없는 문서 · 저장소 설정 커밋의 표시다)
+// 신호: QUIET(무소식) · STALE-BRANCH(묵은 브랜치) · LONG-TICKET(오래 열린 티켓) · WIP(동시 진행 초과) · NO-TAG([G00-T-###]도 [문서]도 없는 main 커밋 — [문서]는 태스크 번호가 없는 문서 · 저장소 설정 커밋의 표시다)
 //       · NO-TICKET(탐색·실행 중인 목표 행을 가리키는 티켓 없음 — 티켓 머리 줄 **목표:** G-nn) · NO-EVIDENCE(증거 없는 닫힘)
 //       · NOT-READY(실행 중인 스토리의 인수 시나리오에 빈 칸이 있음) · NO-STORY(스토리 칸이 비었거나 백로그에 없는 번호를 가리키는 시나리오)
 //         — 둘은 현황 신호다. --gate 판정에는 넣지 않는다.
@@ -25,7 +25,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const DAYS = Number(opt("--days", 7)), STALE = Number(opt("--stale", 3)), TDAYS = Number(opt("--ticket-days", 5)), WIP = Number(opt("--wip", 2));
-const TEAM = opt("--team-file", "team.txt"), GOALS = opt("--goals", "GOALS.md"), TASKS = opt("--tasks", "tasks"), SPEC = opt("--spec", "docs/spec");
+const TEAM = opt("--team-file", "team.txt"), GOALS = opt("--goals", "GOALS.md"), TASKS = opt("--tasks", "docs/tasks"), SPEC = opt("--spec", "docs/spec");
 const now = opt("--now") ? new Date(opt("--now") + "T23:59:59Z") : new Date();
 
 const git = (...a) => {
@@ -114,10 +114,11 @@ else {
   for (const r of rows.sort((a, b) => b.age - a.age)) out.push(`| ${r.short} | ${r.n} | ${r.who} | ${r.age} | ${r.last} | ${r.sig} |`);
 }
 
-// ── 3. 티켓 — 커밋 제목의 [T-###] 로 센다
-const tagOf = (s) => [...s.matchAll(/\[(T-\d{3,})\]/g)].map((m) => m[1]);
-// 태스크 파일 이름에서 번호를 찾는다 — G04a-T-012-이름.md(스토리 먼저) · T-012-이름.md(예전) 둘 다
-const idOfFile = (n) => n.match(/(?:^|-)(T-\d{3,})(?=-|\.md$)/)?.[1];
+// ── 3. 티켓 — 커밋 제목의 [G04a-T-001] 로 센다. 태스크 번호는 스토리마다 001부터라 스토리 번호까지가 태스크 ID다
+const TASK_ID = String.raw`G\d+[a-z]?-T-\d{3,}`;
+const tagOf = (s) => [...s.matchAll(new RegExp(`\\[(${TASK_ID})\\]`, "g"))].map((m) => m[1]);
+// 태스크 파일 이름에서 ID를 찾는다 — G04a-T-001-이름.md → G04a-T-001
+const idOfFile = (n) => n.match(new RegExp(`^(${TASK_ID})(?=-|\\.md$)`))?.[1];
 const tix = new Map();
 const files = existsSync(TASKS) ? readdirSync(TASKS).filter((n) => /\.md$/.test(n) && idOfFile(n)) : [];
 const goalRefs = new Set();   // 티켓 파일이 가리키는 목표 행 (머리 쪽 '목표:' 줄의 G-nn)
@@ -278,7 +279,7 @@ if (args.includes("--daily")) {
   const d0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   do d0.setUTCDate(d0.getUTCDate() - 1); while ([0, 6].includes(d0.getUTCDay()));
   const d1 = new Date(d0.getTime() + 86400000);
-  const title = (id) => { const f = files.find((n) => idOfFile(n) === id); if (!f) return id; const h = readFileSync(`${TASKS}/${f}`, "utf8").split("\n").find((l) => /^#\s/.test(l)); return h ? `${id} ${h.replace(/^#\s*/, "").replace(new RegExp(`^\\[?(?:G\\d+[a-z]?-)?${id}\\]?\\s*[-—:·]?\\s*`), "")}`.trim() : id; };
+  const title = (id) => { const f = files.find((n) => idOfFile(n) === id); if (!f) return id; const h = readFileSync(`${TASKS}/${f}`, "utf8").split("\n").find((l) => /^#\s/.test(l)); return h ? `${id} ${h.replace(/^#\s*/, "").replace(new RegExp(`^\\[?${id}\\]?\\s*[-—:·]?\\s*`), "")}`.trim() : id; };
   const D = [`## 데일리 스크럼 초안 — ${now.toISOString().slice(0, 10)} · 직전 작업일 ${d0.toISOString().slice(0, 10)} · 진행률 ${progress}`, "",
     "| 팀원 | 직전 작업일에 커밋한 티켓 | 그중 main에 들어간 것 | 진행 중(오늘 할 일 후보) | 신호 |", "|---|---|---|---|---|"];
   for (const name of people.keys()) {

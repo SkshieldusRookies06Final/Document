@@ -2,9 +2,9 @@
 // seams/check-scope.mjs — 역할·티켓 경계 검사 (spec-bootcamp-long chapters/roles-tickets.md §2)
 // spec-bootcamp-web scripts/check-scope.mjs 와 같은 파일이다(본문 무변경 — 머리 주석만 다름). 한쪽을 고치면 다른 쪽도 고친다(chapters/sibling-sync.md).
 //
-//   node seams/check-scope.mjs T-009 [base]      PR 전: 이 브랜치가 티켓의 "수정 허용" 밖을 건드렸나
-//   node seams/check-scope.mjs T-016,T-017       커밋이 티켓 둘에 걸치면 쉼표로 (허용 범위 합집합)
-//   node seams/check-scope.mjs --overlap T-006 T-009 T-019
+//   node seams/check-scope.mjs G04a-T-001 [base]            PR 전: 이 브랜치가 티켓의 "수정 허용" 밖을 건드렸나
+//   node seams/check-scope.mjs G04a-T-001,G04a-T-002       커밋이 티켓 둘에 걸치면 쉼표로 (허용 범위 합집합)
+//   node seams/check-scope.mjs --overlap G04a-T-001 G06a-T-001 G07a-T-002
 //                                               스프린트 계획: 동시에 열린 티켓들이 같은 파일을 노리나
 //   node seams/check-scope.mjs --owners          G1·금요일: 추적 파일마다 오너가 정확히 하나인가 (.github/CODEOWNERS)
 //
@@ -15,11 +15,11 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 const git = (...a) => execFileSync("git", ["-c", "core.quotepath=off", ...a], { encoding: "utf8" }).split("\n").filter(Boolean);
 const fail = [];
 
-// ── 티켓 읽기: tasks/G00-T-###-*.md(스토리 먼저 · 예전 T-###-*.md도) 의 [제약] 안 "- 수정 허용:" · "- 승인된 남의 파일:" 줄(이어지는 들여쓴 줄 포함)
+// ── 티켓 읽기: docs/tasks/G00-T-###-*.md(태스크 번호는 스토리마다 001부터 — ID는 G00-T-###) 의 [제약] 안 "- 수정 허용:" · "- 승인된 남의 파일:" 줄(이어지는 들여쓴 줄 포함)
 function ticket(id) {
-  const dir = "tasks";
-  const f = existsSync(dir) && readdirSync(dir).find((n) => n.match(/(?:^|-)(T-\d+)(?=-|\.md$)/)?.[1] === id);
-  if (!f) { console.error(`티켓 파일 없음: tasks/*-${id}-*.md`); process.exit(2); }
+  const dir = "docs/tasks";
+  const f = existsSync(dir) && readdirSync(dir).find((n) => n.match(/^(G\d+[a-z]?-T-\d+)(?=-|\.md$)/)?.[1] === id);
+  if (!f) { console.error(`티켓 파일 없음: docs/tasks/${id}-*.md`); process.exit(2); }
   const lines = readFileSync(`${dir}/${f}`, "utf8").split("\n");
   const owner = (lines.find((l) => /\*\*담당:\*\*/.test(l)) ?? "").match(/\*\*담당:\*\*\s*([^·*\n]+)/)?.[1]?.trim() ?? "?";
   const allow = [];
@@ -86,7 +86,7 @@ if (args[0] === "--owners") {
     const owners = new Set(who.map((t) => t.owner));
     if (owners.size > 1) fail.push(`겹침: ${f} ← ${who.map((t) => `${t.id}(${t.owner})`).join(" · ")} — 순서를 정하거나 한쪽을 "요청"으로 바꾼다`);
   }
-} else if (/^T-\d+/.test(args[0] ?? "")) {
+} else if (/^G\d+[a-z]?-T-\d+/.test(args[0] ?? "")) {
   // ── PR 전: 이 브랜치의 변경이 티켓 경계 안인가
   const ts = args[0].split(",").map((x) => ticket(x.trim()));
   const t = { file: ts.map((x) => x.file).join(" + "), allow: ts.flatMap((x) => x.allow) };
@@ -94,7 +94,7 @@ if (args[0] === "--owners") {
   const mb = execFileSync("git", ["merge-base", base, "HEAD"], { encoding: "utf8" }).trim();
   const changed = git("diff", "--name-only", `${mb}...HEAD`);
   for (const f of changed) {
-    if (f.startsWith("tasks/") || f.startsWith("worklog/")) continue;          // 자기 티켓 메모·일지
+    if (f.startsWith("docs/tasks/") || f.startsWith("worklog/")) continue;          // 자기 티켓 메모·일지
     if (/\.(patch|orig|rej|diff)$/.test(f)) { fail.push(`부산물 커밋: ${f} — git rm 한다`); continue; }
     if (!matches(f, t.allow)) fail.push(`범위 밖: ${f} — 오너 ${ownerOf(f, rules)}에게 요청 (티켓 ${t.file} 수정 허용 밖)`);
   }
@@ -105,7 +105,7 @@ if (args[0] === "--owners") {
     for (const m of marks) fail.push(`충돌 표시가 커밋됨: ${m} — 파일 복사로 가져오지 말고 git merge main`);
   }
 } else {
-  console.error("사용: check-scope.mjs T-### [base] | --overlap T-### T-### … | --owners"); process.exit(2);
+  console.error("사용: check-scope.mjs G00-T-### [base] | --overlap G00-T-### G00-T-### … | --owners"); process.exit(2);
 }
 
 for (const m of fail) console.log("RED  " + m);

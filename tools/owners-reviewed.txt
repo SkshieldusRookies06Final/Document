@@ -69,6 +69,8 @@ README 정하지 못한 것|README.md|"GoTestWAF가 요청을 막지 않는 대�
 자리|G-12_TargetVpc.md|G-13 정해진 값 표에 `soc-blocklist`이 없다 — "- 이 이름의 값(`soc-blocklis
 자리|G-13_CollectWaf.md|G-03 이 기능이 하는 일에서 낱말을 못 찾았다(1/3) — "41 · 5142). 로그 소스가 아니라 브
 README 정하지 못한 것|README.md|"R-002가 IPv6 `::/0`을 놓치는 것" — G-16 정하지 못한 것에서 낱말을 못 찾았다(1/4)
-자리|02_DevSpec.md|G-07 정하지 못한 것에 `detected_at`이 없다 — "detected_at`부터 잴지 알림 토픽에
 값|G-02_Login.md|`signup_attempts` — 정해진 값 표에 없는 이름이다(2곳)
 값|G-02_Login.md|`auth_audit` — 정해진 값 표에 없는 이름이다(5곳)
+값|G-07_AlertFeed.md|`alert_history` — 정해진 값 표에 없는 이름이다(2곳)
+
+가리킴|G-01_Skeleton.md|PostgreSQL 테이블 넷의 스키마(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록)|G-07

@@ -101,7 +101,7 @@
 - Fluent Bit는 브로커의 확인(ack)을 받은 레코드까지만 오프셋(체크포인트)을 넘긴다.
 - 확인을 받지 못하면 같은 레코드를 재전송한다(RQ-3 · WBS 4.6.4 · ADR-118).
 - 이것은 `test_collect_web_no_ack_resends_after_broker_back`이 본다.
-- 전송이 멈춰도 서버가 살아 있는 동안 로그는 Fluent Bit의 오프셋(DB)과 디스크 버퍼에 남는다.
+- 전송이 멈춰도 서버가 동작하는 동안 로그는 Fluent Bit의 오프셋(DB)과 디스크 버퍼에 남는다.
 
 **이벤트 식별자.**
 

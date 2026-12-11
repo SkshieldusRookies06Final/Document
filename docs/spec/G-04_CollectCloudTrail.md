@@ -1,6 +1,5 @@
 # G-04 CloudTrail 로그가 수집되어 정규화된다
 > 트리: 하위 · 상위: 02_DevSpec.md — 이 문서는 기본 설계서(`02_DevSpec.md`) 아래의 스토리 명세다. 기본 설계서가 정한 것을 따르고, 새로 정하지 않는다.
-<!-- 틀: 다 채우면 이 줄을 지운다 -->
 스토리 담당: 원종현(12/09 스토리 분배) · 파트: 수집 · 정규화 파트 · 릴리즈 R2 · 우선순위 필수 · 인수조건: 초안 11행 · 에픽: 스토리마다 다르다 — G-04a RQ-1 · G-04b RQ-6 · G-04c RQ-7(아래 스토리 표)
 
 **한눈에**
@@ -47,7 +46,7 @@
 | 정규화 이벤트 | 원본 로그 한 건을 공통 스키마의 필드로 옮긴 JSON 하나. 원본 로그도 필드(`raw`) 하나로 함께 담고, 데이터 보강의 필드가 붙는다 | G-04a · G-04b · G-04c |
 | 재전송 · 중복 | 확인(ack)을 받지 못한 건은 같은 내용으로 재전송한다. 그래서 같은 로그가 두 번 들어올 수 있다(적어도 한 번 전달). 이벤트 식별자가 같으면 같은 로그로 본다 | G-04a |
 | 데이터 보강 | NiFi 정규화가 이벤트에 자산 · 출발지 국가 · 차단 IP 목록 표시를 붙이는 일. 값은 PostgreSQL에서 찾고 자주 찾는 값은 Redis에 캐시한다 | G-04b · G-04c |
-| 차단 IP 목록 | PostgreSQL에 둔, 대응으로 차단한 주소의 목록. 정규화가 이 목록으로 차단 표시를 붙이고 R-005가 그 표시를 본다 | G-04c |
+| 차단 IP 목록 | PostgreSQL에 둔, 대응으로 차단한 주소의 목록. 정규화가 이 목록으로 차단 표시를 붙이고 차단한 주소의 재접근 규칙이 그 표시를 본다 | G-04c |
 
 **지켜야 하는 정의.** 이 문서 [이 기능이 하는 일](#이-기능이-하는-일)에 있는 것은 뺐다.
 
@@ -85,8 +84,8 @@
 | 차단 IP 표시의 값 | `collect_blocklist_label` = `soc:blocklist` | G-13 명세 [정해진 값](G-13_CollectWaf.md#정해진-값) | G-04c |
 | 읽기만 한다 | NiFi 정규화는 자산 · GeoIP · 차단 IP 목록을 PostgreSQL에서 찾아 붙이고, 이 테이블들을 읽기만 한다 | 기본 설계서 [PostgreSQL에서 읽기만 하는 것](02_DevSpec.md#postgresql에서-읽기만-하는-것) | G-04c |
 | 자산 테이블 | NiFi 정규화가 읽는다. 이름과 중요도를 초기 데이터로 넣는다. 등록 화면은 두지 않는다 | 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
-| GeoIP 테이블 | NiFi 정규화가 읽는다. GeoLite2 국가 CSV(대역과 국가)를 넣고 출발지 주소가 든 대역으로 찾는다. CSV를 받는 곳 · 갱신 주기는 미정이다 | 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
-| 차단 IP 목록 테이블 | NiFi 정규화가 읽는다. 대응(G-31 — 고도화)이 차단할 때 알림 서비스가 적는다. 필수 범위에서 누가 채우는지는 미정이다 | 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
+| GeoIP 테이블 | NiFi 정규화가 읽는다. GeoLite2 국가 CSV(대역과 국가)를 넣고 출발지 주소가 든 대역으로 찾는다. CSV를 받는 곳 · 갱신 주기는 이 스토리가 정한다(멘토 저장소의 파일 · 갱신 없음 — G-04 명세 [데이터 보강 (RQ-7)](#데이터-보강-rq-7)) | 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
+| 차단 IP 목록 테이블 | NiFi 정규화가 읽는다. 대응(G-31 — 고도화)이 차단할 때 알림 서비스가 적는다. 필수 범위에서 누가 채우는지는 미정이다(G-13 담당이 정한다 — G-13 정하지 못한 것) | 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
 | 테이블 넷의 공통 | 스키마는 G-01이 만든다. 지우지 않고 매일의 백업 · 복원에 들어간다. 초기 데이터를 넣는 작업은 다시 돌아도 결과가 같아야 한다 | 기본 설계서 [저장](02_DevSpec.md#저장-store) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-04c |
 | Redis | 6.2.14. NiFi 정규화의 데이터 보강 캐시이고 이것 말고는 쓰지 않는다. 백업하지 않고, 비면 PostgreSQL에서 다시 찾아 채운다. 비어 있어도 정규화 결과는 같아야 한다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) · [저장](02_DevSpec.md#저장-store) · [Redis와 아침의 복원](02_DevSpec.md#redis와-아침의-복원) | G-04c |
 | PostgreSQL | 10.13. 클러스터 안 StatefulSet이다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-04c |
@@ -115,11 +114,11 @@
 먼저 있어야 하는 것에 G-03이 있는 이유: 첫 인수조건이 쓰는 `collect_port`와 바깥 리스너 TLS의 정의가 G-03에 있다.
 
 ### 보안 그룹 변경의 포트
-규칙 R-002는 이 필드가 아니라 원본의 권한 항목(`ipPermissions`)을 본다(G-16).
+관리 포트 전체 개방 규칙은 이 필드가 아니라 원본의 권한 항목(`ipPermissions`)을 본다(G-16).
 
 - 보안 그룹에 인바운드를 더하는 기록은 원본 권한 항목마다의 시작 포트를 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 목적지 포트에 정수 목록으로 넣는다([규칙](#규칙)).
 - 범위로 열어도 항목마다 시작 포트 하나만 넣는다(범위 전체는 나타내지 않는다).
-- 포트 전체를 연 기록(0~65535 · 모든 프로토콜)을 R-002가 잡는지는 G-16이 정한다. 지금은 놓친다(G-16 "R-002가 보지 않는 것").
+- 포트 전체를 연 기록(0~65535 · 모든 프로토콜)을 관리 포트 전체 개방 규칙이 잡는지는 G-16이 정한다. 지금은 놓친다(G-16).
 
 ### 수집 에이전트와 raw 토픽
 - 수집 에이전트는 Python으로 직접 짠다. boto3로 로그 그룹을 조회하고 Kafka 클라이언트(confluent-kafka 등)로 raw 토픽에 넣는다.
@@ -226,7 +225,8 @@
 - 중요도는 글자 값이다(ADR-108 — Elasticsearch 색인 타입 keyword).
 - 중요도는 `high` · `medium` · `low` 가운데 하나다. 알림의 위험 등급(P1 · P2 · P3)과 다른 값이다.
 - 캐시의 키와 만료 시간은 아래 "캐시"에 있다.
-- 자산 테이블과 GeoIP 테이블의 칸(이름 · 타입 · 색인)은 이 스토리 담당이 정한다(자산은 위 칸 셋 — 타입은 미정, GeoIP는 위 칸 둘과 색인). G-01이 그 칸으로 테이블을 만든다(G-01 [이 기능이 하는 일](G-01_Skeleton.md#이-기능이-하는-일)).
+- 자산 테이블과 GeoIP 테이블의 칸(이름 · 타입 · 색인)은 이 스토리 담당이 정한다. 자산은 `host_value` · `asset_name` · `asset_criticality`(PostgreSQL 타입은 셋 다 text), GeoIP는 `network`(cidr) · `country_code`(국가 코드 두 글자)와 GiST 색인이다.
+- G-01이 이 칸으로 두 테이블을 만든다(G-01 [이 기능이 하는 일](G-01_Skeleton.md#이-기능이-하는-일)).
 - 차단 IP 목록 테이블의 칸은 G-31 담당이 정한다(G-01). G-31은 고도화라 필수 범위에서 정할 사람이 없다.
 
 **초기 데이터.**
@@ -265,7 +265,7 @@
 - 키는 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`다. 찾지 못한 결과("없음")도 캐시한다. 대부분의 출발지는 차단 IP 목록에 없어, 캐시하지 않으면 이벤트마다 PostgreSQL에 묻는다. 차단 IP는 aws_waf의 deny 기록에서만 찾는다(ADR-125).
 - 만료 시간은 자산 1시간 · GeoIP 24시간 · 차단 IP `collect_blocklist_cache_seconds`([정해진 값](#정해진-값))다. Redis는 매일 비므로 자산 · GeoIP는 하루 안에서만 뜻이 있다.
 - 차단 여부는 차단 IP 목록에서 끝나는 시각이 지나지 않은 행이 있는지로 본다(해제 뒤에도 행은 남는다 — G-31).
-- 차단 직후 `collect_blocklist_cache_seconds` 동안은 그 출발지의 "없음"이 캐시에 남아 표시가 붙지 않는다. 그동안의 재접근은 R-005(G-17)가 놓친다. 그래서 차단 뒤 재접근으로 R-005를 보는 행(G-31 `test_response_blocked_address_then_alerts_r005`)은 이 값보다 오래 기다린 뒤 요청한다. 해제 직후 "차단"이 남는 동안은 AWS WAF가 이미 허용해 결과가 deny가 아니므로 R-005가 울리지 않는다.
+- 차단 직후 `collect_blocklist_cache_seconds` 동안은 그 출발지의 "없음"이 캐시에 남아 표시가 붙지 않는다. 그동안의 재접근은 차단한 주소의 재접근 규칙(G-17)이 놓친다. 그래서 차단 뒤 재접근으로 이 규칙을 보는 행(G-31 `test_response_blocked_address_then_alerts_r005`)은 이 값보다 오래 기다린 뒤 요청한다. 해제 직후 "차단"이 남는 동안은 AWS WAF가 이미 허용해 결과가 deny가 아니므로 이 규칙이 울리지 않는다.
 - 차단할 때 알림 서비스가 캐시를 지우지 않는다. Redis는 정규화의 캐시이고 이것 말고는 쓰지 않는다(기본 설계서).
 
 **찾지 못하거나 조회가 실패할 때.**
@@ -273,11 +273,11 @@
 | 상황 | 결과 |
 |---|---|
 | 값을 찾지 못한다(목록에 없는 주소 · 출발지 없음) | 자산 · 국가 필드는 null로 둔다. 차단 IP 표시는 붙이지 않는다. 정규화를 이어 간다 |
-| 조회가 실패한다(PostgreSQL · Redis가 내려감) | 위와 같다 |
+| 조회가 실패한다(PostgreSQL · Redis가 내려감) | 찾지 못할 때와 같다 — 자산 · 국가 필드는 null로 둔다. 차단 IP 표시는 붙이지 않는다. 정규화를 이어 간다 |
 
-- 차단 IP 표시는 `rule_labels` 안의 값 하나다. 필드 전체를 null로 두지 않고, 이미 있는 표시(AWS WAF가 붙인 것)는 그대로 둔다. 지우면 R-001이 놓친다.
+- 차단 IP 표시는 `rule_labels` 안의 값 하나다. 필드 전체를 null로 두지 않고, 이미 있는 표시(AWS WAF가 붙인 것)는 그대로 둔다. 지우면 통과된 웹 공격 규칙(G-17)이 놓친다.
 - 두 경우 모두 DLQ로 보내지 않는다. DLQ 사유 코드는 DLQ(토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq))의 여섯 가지뿐이다.
-- 조회가 실패하는 동안은 차단 IP 표시가 빠져 R-005가 놓칠 수 있다.
+- 조회가 실패하는 동안은 차단 IP 표시가 빠져 차단한 주소의 재접근 규칙이 놓칠 수 있다.
 - `test_normalize_lookup_failure_leaves_fields_blank`가 본다.
 
 ### 로컬에서 확인한 것
@@ -307,7 +307,13 @@
 
 ## 규칙
 <!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
-**cloudtrail 원본을 이벤트 필드로 옮기기.** 필드의 정의는 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)다. 결과 · 사람이 읽는 한 줄은 아래 두 묶음, 출발지는 [정규화 흐름](#정규화-흐름), 보강 필드는 [데이터 보강 (RQ-7)](#데이터-보강-rq-7)에 있다.
+- **보내는 단위:** 수집 에이전트는 CloudTrail 기록 한 건을 메시지 하나로 `logs.raw.trail`에 넣는다([수집 에이전트와 raw 토픽](#수집-에이전트와-raw-토픽)).
+- **로그 소스 판별:** 읽은 토픽으로 정한다. 헤더와 메시지 키는 보지 않는다([정규화 흐름](#정규화-흐름)).
+- **확인과 오프셋:** 브로커의 확인(`acks=all`)을 받은 건까지만 오프셋을 넘기고, 확인이 없으면 같은 건을 재전송한다([확인(ack)과 재전송](#확인ack과-재전송-rq-1--wbs-411--adr-118)).
+- **차단 IP 표시:** aws_waf의 deny 기록에만 붙고 cloudtrail 기록에는 붙지 않는다([데이터 보강 (RQ-7)](#데이터-보강-rq-7)).
+- **수집 연결:** 클라우드에서는 TLS로 보낸다. 로컬에서 평문 리스너를 쓸지는 정하지 않았다([TLS](#tls)).
+
+**cloudtrail 원본을 이벤트 필드로 옮기기.** 필드의 정의는 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)다. `action`(결과)과 `message`(사람이 읽는 한 줄)는 이 절 아래의 "cloudtrail의 `action`" · "cloudtrail의 `message`" 문단, 출발지는 [정규화 흐름](#정규화-흐름), 보강 필드는 [데이터 보강 (RQ-7)](#데이터-보강-rq-7)에 있다.
 
 | 필드 | 원본에서 | 값이 없거나 맞지 않으면 |
 |---|---|---|
@@ -321,42 +327,50 @@
 | `user` | `userIdentity`에서 차례로 처음 값이 있는 것: `arn` → `invokedBy` → `userName` → `principalId` → `accountId` | 다 없으면 null |
 | `http_method` · `url_path` · `url_query` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
 
-- `user`는 기록의 모양마다 값이 있는 칸이 다르다. IAM 사용자 · 역할 · 루트는 `arn`, AWS 서비스가 스스로 한 일은 `invokedBy`(예: `ec2.amazonaws.com`), 다른 계정에서 한 일은 `principalId`, 없는 사용자로 로그인에 실패한 기록은 `userName`(`HIDDEN_DUE_TO_SECURITY_REASONS`)에 남는다. 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. CloudTrail 규칙 R-002 · R-004 · R-006 · R-007이 이 값으로 묶는다(G-16).
+- `user`는 기록의 모양마다 값이 있는 칸이 다르다. IAM 사용자 · 역할 · 루트는 `arn`, AWS 서비스가 스스로 한 일은 `invokedBy`(예: `ec2.amazonaws.com`)에 남는다.
+- 다른 계정에서 한 일은 `principalId`에 남는다. 콘솔 로그인에 실패한 IAM 사용자 기록은 `arn`이 없어 `userName`에 남는다. 없는 사용자면 `HIDDEN_DUE_TO_SECURITY_REASONS`다.
+- 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. 행위 계정으로 묶는 CloudTrail 규칙은 `user` 값으로 알림을 묶는다(G-16).
 - 리플레이(G-15)가 행위 계정을 바꿀 때는 이 순서로 고른 칸을 바꿔야 한다.
-- `dst_port`를 목록으로 둔 것은 한 번에 여러 포트를 연 기록이 "22번을 연 기록" 검색에서 빠지지 않게 하려는 것이다. ICMP의 숫자는 포트가 아니라 종류 번호이고 `-1`은 범위를 벗어나므로 넣지 않는다. 연 포트는 `raw`에 남고, R-002는 원본을 본다(G-16).
+- 한 기록이 포트를 여럿 열 수 있어 `dst_port`는 목록이다. 하나만 넣으면 나머지 포트로 검색할 때 그 기록이 빠진다. ICMP의 숫자는 포트가 아니라 종류 번호이고 `-1`은 범위를 벗어나므로 넣지 않는다. 연 포트는 `raw`에 남고, 관리 포트 전체 개방 규칙은 원본을 본다(G-16).
 - 공통 스키마(이벤트 스키마 · `seams/event-schema.json`)는 아직 정수 하나라, 공통 결정 기록에 반영되기 전에는 목록을 보내면 스키마 검사에 걸린다. 그때까지 이 스토리의 `dst_port` 정의 행([지켜야 하는 정의](#지켜야-하는-정의))도 이벤트 스키마를 따라 정수로 남는다.
-- `test_collect_cloudtrail_sample_normalizes`가 이 표를 따른다.
 - `cloud_account`에 받은 계정(`recipientAccountId`)을 쓰지 않는 것은, 관제하는 계정이 팀 계정 하나라 값이 모두 같아지기 때문이다. 받은 계정은 `raw`에 남는다.
 - `userIdentity.accountId`가 없는 기록(AWS 서비스가 스스로 한 일 등)은 계정이 한 일이 아니므로 null이다. 숫자가 아닌 값(익명 접근의 `ANONYMOUS_PRINCIPAL` 등)도 null이다.
-- 리플레이(G-15)가 계정 번호를 바꿀 때는 `userIdentity.accountId`를 바꿔야 R-003(그룹 키 AWS 계정)의 대상이 실행마다 달라진다.
+- 리플레이(G-15)가 계정 번호를 바꿀 때는 `userIdentity.accountId`를 바꿔야 루트 계정 사용 규칙(그룹 키 AWS 계정)의 대상이 실행마다 달라진다.
 
-**cloudtrail의 결과(`action`).** 원본에는 결과 필드가 없어 정규화가 만든다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) — cloudtrail은 success · failure).
+**cloudtrail의 `action`(결과).** 원본에는 결과 필드가 없어 정규화가 만든다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) — cloudtrail은 success · failure).
 
 - 원본에 `errorCode`가 있거나 `responseElements.ConsoleLogin`이 `"Failure"`이면 failure, 아니면 success다.
 - 콘솔 로그인 실패는 `errorCode` 없이 `errorMessage`("Failed authentication")와 `responseElements.ConsoleLogin`("Failure")으로 남는다. `errorCode`만 보면 success가 되어 R-102(G-25b)가 울리지 않는다.
-- EC2의 DryRun 호출(`errorCode` = `Client.DryRunOperation`)도 failure가 된다. 이 값을 보는 규칙은 없다.
+- EC2의 DryRun 호출(`errorCode` = `Client.DryRunOperation`)도 `action`이 failure가 된다. cloudtrail의 `action` failure를 보는 규칙은 R-102(콘솔 로그인)뿐이라 DryRun의 failure로 울리는 규칙은 없다.
 - 실패한 콘솔 로그인 기록의 모양은 AWS 문서의 예시로 정했다. 클라우드 첫 주에 실제 실패 기록 한 건으로 확인한다.
 - R-102의 조건은 `event_name`이 ConsoleLogin이고 `action`이 failure인 것이다(G-25b).
 
-**cloudtrail의 사람이 읽는 한 줄(`message`).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
+**cloudtrail의 `message`(사람이 읽는 한 줄).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
 
 - 형식은 `{eventName} · {user} · {sourceIPAddress} · {action}`이다. 결과가 failure이고 원본에 `errorCode`가 있으면 결과 뒤에 괄호로 붙인다 — `failure(AccessDenied)`.
-- `sourceIPAddress`는 원본 값 그대로다(`src_ip`와 같은 값 — ADR-131).
+- `sourceIPAddress` 칸에는 원본 값을 바꾸지 않고 넣는다. AWS 서비스 이름도 남는다(`src_ip`와 같은 값 — ADR-131).
 - 값이 없는 칸은 `-`로 둔다. 칸의 자리를 고정해 두 번째 칸이 늘 행위 계정이 되게 한다.
 - 요청과 응답의 내용(`requestParameters` · `responseElements`)은 넣지 않는다(기본 설계서 TH-7).
-- 예: `ConsoleLogin · arn:aws:iam::123456789012:user/kim · 203.0.113.7 · failure` · `RunInstances · arn:aws:sts::123456789012:assumed-role/app/i-0abc · ec2.amazonaws.com · success`
+- 예: `ConsoleLogin · kim · 203.0.113.7 · failure` · `RunInstances · arn:aws:sts::123456789012:assumed-role/app/i-0abc · ec2.amazonaws.com · success`
 
-**정규화 전 DLQ의 사유 — 값이 없을 때와 맞지 않을 때.** 사유의 정의는 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)다.
+**정규화 전 DLQ의 사유 — 읽지 못할 때 · 값이 없을 때 · 맞지 않을 때.** 사유의 정의는 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)다.
 
-- 필수 필드를 채울 원본 값이 없으면 `MISSING_REQUIRED`, 값은 있는데 형식이나 허용 값에 맞지 않으면 `INVALID_VALUE`다.
-- cloudtrail에서 `INVALID_VALUE`가 나는 것은 `eventTime`이 있는데 시각(ISO 8601)이 아닐 때다. 결과 · 로그 소스는 정규화가 만들고, 출발지 · 계정 · 목적지 포트는 맞지 않으면 null로 두거나 건너뛴다(위 대응).
+- 원본을 읽을 수 없으면(JSON이 아니면) `PARSE_ERROR`, 필수 필드를 채울 원본 값이 없으면 `MISSING_REQUIRED`, 값은 있는데 형식이나 허용 값에 맞지 않으면 `INVALID_VALUE`다.
+- cloudtrail에서 `INVALID_VALUE`가 나는 것은 `eventTime`이 있는데 시각(ISO 8601)이 아닐 때다.
+- `action` · `source_type`은 정규화가 만든다. `cloud_account` · `dst_port`는 맞지 않으면 null로 두거나 건너뛴다("cloudtrail 원본을 이벤트 필드로 옮기기" 표). 출발지는 IP가 아니어도 원본 문자열로 담는다([정규화 흐름](#정규화-흐름)).
 - 정규화는 메시지 하나를 CloudTrail 기록 한 건으로 본다. S3 파일 모양의 `Records` 묶음은 나누지 않는다. 맨 위에 `eventTime`이 없어 `MISSING_REQUIRED`로 간다. 수집 에이전트는 CloudWatch Logs의 로그 이벤트를 한 건씩, 리플레이(G-15)는 파일을 풀어 한 건씩 보낸다.
-- 둘을 가르면 정규화 전 DLQ를 보는 사람이 원인을 바로 안다. 값이 없으면 대개 다른 로그 소스의 본문이 잘못 들어온 것이고(토픽 명세), 값이 맞지 않으면 원본이 망가졌거나 형식이 바뀐 것이다.
+- 사유를 가르면 정규화 전 DLQ를 보는 사람이 원인을 바로 안다. 값이 없으면 대개 다른 로그 소스의 본문이 잘못 들어온 것이고(토픽 명세), 값이 맞지 않으면 원본이 망가졌거나 형식이 바뀐 것이다.
 
 ## 예외
 <!-- 담당이 채운다. [규칙](#규칙)의 "안 되는 경우" 한 줄마다 한 행. -->
 | 상황 | 응답 (상태 코드 · 오류 코드) | 바뀌는 것 |
 |---|---|---|
+| JSON이 아니다 | PARSE_ERROR | 정규화 전 DLQ 1건, 정규화 토픽 0건 |
+| JSON이지만 `eventTime` · `eventSource`가 없다(`Records` 묶음 포함) | MISSING_REQUIRED | 정규화 전 DLQ 1건, 정규화 토픽 0건 |
+| `eventTime`이 시각(ISO 8601)이 아니다 | INVALID_VALUE | 정규화 전 DLQ 1건, 정규화 토픽 0건 |
+| 브로커의 확인이 없다 | 해당 없음 | 오프셋을 넘기지 않고 같은 건을 재전송, `collect_alarm_minutes` 동안 없으면 경고(Warn) 로그 |
+| 출발지(`sourceIPAddress`)가 IP가 아니다 | 해당 없음 | `src_ip`에 원본 문자열을 담고 `src_country`는 null, DLQ 아님 |
+| 데이터 보강 조회가 실패한다(PostgreSQL · Redis가 내려감) | 해당 없음 | `asset_name` · `asset_criticality` · `src_country`는 null, 차단 IP 표시 없음, 정규화를 이어 감, DLQ 아님 |
 
 ## 화면 상태
 해당 없음 — 화면이 없는 스토리다.
@@ -380,13 +394,13 @@
 
 - 11행 가운데 9행은 견본을 raw 토픽에 넣는 것으로 시작한다. 나머지 둘은 `test_normalize_seed_data_twice_keeps_row_count`와 `test_collect_no_ack_keeps_position`이다.
 - 정규화 실패를 보는 세 행(`test_collect_broken_json_goes_to_dlq` · `test_collect_missing_required_goes_to_dlq` · `test_collect_invalid_value_goes_to_dlq`)의 DLQ는 정규화 전 DLQ다.
-- `test_normalize_enriches_asset_geo_blocklist`의 세부 값(자산 항목 · 국가 값)은 담당이 정한다. 차단 IP 표시는 cloudtrail 기록에 붙지 않는다(ADR-125). 이 행은 빈 캐시에서 시작한다.
-- 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 위 행(cloudtrail 기록)의 Then에는 표시가 없다.
+- `test_normalize_enriches_asset_geo_blocklist`의 세부 값(자산 항목 · 국가 값)은 담당이 정한다. 이 행은 빈 캐시에서 시작한다.
+- 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 cloudtrail 기록을 쓰는 `test_normalize_enriches_asset_geo_blocklist`의 Then에는 표시가 없다.
 - `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 보지 않는다(정하지 못한 것).
-- `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 대응 · 결과 · 사람이 읽는 한 줄과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-102(G-25b)와 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 다섯 행이어서다(ADR-121).
+- `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 필드 표 · `action` · `message` 규칙과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-102(G-25b)와 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 다섯 행이어서다(ADR-121).
 - `test_collect_sg_ingress_port_is_extracted`의 Then은 "목적지 포트에 22가 있다"다. 목적지 포트를 정수 목록으로 바꾸는 공통 스키마 변경([규칙](#규칙))의 앞과 뒤에 다 맞는다.
 - `test_collect_no_ack_keeps_position`은 오프셋이 바뀌지 않는 것과 같은 건을 재전송하는 것만 본다.
-- `test_collect_invalid_value_goes_to_dlq`의 Given은 `eventTime`이 시각 형식이 아닌 원본이다. 결과는 원본에 없고 정규화가 만드는 값이라, cloudtrail에서 `INVALID_VALUE`가 나는 것은 이 경우다([규칙](#규칙)). `test_collect_missing_required_goes_to_dlq`(시각 값이 없음)와 짝을 이룬다.
+- `test_collect_invalid_value_goes_to_dlq`의 Given은 `eventTime`이 시각 형식이 아닌 원본이다. `action`은 원본에 없고 정규화가 만드는 값이라, cloudtrail에서 `INVALID_VALUE`가 나는 것은 이 경우다([규칙](#규칙)). `test_collect_missing_required_goes_to_dlq`(시각 값이 없음)와 짝을 이룬다.
 
 ## 태스크
 태스크 표는 스토리 파일에 있다(ADR-123) — `../stories/G-04a.md` · `../stories/G-04b.md` · `../stories/G-04c.md`. 태스크는 스토리 파일의 스토리 번호를 가리킨다.

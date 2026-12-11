@@ -136,6 +136,7 @@
 - `asset_name` · `asset_criticality`의 색인 타입은 keyword다. 그래서 중요도는 글자 값이다. 값은 `high` · `medium` · `low` 가운데 하나다(G-04).
 - 두 필드가 표에 없으면 보강된 이벤트가 모두 `INDEX_REJECTED`로 정규화 후 DLQ에 간다.
 - `src_ip`는 원본 문자열 그대로라 IP가 아닌 값이 올 수 있어 keyword다. 출발지의 대역 조회는 하지 않는다(ADR-131).
+- `dst_port`는 한 기록이 포트를 여럿 열면 정수 목록이다(G-04). integer 필드는 목록도 그대로 받아 색인 타입은 같다.
 - 인수조건 `test_load_mapping_matches_spec`이 이 표를 본다.
 
 | 필드 | 색인 타입 | 이유 |

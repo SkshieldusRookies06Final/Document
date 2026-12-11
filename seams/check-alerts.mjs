@@ -26,7 +26,7 @@ if (typeof exp.expect !== "object" || exp.expect === null) skip2("기대 파일�
 let text; try { text = readFileSync(pos[1] === "-" ? 0 : pos[1], "utf8").trim(); } catch (e) { skip2(`알림 입력을 못 읽었다 — ${e.message}`); }
 let alerts;
 try {
-  if (text === "") skip2("입력이 비어 있다 — 알림이 없으면 빈 목록 [] 을 준다(빈 응답은 API가 죽은 것과 구분되지 않는다)");
+  if (text === "") skip2("입력이 비어 있다 — 알림이 없으면 빈 목록 [] 을 준다(빈 응답은 API가 멈춘 것과 구분되지 않는다)");
   else if (text[0] === "[") alerts = JSON.parse(text);
   else if (text[0] === "{" && !text.includes("\n")) { const j = JSON.parse(text); alerts = Array.isArray(j.items) ? j.items : Array.isArray(j.content) ? j.content : Array.isArray(j.data) ? j.data : [j]; }
   else alerts = text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));

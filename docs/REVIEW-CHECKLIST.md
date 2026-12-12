@@ -132,7 +132,7 @@
 1. 바꾼 사실마다 옛 값을 찾는다: `git grep -n "옛 값"`. 남은 곳을 같이 고치거나 그대로 둬도 되는 까닭을 확인한다.
 2. `node seams/suspect.mjs`를 돌린다. 올라온 문서를 읽고 맞춘다.
 3. 맞췄으면 `node seams/suspect.mjs --clear 문서이름`으로 확인을 적는다. 새 링크는 `--init`으로 적는다.
-4. 원장(`seams/suspect-reviewed.txt`)을 같은 커밋에 넣는다.
+4. 원장(`seams/suspect-reviewed.txt`)은 각자의 작업 폴더에만 둔다. 커밋하지 않는다(`.gitignore`). 원장이 없으면 `--init`으로 지금 상태를 출발점으로 적는다.
 
 ## 다시 확인할 때
 - 보는 것은 둘이다. 지난 지적이 고쳐졌는가. 그 수정이 다른 곳을 깨지 않았는가.

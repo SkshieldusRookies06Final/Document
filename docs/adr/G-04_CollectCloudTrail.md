@@ -2,7 +2,7 @@
 
 > 스토리 명세 [`../spec/G-04_CollectCloudTrail.md`](../spec/G-04_CollectCloudTrail.md)의 [결정과 이유](../spec/G-04_CollectCloudTrail.md#결정과-이유)이다. 2026-12-08에 결정 기록을 `docs/adr/` 폴더에 모으면서 옮겼다. 이 스토리에서 담당이 정한 것만 적는다 — 기본 설계서 · 스토리 명세 [이 기능이 하는 일](../spec/G-04_CollectCloudTrail.md#이-기능이-하는-일)이 정한 것은 적지 않는다.
 
-<!-- 담당이 채운다. 이 스토리에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 접수할 때 한 행을 골라 말로 설명한다. -->
+<!-- 담당이 채운다. 이 스토리에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 리뷰에서 한 행을 골라 말로 설명한다. -->
 | 정한 것 | 다른 선택지 | 이렇게 정한 이유 |
 |---|---|---|
 | (2026-12-10) cloudtrail의 결과(`action`)는 원본에 `errorCode`가 있거나 `responseElements.ConsoleLogin`이 `"Failure"`이면 failure, 아니면 success다 | ① `errorCode`만 본다(초안의 출발 값) ② `action`은 ①로 두고 R-102가 원본의 `responseElements`를 직접 본다 | 콘솔 로그인 실패는 `errorCode` 없이 `responseElements.ConsoleLogin`("Failure")으로 남는다(AWS 문서 예시 — 클라우드 첫 주에 실제 기록으로 확인). ①이면 실패한 로그인이 success가 되어 필수 규칙 R-102(G-25b)가 울리지 않는다. ②는 G-25 143행의 계획("결과 값으로 조건을 다시 적는다")과 다르고, 검색에서 실패한 로그인을 결과로 거를 수 없다 |
@@ -33,30 +33,31 @@
 | (2026-12-11) GeoIP의 `country_code`는 text · 비우지 않음 · 국가 코드 두 글자만 받는 CHECK다 | ① `char(2)` ② `varchar(2)` ③ text만(비워도 됨) | 자산 칸이 text라 맞춘다. 두 글자 제약은 `seams/event-schema.json`에 없어(이벤트 스키마 118행) 넣을 때 막는 곳이 테이블뿐이다. NOT NULL만으로는 빈 문자열이 통과해 CHECK로 막는다(31행 규칙). ①은 공백을 채워 잘못을 숨기고 ②는 한 글자 · 빈 값을 통과시킨다 |
 | (2026-12-11) 자산 · GeoIP 초기 데이터를 넣는 작업은 기동할 때 PostgreSQL 복원 뒤에 돈다 | ① 복원 앞 ② 정하지 않는다 | 자산은 넣을 때마다 지우고 파일대로 다시 넣는다(22행). 복원보다 먼저 돌면 복원이 전날 값으로 덮어 고친 줄이 그날 반영되지 않는다. 사원인증키도 기동할 때 넣는다(기본 설계서 사원인증키). GeoIP는 순서와 상관없이 같다 |
 | (2026-12-11) 초기 데이터를 넣는 프로그램은 NiFi와 따로 돌고, 클라우드에서는 Terraform이 쿠버네티스 Job으로 복원 뒤에 돌린다. 실패해도 기동은 막지 않는다 | ① NiFi 흐름이 넣는다 ② Terraform PostgreSQL 공급자 ③ Terraform `local-exec`로 `psql` | ①은 정규화가 읽기만 한다는 기본 설계서와 어긋난다. ②는 데이터 행을 넣지 못한다. ③은 PostgreSQL이 클러스터 안이라 밖에서 닿지 않는다. Job은 `depends_on`으로 복원 뒤를 걸 수 있다 |
+| (2026-12-12) 35행의 넣는 자리를 바꾼다 — 초기 데이터는 PostgreSQL 초기화 폴더 `data/postgres-init/`의 `96_` 이후 `.sh` 파일로 넣는다. 쿠버네티스 Job은 만들지 않는다. 실패해도 기동은 막지 않는 것은 그대로다 | ① Terraform이 돌리는 쿠버네티스 Job(35행) ② `.sql` 파일 | ADR-138이 초기화 파일의 차례를 복원(90) → 처음 데이터(95 이후)로 정해, 이름만으로 복원 뒤가 된다. ①은 복원이 Terraform 밖에서 돌면 순서를 걸 수 없고 Job을 따로 만들어야 한다. ②는 실패하면 PostgreSQL 컨테이너가 멈춘다. `.sh`는 실패를 Error 로그로 남기고 이어 갈 수 있다 |
+| (2026-12-12) 22행의 자산을 넣는 방법을 바꾼다 — 없는 줄만 넣는다(`ON CONFLICT DO NOTHING`). 있는 자산을 고치거나 지울 때는 관리 계정으로 테이블을 직접 고치고 넣는 파일도 같이 고친다. GeoIP는 비어 있을 때만 넣는 것 그대로다 | 넣을 때마다 지우고 파일대로 다시 넣는다(22행) | G-01의 처음 데이터 규칙과 같게 한다. 22행 방식이면 G-01이 허용한 대로 테이블에서 직접 고친 자산이 다음 날 아침 사라진다. 파일에서 고친 값이 반영되지 않는 것(22행이 걱정한 것)은 테이블과 파일을 같이 고치는 것으로 막는다. 자산이 열세 줄이고 거의 바뀌지 않아 손으로 할 수 있다. 복원 뒤에 넣는 것(34행)은 그대로다 — 먼저 넣으면 같은 키에서 복원이 멈춘다 |
+| (2026-12-12) 33행의 `country_code` 타입을 바꾼다 — `char(2)` · 비우지 않음이다 | text + 두 글자 CHECK(33행) | G-01의 테이블 정의와 같게 한다. `char(2)`는 한 글자나 빈 값을 공백으로 채워 받지만 그런 값이 들어올 길이 없다. 넣는 줄 289,857의 국가 코드가 모두 두 글자이고, 빈 국가 코드는 넣는 작업이 뺀다(31행). CSV는 프로젝트 동안 갱신하지 않는다 |
+| (2026-12-12) 22행의 중요도 CHECK를 두지 않는다 — 넣는 작업이 넣기 전에 중요도가 `high` · `medium` · `low` 가운데 하나인지 검사한다 | 자산 테이블에 CHECK를 둔다(22행) | G-01의 테이블 정의를 그대로 쓴다. 자산이 열세 줄이고 거의 바뀌지 않아 넣을 때의 검사로 충분하다. 테이블을 직접 고칠 때의 오타는 막지 못해, 고치는 사람이 세 값만 쓴다 |
+| (2026-12-12) 36행의 넣는 파일을 `.sql`로 바꾼다. 맨 위에 `\set ON_ERROR_STOP off`를 적어 실패해도 기동이 이어지게 한다 | `.sh` 파일(36행) | 36행은 `.sql`이 실패하면 PostgreSQL 컨테이너가 멈춘다고 보았으나, 멈추게 하는 설정(`ON_ERROR_STOP`)을 파일 안에서 끌 수 있다. `.sh`는 G-01의 "비밀번호를 받는 파일만 `.sh`다"에 어긋나 예외를 요청해야 한다 |
 
 ## 다른 문서에 반영할 것
 G-04 담당이 정한 것 가운데 다른 담당의 문서가 따라 고쳐야 하는 것이다(2026-12-10). 공통 문서는 팀장이 수합한다.
 
 | 문서 | 위치 | 반영할 것 |
 |---|---|---|
-| 이벤트 스키마 `02-1_EventSchema.md` | 42 · 65 · 112행 | `dst_port`를 정수 목록으로(항목마다 시작 포트, `-1` · ICMP는 뺀다). 스키마 파일에 없는 제약에 "`dst_port` 항목의 정수 · 0~65535" |
-| | 14 · 49 · 90 · 107행 | 데이터 보강의 미정 넷: 자산을 찾는 필드 `host` · 중요도 `high` · `medium` · `low` · 국가는 GeoIP만 · 내부 여부 필드는 두지 않음 |
-| `seams/event-schema.json` · `samples/events.ndjson` | `dst_port` | 배열로 |
-| 기본 설계서 `02_DevSpec.md` | 414 · 1041행 | 중요도 `high` · `medium` · `low` |
-| | 788행 | Redis 키 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`, 만료 자산 1시간 · GeoIP 24시간 · 차단 IP 10초(`collect_blocklist_cache_seconds`) |
-| | 1069행 | GeoLite2 CSV는 팀 GitHub 조직의 `Mantor` 저장소(비공개)의 것을 갱신 없이 |
+| 이벤트 스키마 `02-1_EventSchema.md` | 14 · 49 · 95 · 101 · 103 · 118행 | 데이터 보강의 미정 넷: 자산을 찾는 필드 `host` · 중요도 `high` · `medium` · `low` · 국가는 GeoIP만 · 내부 여부 필드는 두지 않음 |
+| 기본 설계서 `02_DevSpec.md` | 419 · 1059행 | 중요도 `high` · `medium` · `low` |
+| | 804 · 1032행 | Redis 키 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`, 만료 자산 1시간 · GeoIP 24시간 · 차단 IP 10초(`collect_blocklist_cache_seconds`) |
+| | 1087행 | GeoLite2 CSV는 팀 GitHub 조직의 `Mantor` 저장소(비공개)의 것을 갱신 없이 |
 | | 위협 목록 | CloudTrail 로그 그룹에 직접 써(`logs:PutLogEvents`) 가짜 기록을 끼워 넣는 경로가 없다(TH-5는 수집 엔드포인트만). 대책: 로그 그룹 쓰기 권한은 CloudTrail 서비스만 |
-| 공통 결정 기록 `00_공통_결정기록.md` | 241행 · 새 ADR | "정하지 않은 것"에서 Redis 키 · 만료, 자산을 찾는 필드, 중요도 값을 뺀다. `dst_port` 정수 목록을 새 ADR로 |
-| 순서 `docs/ORDER.md` | 42 · 127 · 134 · 135행 | G-04a 인수조건 5 → 6행 · 공수 3.0 → 3.6, R2 인수조건 97 → 98행 · 공수 58.2 → 58.8, 크리티컬 패스 36.6 → 37.2 · 41.4 → 42.0(G-04a가 길 위에 있다) |
+| 공통 결정 기록 `00_공통_결정기록.md` | 271행 | "정하지 않은 것"에서 Redis 키 · 만료, 자산을 찾는 필드, 중요도 값, 자산 테이블의 칸 · 초기 데이터, GeoLite2 CSV를 받는 곳과 갱신 주기를 뺀다 |
+| 순서 `docs/ORDER.md` | 42 · 111 · 127 · 134 · 135 · 148 ~ 157 · 159 · 189행 | G-04a 인수조건 5 → 6행 · 공수 3.0 → 3.6, 단계 6 공수 7.2 → 7.8, R2 인수조건 97 → 98행 · 공수 58.2 → 58.8, 크리티컬 패스 37.2 → 37.8 · 42.0 → 42.6(G-04a가 길 위에 있다). 148 ~ 157행의 합은 0.6씩 늘고 159행의 합은 다시 센다. 수집 · 정규화 파트는 R2 41 → 42행, 합 52 → 53행 · 31.2 → 31.8 |
 | G-25 · G-25b | 건수를 세는 규칙 표 · 정하지 못한 것 | R-102 조건 = `event_name` ConsoleLogin이고 `action` failure(2026-12-10 ADR-132로 옛 R-101이 R-102가 됐다) — G-25 명세 · G-25b에 반영했다 |
 | G-23 · G-23a · G-23b | 명세 193 · 195 · 197행 · G-23a 45행 · G-23b 48행 · S3 체크포인트 | `collect_send_timeout_seconds` 30 · `collect_alarm_minutes` 5 · `collect_lookback_seconds` 900. S3에 올리는 값은 이 스토리의 체크포인트 파일. 에이전트의 로그는 한 줄 JSON · 표준 출력이고 Warn은 종류 값(`retry` · `no_ack_alarm`)으로 가른다 — 경보를 모으는 곳(G-23 정하지 못한 것)은 같이 정한다 |
-| G-16 · G-16a | 62행 · 41행 · R-002 | `dst_port` 정의를 목록으로. R-002의 "보안 그룹에 인바운드를 더하는 호출"도 `eventName`이 `AuthorizeSecurityGroupIngress`인 기록으로. R-002가 권한 항목 없이 `requestParameters` 바로 아래에 포트 · 주소를 둔 옛 호출 방식도 보게 |
-| G-31 | 인수조건 98행 | 차단 뒤 `collect_blocklist_cache_seconds`(10초)보다 오래 기다린 뒤 재접근한다 |
+| G-16 · G-16a | 62행 · 41행 · R-002 | `dst_port` 정의를 목록으로(ADR-137로 이벤트 스키마는 바뀌었다). R-002의 "보안 그룹에 인바운드를 더하는 호출"도 `eventName`이 `AuthorizeSecurityGroupIngress`인 기록으로. R-002가 권한 항목 없이 `requestParameters` 바로 아래에 포트 · 주소를 둔 옛 호출 방식도 보게 |
+| G-31 | 스토리 102행 | 차단 뒤 `collect_blocklist_cache_seconds`(10초)보다 오래 기다린 뒤 재접근한다 |
 | G-17 · G-17b | 차단한 주소의 재접근 규칙 | 차단 직후 `collect_blocklist_cache_seconds` 동안의 재접근은 표시가 없어 놓친다 |
 | G-13 | `host` · 국가 · `message` | 웹 ACL의 `host` 값이 자산 테이블의 키다. `httpRequest.country`는 필드로 옮기지 않는다. aws_waf의 `message` 규칙이 없다 — cloudtrail과 같은 모양(무엇을 · 누가 · 어디서 · 결과, 예: `{eventName} · {user} · {sourceIPAddress} · {action}`)을 제안한다. 같은 에이전트라 로그 형식(한 줄 JSON · 표준 출력 · Warn 종류 값)도 같다 |
 | G-24 | `host` · `message` | Juice Shop의 `host` 값이 자산 테이블의 키다. web의 `message` 규칙이 없다 — G-13과 같은 제안 |
-| G-01 | 52 · 123 · 124행 | 자산 칸 `host_value`(text · 기본 키) · `asset_name`(text · 비우지 않음) · `asset_criticality`(text · CHECK 세 값), "서버 · 계정 등" → `host`. GeoIP 칸 `network`(cidr · 기본 키) · `country_code`(text · 비우지 않음 · 두 글자 CHECK), GiST 색인(`inet_ops`). 124행에서 G-04 미정이라 한 CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 정했다 |
+| G-01 | 52 · 123 · 124 · 358행 | 자산 칸 `host_value`(text · 기본 키) · `asset_name`(text · 비우지 않음) · `asset_criticality`(text · 비우지 않음 · 값은 `high` · `medium` · `low`), "서버 · 계정 등" → `host`. GeoIP 칸 `network`(cidr · 기본 키) · `country_code`(char(2) · 비우지 않음), GiST 색인(`inet_ops`). 124행에서 G-04 미정이라 한 CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 정했다 |
 | G-03 | 권한 | CloudTrail 로그 그룹의 쓰기 권한은 CloudTrail 서비스만(위 위협 목록 행) |
-| G-03 | 75행 구성요소를 클러스터에 올리기 | 자산 · GeoIP 초기 데이터를 넣는 쿠버네티스 Job을 G-04가 Terraform에 더한다(G-04 결정 표) |
 | G-03 · G-03 스토리 | 명세 312–314행 · 스토리 86행 | CloudTrail 로그 그룹의 이름이 `soc-cloudtrail`로 정해졌다(G-04 담당 — ADR-126). 정하지 못한 것에서 뺀다 |
-| G-10 | 아침 기동의 순서 · 정하지 못한 것 212행 | 자산 · GeoIP 초기 데이터를 넣는 작업은 PostgreSQL 복원 뒤에 돈다. 먼저 돌면 자산 테이블이 전날 값으로 덮인다(G-04 결정 표). 82 · 212행의 대상에 넣는 작업을, 정할 사람에 수집 · 정규화 파트를 더한다. 넣는 작업은 Terraform의 Job이라 복원이 Terraform 안이면 `depends_on`으로 건다 |

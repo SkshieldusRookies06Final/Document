@@ -416,7 +416,7 @@ AWS WAF 규칙(R-001 · R-005)에서 아직 정하지 않은 것(RQ-11 · RQ-13)
 
 **정규화 이벤트.** 데이터 보강의 필드는 아래와 같다(`02-1_EventSchema.md`).
 
-- 자산: `asset_name` · `asset_criticality`. 자산 중요도는 글자 값이고 값의 종류는 G-04 담당이 정한다.
+- 자산: `asset_name` · `asset_criticality`. 자산 중요도는 글자 값이고 `high` · `medium` · `low` 가운데 하나다(G-04 [데이터 보강 (RQ-7)](G-04_CollectCloudTrail.md#데이터-보강-rq-7)).
 - 출발지 국가: `src_country`.
 - 차단 IP 표시: `rule_labels` 안에 둔다.
 
@@ -801,7 +801,7 @@ API가 돌려주는 오류 코드는 이 표의 것만 쓴다. 스토리 명세�
 | NiFi | 2.13.0 | 정규화 · 적재의 흐름 둘. raw 토픽을 읽어 정규화하고 데이터 보강을 붙이며, 정규화 토픽을 읽어 Elasticsearch에 넣는다. 수신 흐름은 없다. Java 21 |
 | Kafka | 4.3.2 | 토픽 일곱(DLQ는 정규화 전 · 후 둘 — ADR-118). KRaft 모드 · 브로커 3 · 주키퍼 없음. 안쪽 리스너(NiFi · Spark)와 바깥 리스너(수집 엔드포인트 · TLS)를 따로 둔다 |
 | Spark | 3.5.1 | 탐지 작업과 알림 처리 작업의 실행 환경(마스터 1 · 워커 2) · Scala(RQ-11 비고) |
-| Redis | 8.2(이미지 `redis:8.2-alpine`) | NiFi 정규화의 데이터 보강 캐시(PostgreSQL에서 찾은 자산 · GeoIP · 차단 IP 목록 값). 이것 말고는 쓰지 않는다. 키와 만료 시간은 정규화 담당이 정한다 |
+| Redis | 8.2(이미지 `redis:8.2-alpine`) | NiFi 정규화의 데이터 보강 캐시(PostgreSQL에서 찾은 자산 · GeoIP · 차단 IP 목록 값). 이것 말고는 쓰지 않는다. 키와 만료 시간은 [저장](#저장-store) 표에 있다 |
 | Elasticsearch · Kibana | 7.10.0-oss · 7.10.1-oss | 이벤트 저장과 검색. 인증 기능이 없어 클러스터 안에서만 닿는다 |
 | PostgreSQL | 17(이미지 `postgres:17-alpine`) | 알림과 상태 변경 이력 · 사용자 · 검증 데이터 · 탐지 규칙 · 보강 데이터 들을 둔다(표 아래 "PostgreSQL에 두는 것"). 클러스터 안 StatefulSet |
 | 게이트웨이 · 서비스 | Spring Boot · Spring Cloud(버전 미정 — 담당이 정한다) | 게이트웨이(토큰 확인 · 라우팅 · 서비스 찾기 · 요청 추적)와 서비스 넷(인증 · 알림 · 이벤트 검색 · 보고·검증 — [용어](#용어-term)). 서비스 찾기를 무엇으로 하는지는 미정(담당이 정한다) |
@@ -1029,7 +1029,7 @@ T3에 붙는 것:
 |---|---|---|---|---|
 | Elasticsearch | 정규화 이벤트. 하루에 색인 하나(한국 날짜) | 이벤트 식별자 | 7일 | `G-05_Load.md` |
 | PostgreSQL | 알림 · 사용자 · 탐지 규칙 등([세부](#postgresql에-두는-것)) | 테이블마다 | 지우지 않는다 | `G-07_AlertFeed.md` · `G-19_AlertReview.md` · `G-36_MLProbability.md` · `G-02_Login.md` · `G-22_Accounts.md` · `G-14_GroundTruthLog.md` · `G-31_BlockAddress.md` · `G-01_Skeleton.md` · `G-06_DetectEngine.md` · `G-04_CollectCloudTrail.md` |
-| Redis | NiFi 정규화의 데이터 보강 캐시(자산 · GeoIP · 차단 IP 목록) | 키 | 백업하지 않는다. 비면 PostgreSQL에서 다시 찾아 채운다 | `G-04_CollectCloudTrail.md` |
+| Redis | NiFi 정규화의 데이터 보강 캐시(자산 · GeoIP · 차단 IP 목록) | 키(`enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`) | 자산 1시간 · GeoIP 24시간 · 차단 IP `collect_blocklist_cache_seconds`. 백업하지 않는다. 비면 PostgreSQL에서 다시 찾아 채운다 | `G-04_CollectCloudTrail.md` |
 | S3 | 종료 때의 백업(Elasticsearch 스냅샷 · DB 덤프) · 수집 에이전트의 오프셋 | 날짜 · 파일 이름 | 프로젝트 기간 | `G-10_DailyCycle.md` · `G-23_NoLoss.md` |
 | EBS(PVC) | 탐지 작업과 알림 처리 작업의 체크포인트(Kafka 오프셋 · 중복 지우기 상태) | 볼륨 | 클러스터와 함께 지운다 | `G-06_DetectEngine.md` · `G-07_AlertFeed.md` |
 
@@ -1056,7 +1056,7 @@ PostgreSQL에 두는 것:
 
 - 알림에는 규칙 · 그룹 키 값 · 위험 등급 · 발생 시각 · 로그 소스가 들어간다.
 - 알림에는 탐지 결과 식별자 `detection_id`(고유 제약) · 정탐 확률 `ml_probability` · 담당 요원 `assignee_id`도 들어간다.
-- 자산의 중요도는 글자 값이다(ADR-108). 칸 이름과 중요도 값의 종류는 G-04 담당이 정한다.
+- 자산의 중요도는 글자 값이고 `high` · `medium` · `low` 가운데 하나다. 칸은 `host_value` · `asset_name` · `asset_criticality`다(ADR-108 · G-04 [데이터 보강 (RQ-7)](G-04_CollectCloudTrail.md#데이터-보강-rq-7)).
 - 보관: 지우지 않는다. 자동 해제 뒤에도 차단 IP 목록의 행은 남기고 끝나는 시각으로 가린다(G-31 · G-10).
 
 정의 위치 칸에서 알아 둘 것:
@@ -1084,7 +1084,7 @@ PostgreSQL에 두는 것:
 |---|---|---|---|
 | 탐지 규칙 | 탐지 작업이 읽는다 | — | 처음 값 — 담당이 정한다 |
 | 자산 | NiFi 정규화가 읽는다 | 이름과 중요도를 초기 데이터로 넣는다(`G-04_CollectCloudTrail.md`). 등록 화면은 두지 않는다 | — |
-| GeoIP | NiFi 정규화가 읽는다 | GeoLite2 국가 CSV를 테이블에 넣는다. 출발지 주소가 든 대역으로 찾는다(RQ-7) | CSV를 받는 곳 · 갱신 주기 — 담당이 정한다 |
+| GeoIP | NiFi 정규화가 읽는다 | GeoLite2 국가 CSV를 테이블에 넣는다. 출발지 주소가 든 대역으로 찾는다(RQ-7). CSV는 팀 GitHub 조직의 `Mantor` 저장소(비공개)의 것을 갱신 없이 쓴다(`G-04_CollectCloudTrail.md`) | — |
 | 차단 IP 목록 | NiFi 정규화가 읽는다. 대응(G-31 — 고도화)이 차단할 때 알림 서비스가 적는다 | — | 필수 범위에서 누가 채우는지(`G-13_CollectWaf.md` 정하지 못한 것) |
 
 NiFi 정규화는 자주 찾는 값을 Redis에 캐시한다.
@@ -1401,6 +1401,7 @@ pipeline의 알림 쓰기:
 | TH-19 | 관제 화면의 인증서가 자체 서명이라, 요원이 가짜 화면과 실제 화면을 가려내지 못한다 | 위조 · 기밀 | 통신은 HTTPS로 암호화된다. 그날의 주소를 팀 안에서만 알리고, 발표에서는 한계로 밝힌다 | `G-03_CloudSkeleton.md` |
 | TH-20 | GoTestWAF가 Juice Shop이 아닌 주소를 치거나, 요청이 몰려 ALB나 다른 서비스에 부담을 준다 | 오용 | 대상 주소가 Juice Shop 앞 ALB가 아니면 시작하지 않는다 · 요청 간격을 이름 붙인 값으로 늦춘다 · 관제 대상 EC2에서만 돌린다 · 돌릴 때마다 검증 데이터에 남긴다 | `G-18_GoTestWaf.md` · `G-12_TargetVpc.md` |
 | TH-21 | PostgreSQL의 탐지 규칙 행을 지우거나 고쳐 탐지를 끈다 | 변조 | 규칙을 고치는 화면과 API가 없다 · PostgreSQL은 클러스터 안에서만 닿는다 · 매일 백업에 들어간다 | `G-06_DetectEngine.md` · `G-01_Skeleton.md` |
+| TH-22 | CloudTrail 로그 그룹에 직접 써(`logs:PutLogEvents`) 가짜 기록을 끼워 넣는다 | 위조 | 로그 그룹의 쓰기 권한은 CloudTrail 서비스만 갖는다. 수집 에이전트 역할은 읽기뿐이다(TH-8) | `G-03_CloudSkeleton.md` · `G-04_CollectCloudTrail.md` |
 
 번호에 대해:
 
@@ -1409,7 +1410,7 @@ pipeline의 알림 쓰기:
 - TH-12와 TH-13은 막지 않고 한계로 적은 것이다.
 
 ### 행마다 붙는 것
-이 절과 닿는 스토리: G-06 · G-10 · G-12 · G-13 · G-20 · G-23 · G-25 · G-28 · G-29 · G-36
+이 절과 닿는 스토리: G-03 · G-04 · G-06 · G-10 · G-12 · G-13 · G-20 · G-23 · G-25 · G-28 · G-29 · G-36
 
 **TH-1.**
 
@@ -1505,6 +1506,11 @@ pipeline의 알림 쓰기:
 - 클러스터 안의 파드에서 닿는 것은 TH-12와 같은 잔여 위험이다.
 - 규칙 행을 고친 사람과 시각을 남길지는 미정이다(G-06 담당이 정한다).
 - 이 위협은 탐지 규칙을 DB에 두기 때문에 생긴다.
+
+**TH-22.**
+
+- 수집 엔드포인트(TH-5)를 거치지 않는 경로다. 수집 에이전트는 로그 그룹에 든 기록을 그대로 읽어 보낸다.
+- 대책의 근거는 G-04 결정 기록(`../adr/G-04_CollectCloudTrail.md`)이다. 로그 그룹의 권한은 G-03이 만든다.
 
 ## 화면 목록
 이 절과 닿는 스토리: G-02 · G-07 · G-08 · G-09 · G-14 · G-19 · G-21 · G-22 · G-27 · G-28 · G-31 · G-36

@@ -155,7 +155,7 @@
 
 - 표에 없는 필드가 든 이벤트는 문서로 넣지 않고 정규화 후 DLQ에 `INDEX_REJECTED`로 보낸다(ADR-118).
 - 정규화 후 DLQ는 적재 · 탐지 · 알림 저장 실패가 가는 토픽이다. 이름은 미정이고, 토픽을 처음 만드는 G-01 담당이 정한다.
-- [테스트](#테스트)의 `test_load_unknown_field_is_rejected`가 이것을 본다.
+- [테스트](#테스트)의 `test_load_unknown_field_is_rejected`가 표에 없는 필드가 든 이벤트의 거부를 본다.
 
 ### 수집 지연을 재는 법
 수집 지연(목표 — 기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr))을 재는 법은 G-30 명세 [지연의 두 끝점](G-30_Perf.md#지연의-두-끝점)이 정한다. 적재 쪽에서 알아 둘 것:
@@ -173,9 +173,9 @@
 - **적재와 문서 ID:** NiFi 흐름(PutElasticsearchRecord)이 정규화 토픽을 Elasticsearch에 넣는다. 문서 ID는 `event_id`라 같은 식별자가 다시 오면 덮어쓴다([적재 방식과 중복](#적재-방식과-중복)).
 - **색인 고르기:** `@timestamp`를 한국 시각으로 바꾼 날짜의 색인(`load_index_pattern`)에 넣는다. 받은 날로 고르지 않는다([색인 이름과 보관 기간](#색인-이름과-보관-기간)).
 - **받지 않는 이벤트:** [색인 타입 표](#색인-타입-표)에 없는 필드가 있거나 타입이 맞지 않는 값이 든 이벤트는 문서로 넣지 않고 정규화 후 DLQ에 `INDEX_REJECTED`로 보낸다. 정규화 전 DLQ로는 가지 않는다.
-  - 그 밖에 Elasticsearch가 이벤트가 잘못됐다고 거부한 것(HTTP 400)도 같다. `@timestamp`가 없거나 날짜로 읽을 수 없어 색인을 고를 수 없는 이벤트와 JSON으로 읽을 수 없는 메시지도 같다.
+  - 그 밖에 Elasticsearch가 이벤트가 잘못됐다고 거부한 것(HTTP 400)도 정규화 후 DLQ에 `INDEX_REJECTED`로 보낸다. `@timestamp`가 없거나 날짜로 읽을 수 없어 색인을 고를 수 없는 이벤트와 JSON으로 읽을 수 없는 메시지도 정규화 후 DLQ에 `INDEX_REJECTED`로 보낸다.
 - **저장소가 내려갔을 때:** 거부된 것이 아니므로 DLQ로 보내지 않는다. Elasticsearch가 돌아오면 이어서 넣는다(요구사항 정의서 RQ-8 · WBS 4.1.2).
-  - 넣지 못한 이벤트는 적재 프로세서로 되돌려 횟수 제한 없이 다시 넣는다. `load_alarm_minutes` 넘게 넣지 못하면 Warn 로그를 남긴다. Elasticsearch가 바빠서 받지 못한 것(HTTP 429 · 503)도 같다.
+  - 넣지 못한 이벤트는 적재 프로세서로 되돌려 횟수 제한 없이 다시 넣는다. `load_alarm_minutes` 넘게 넣지 못하면 Warn 로그를 남긴다. Elasticsearch가 바빠서 받지 못한 것(HTTP 429 · 503)도 횟수 제한 없이 다시 넣고, `load_alarm_minutes` 넘게 넣지 못하면 Warn 로그를 남긴다.
 - **보관:** `load_retention_days`보다 오래된 한국 날짜 색인은 매일 `load_cleanup_time`에 도는 스크립트가 지운다([색인 이름과 보관 기간](#색인-이름과-보관-기간)).
 - **유실 대조:** 넣은 로그의 이벤트 식별자가 Elasticsearch의 문서 ID나 DLQ 둘(정규화 전 · 정규화 후) 가운데 한 곳에 있는지로 본다([유실 대조](#유실-대조)).
 

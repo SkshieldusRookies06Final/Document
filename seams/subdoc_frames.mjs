@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// seams/subdoc_frames.mjs — 기능 하위 문서의 틀을 만들고, 접수 현황을 센다  (spec-bootcamp-long references/subdoc-kit.md)
+// seams/subdoc_frames.mjs — 기능 하위 문서의 틀을 만들고, Ready 현황을 센다  (spec-bootcamp-long references/subdoc-kit.md)
 //
 //   node seams/subdoc_frames.mjs docs/spec            상위 "하위 목록" 표에서 역할이 기능인데 파일이 없는 것 → 틀 생성(있는 파일은 건드리지 않는다)
-//   node seams/subdoc_frames.mjs docs/spec --check    접수 현황 — 없음 / 틀 그대로 / 이유 부족 / 정하지 못한 것 N건 / 접수됨   (--why N: 결정과 이유 최소 행 수, 기본 3)
-//   node seams/subdoc_frames.mjs docs/spec --check --gwt   "테스트" 절의 인수 시나리오 표까지 접수 조건으로 본다 — 시나리오 0행 · 옛 형식(이름만 나열) · 칸이 빈 행이 있으면 미접수
+//   node seams/subdoc_frames.mjs docs/spec --check    Ready 현황 — 없음 / 틀 그대로 / 이유 부족 / 정하지 못한 것 N건 / Ready   (--why N: 결정과 이유 최소 행 수, 기본 3)
+//   node seams/subdoc_frames.mjs docs/spec --check --gwt   "테스트" 절의 인수 시나리오 표까지 Ready 조건으로 본다 — 시나리오 0행 · 옛 형식(이름만 나열) · 칸이 빈 행이 있으면 Ready 아님
 //   node seams/subdoc_frames.mjs docs/spec --upper 02_DevSpec.md      상위 파일을 직접 지정
 //
 // 틀에는 상위에서 온 것만 미리 채운다 — 제목 · 헤더(트리: 하위 · 상위) · 오너 · 범위 · 가져다 쓸 수 있는 상위/부품 정의 목록.
 // 그 기능의 결정(엔드포인트 · 규칙 · 예외 · 화면 · 테스트)은 비워 둔다 — 쓰는 사람 몫이다.
-// --check: 없음 · 틀 그대로 · 결정과 이유가 모자란 문서가 하나라도 있으면 exit 1 · 전부 접수됐으면 exit 0(정하지 못한 것은 목록으로 낸다) · 상위나 하위 목록 표를 못 찾으면 exit 2.
+// --check: 없음 · 틀 그대로 · 결정과 이유가 모자란 문서가 하나라도 있으면 exit 1 · 전부 Ready면 exit 0(정하지 못한 것은 목록으로 낸다) · 상위나 하위 목록 표를 못 찾으면 exit 2.
 // "테스트" 절 시나리오: 행 하나 = 테스트 이름 · 스토리(G-nn) · Given · When · Then. 기본은 세기만 한다(상태 칸에 "시나리오 N행 · 미완 M") — --gwt 를 줘야 판정에 넣는다.
 // 결정과 이유: 2026-12-08부터 docs/adr/<같은 파일 이름>에 적는다. "결정과 이유"가 ../adr/ 파일을 가리키면 그 파일의 표를 세고, 틀을 만들 때 adr 파일도 같이 만든다.
-// 이 스크립트는 내용을 검증하지 않는다 — 접수된 문서는 spec-freeze-gate 의 tree_gate.py · audit.py 로 간다.
+// 이 스크립트는 내용을 검증하지 않는다 — Ready인 문서는 spec-freeze-gate 의 tree_gate.py · audit.py 로 간다.
 // 의존성 0 (Node 18+).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -114,7 +114,7 @@ const state = (s) => {
   const sc = scenarios(t);
   const scTxt = sc.old ? ` · 시나리오 옛 형식 ${sc.old}줄(표로 옮긴다)` : ` · 시나리오 ${sc.rows}행${sc.bad ? ` · 미완 ${sc.bad}` : ""}`;
   if (GWT && (sc.old || !sc.rows || sc.bad)) return { st: `시나리오 미완 —${scTxt.replace(/^ ·/, "")}`, open, short: true };
-  return { st: (open.length ? `정하지 못한 것 ${open.length}건 · 이유 ${why}행` : `접수됨 · 이유 ${why}행`) + scTxt, open };
+  return { st: (open.length ? `정하지 못한 것 ${open.length}건 · 이유 ${why}행` : `Ready · 이유 ${why}행`) + scTxt, open };
 };
 
 if (args.includes("--check")) {
@@ -127,7 +127,7 @@ if (args.includes("--check")) {
     for (const o of r.open) all.push(`- ${s.file}: ${o}`);
   }
   if (all.length) console.log(`\n정하지 못한 것 — 상위(또는 부품)에 답을 더할 것:\n${all.join("\n")}`);
-  console.log(`\n기능 하위 ${feats.length}개 중 미접수 ${bad}개.${bad ? "" : " 다음: tree_gate.py · audit.py (references/subdoc-kit.md §4)"}`);
+  console.log(`\n기능 하위 ${feats.length}개 중 Ready 아님 ${bad}개.${bad ? "" : " 다음: tree_gate.py · audit.py (references/subdoc-kit.md §4)"}`);
   process.exit(bad ? 1 : 0);
 }
 
@@ -207,4 +207,4 @@ ${menu}
 `);
   made++; console.log(`틀 생성: ${join(dir, s.file)} · ${ap}  (오너 ${s.owner || "미정"})`);
 }
-console.log(`기능 하위 ${feats.length}개 중 틀 ${made}개 생성. 접수 현황: --check`);
+console.log(`기능 하위 ${feats.length}개 중 틀 ${made}개 생성. Ready 현황: --check`);

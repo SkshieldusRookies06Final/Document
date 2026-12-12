@@ -118,9 +118,9 @@ else {
 const TASK_ID = String.raw`G\d+[a-z]?-T-\d{3,}`;
 const tagOf = (s) => [...s.matchAll(new RegExp(`\\[(${TASK_ID})\\]`, "g"))].map((m) => m[1]);
 // 태스크 파일 이름에서 ID를 찾는다 — G04a-T-001-이름.md → G04a-T-001
-const idOfFile = (n) => n.match(new RegExp(`^(${TASK_ID})(?=-|\\.md$)`))?.[1];
+const idOfFile = (n) => n.split("/").pop().match(new RegExp(`^(${TASK_ID})(?=-|\\.md$)`))?.[1];
 const tix = new Map();
-const files = existsSync(TASKS) ? readdirSync(TASKS).filter((n) => /\.md$/.test(n) && idOfFile(n)) : [];
+const files = existsSync(TASKS) ? readdirSync(TASKS, { recursive: true }).map((n) => n.replace(/\\/g, "/")).filter((n) => /\.md$/.test(n) && idOfFile(n)) : [];
 const goalRefs = new Set();   // 티켓 파일이 가리키는 목표 행 (머리 쪽 '목표:' 줄의 G-nn)
 const storyTix = new Map();   // 스토리(G-nn) → 그 스토리에 달린 티켓 번호들
 const ownerOf = new Map();    // 티켓 번호 → 머리 줄 **담당:** 의 이름

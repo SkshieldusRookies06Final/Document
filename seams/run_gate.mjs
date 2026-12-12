@@ -39,7 +39,7 @@ const INIT = `# 게이트 명령표
 | V-04 | G2 | 문서 | 구축 단계 문서가 있는가 | node seams/scaffold_docs.mjs --check P2 | 자동 | |
 | V-05 | G3 | 문서 | 발표 단계 문서가 있는가 | node seams/scaffold_docs.mjs --check P3 | 자동 | |
 | V-06 | G1,weekly | 오너십 | 추적 파일마다 오너가 정확히 하나인가 | node seams/check-scope.mjs --owners | 자동 | |
-| V-20 | G1 | 정본 | 기능 하위 문서가 전부 접수됐는가(틀 그대로·없음 0) | node seams/subdoc_frames.mjs docs/spec --check | 자동 | |
+| V-20 | G1 | 정본 | 기능 하위 문서가 전부 Ready인가(틀 그대로·없음 0) | node seams/subdoc_frames.mjs docs/spec --check | 자동 | |
 | V-07 | G1,revise | 정본 | 정본이 문서로서 정합한가(참조 실재 · 열거 · 집계 · 전이) | python3 "$SPEC_SKILLS/spec-freeze-gate/scripts/audit.py" docs/spec | 오너 | |
 | V-08 | G1,revise | 실행 계약 | DDL · 정책 · 롤이 빈 DB에 적용되고 행렬 스모크가 도는가 | python3 "$SPEC_SKILLS/spec-freeze-gate/scripts/exec_gate.py" docs/spec | 오너 | |
 | V-09 | G1 | 흐름 | 위험 seam 스파이크의 가설이 재검증에서 전부 통과하는가 | | 오너 | |

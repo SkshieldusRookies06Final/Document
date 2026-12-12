@@ -136,6 +136,188 @@
 
 ## 규칙
 <!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
+### PostgreSQL 스키마 — 초기화 파일과 차례
+- PostgreSQL의 테이블 전부와 서비스마다의 DB 계정을 이 절에서 정한다. 2026-12-11 팀이 G-07 담당에게 맡겼다.
+- 이 절의 결정과 이유는 공통 결정 기록(`../adr/00_공통_결정기록.md`) ADR-138 ~ ADR-144다.
+- 파일은 저장소의 `data/postgres-init/`에 둔다. PostgreSQL 컨테이너는 볼륨이 비어 있을 때 이 폴더의 파일을 이름 차례로 한 번 돌린다.
+- `.sql` 파일은 `ON_ERROR_STOP`으로 돈다. 파일 하나가 실패하면 컨테이너가 멈춘다.
+- `.sh` 파일에는 실행 권한을 준다(`git update-index --chmod=+x`). 실행 권한이 없으면 entrypoint가 source로 읽는다. 그러면 파일 안의 `exit`가 초기화 전체를 끝낸다.
+- 비밀번호를 받는 파일만 `.sh`다. 비밀번호는 `.env.secrets`의 환경 변수로 받는다(G-02 ADR 19와 같은 방식).
+
+| 파일 | 만드는 것 | 칸을 정한 곳 | 고치는 스토리 |
+|---|---|---|---|
+| `01_detect_rules.sql` | 탐지 규칙 `detect_rules` · 수정 시각 트리거 | G-06 결정 기록 | G-01(칸은 G-06 · G-16 · G-17 · G-25가 계획 회의에서) |
+| `02_enrichment.sql` | 자산 `assets` · GeoIP `geoip` · 차단 IP 목록 `blocked_ips` | 아래 [테이블 정의](#테이블-정의) | G-01 |
+| `03_auth_schema.sh` | 사용자 `users` · 사원인증키 `employee_key` · 가입 시도 `signup_attempts` · 감사 기록 `auth_audit` · 계정 `auth_service` | G-02 [테이블 정의](G-02_Login.md#테이블-정의) | G-02 · G-22 |
+| `04_alerts.sql` | 알림 `alerts` · 상태 변경 이력 `alert_history`. G07a-T-001이 S1에 넣는다(10 · 06이 기댄다) | G-07 [알림 테이블 (`alerts`)](G-07_AlertFeed.md#알림-테이블-alerts) | G-07(알림 그룹핑의 열은 G-20) |
+| `05_ground_truth.sql` | 검증 데이터 `ground_truth` | 아래 [테이블 정의](#테이블-정의) | G-14 |
+| `06_responses.sql` | 대응 기록 `responses` · 차단 계정 목록 `blocked_accounts` | 아래 [테이블 정의](#테이블-정의) | G-31 |
+| `10_service_accounts.sh` | 서비스 계정 여섯과 권한 | 아래 [서비스마다의 DB 계정](#서비스마다의-db-계정) | G-01 |
+| `90_restore.sh` | 전날 덤프의 데이터를 넣는다. 덤프가 없으면 건너뛴다 | 아래 [매일의 복원과 차례](#매일의-복원과-차례) | G-10 |
+| `95_seed_rules.sql` | 처음 넣을 탐지 규칙 | G-06 | G-06 · G-16 · G-17 · G-25 |
+| `96_` 이후 | 자산의 초기 데이터 · GeoIP CSV 넣기 | G-04 | G-04 |
+
+- 테이블을 만드는 파일(01 ~ 06)은 `CREATE TABLE IF NOT EXISTS` · `CREATE INDEX IF NOT EXISTS`로 쓴다. 다시 돌려도 결과가 같다.
+- 열을 더할 때는 같은 파일에 `ALTER TABLE … ADD COLUMN IF NOT EXISTS`를 더한다.
+- 새 테이블이 필요한 스토리는 07 ~ 09 가운데 빈 번호의 파일을 더하고 이 표에 한 줄을 더한다.
+
+### 매일의 복원과 차례
+- 순서는 테이블 → 계정 → 복원 → 처음 데이터다.
+- 덤프는 데이터만 담는다(`pg_dump -Fc --data-only`). 테이블 정의와 계정은 덤프에 넣지 않는다. 매일 아침 초기화 파일이 다시 만든다.
+- 복원은 `pg_restore --data-only --disable-triggers --exit-on-error`로 한다.
+  - 테이블이 먼저 있어야 데이터만 담은 덤프가 들어간다. 그래서 복원(90)은 테이블 파일 뒤에 둔다.
+  - 트리거를 끄지 않으면 복원한 탐지 규칙의 `updated_at`이 복원한 시각으로 바뀐다.
+  - 시퀀스의 값도 덤프에 들어 있다. 복원 뒤 새 알림 번호는 전날 마지막 번호 다음부터다.
+- 처음 데이터(95 이후)는 복원 뒤에 넣는다. `INSERT … ON CONFLICT DO NOTHING`이라 복원된 행은 그대로 둔다. 복원보다 먼저 넣으면 같은 키에서 복원이 멈춘다.
+- 덤프를 어디서 받아 `90_restore.sh`가 읽는 자리에 두는지는 G-10이 정한다. 로컬에는 덤프가 없어 건너뛴다.
+- 덤프를 테이블 파일보다 먼저 두지 않는다. 데이터만 담은 덤프가 들어갈 자리가 없다(`../adr/00_공통_결정기록.md` ADR-138).
+
+### 테이블 정의
+탐지 규칙(`01_detect_rules.sql`) — 칸과 타입은 G-06 결정 기록대로다.
+
+```sql
+CREATE TABLE IF NOT EXISTS detect_rules (
+  id           text         PRIMARY KEY,                    -- 규칙 번호(R-003)
+  name         text         NOT NULL,
+  engine       text         NOT NULL CHECK (engine IN ('simple','threshold')),
+  source_types text[]       NOT NULL,
+  condition    jsonb        NOT NULL,
+  on_missing   text         CHECK (on_missing IN ('skip')), -- 비우면 skip
+  priority     text         NOT NULL CHECK (priority IN ('P1','P2','P3')),
+  group_by     text         NOT NULL,
+  description  text,
+  updated_at   timestamptz  NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE FUNCTION detect_rules_touch() RETURNS trigger AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS detect_rules_touch ON detect_rules;
+CREATE TRIGGER detect_rules_touch BEFORE INSERT OR UPDATE ON detect_rules
+  FOR EACH ROW EXECUTE PROCEDURE detect_rules_touch();
+```
+
+- `engine` · `on_missing` · `priority`의 허용 값 밖은 DB가 넣지 못하게 막는다. 그래서 형식이 틀린 규칙 행(G-16)은 `condition`이 조건 형식에 맞지 않는 행이다.
+- 트리거는 지우고 다시 만든다. 그래서 다시 돌려도 결과가 같다.
+
+자산 · GeoIP · 차단 IP 목록(`02_enrichment.sql`):
+
+```sql
+CREATE TABLE IF NOT EXISTS assets (
+  host_value        text  PRIMARY KEY,   -- 이벤트의 host와 정확히 같은 값
+  asset_name        text  NOT NULL,
+  asset_criticality text  NOT NULL       -- 값의 종류는 G-04
+);
+CREATE TABLE IF NOT EXISTS geoip (
+  network      cidr     PRIMARY KEY,
+  country_code char(2)  NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_geoip_network ON geoip USING gist (network inet_ops);
+CREATE TABLE IF NOT EXISTS blocked_ips (
+  id          bigserial    PRIMARY KEY,
+  ip          inet         NOT NULL,
+  blocked_at  timestamptz  NOT NULL DEFAULT now(),
+  ends_at     timestamptz  NOT NULL,
+  response_id bigint,                    -- 대응 기록 번호. 사람이 넣은 행은 비어 있다
+  CHECK (ends_at > blocked_at)
+);
+CREATE INDEX IF NOT EXISTS ix_blocked_ips_ip_ends ON blocked_ips (ip, ends_at);
+```
+
+- 국가는 `network >>= 출발지::inet`으로 찾는다(G-04).
+- 차단 중인 주소는 `ends_at > now()`인 행이다. 해제해도 행은 지우지 않는다(G-31 · G-10).
+- `response_id`는 외래 키가 아니다. 대응 기록 테이블은 06에서 만들어 02보다 늦다.
+
+사용자의 연속 실패 수(G-22) — `03_auth_schema.sh`에 더한다:
+
+```sql
+ALTER TABLE users ADD COLUMN IF NOT EXISTS fail_count   integer      NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until timestamptz;
+GRANT UPDATE (fail_count, locked_until) ON users TO auth_service;
+```
+
+검증 데이터(`05_ground_truth.sql`) — 칸은 G-14 [검증 데이터 한 줄의 칸](G-14_GroundTruthLog.md#검증-데이터-한-줄의-칸)이다. API 이름은 G-14 담당이 정한다.
+
+```sql
+CREATE TABLE IF NOT EXISTS ground_truth (
+  id             bigserial    PRIMARY KEY,
+  started_at     timestamptz  NOT NULL,
+  ended_at       timestamptz  NOT NULL,
+  tool           text         NOT NULL CHECK (tool IN ('replay','gotestwaf','manual')),
+  purpose        text         NOT NULL CHECK (purpose IN ('evaluation','development','demo')),
+  technique      text,
+  target         text         NOT NULL,
+  expected_rules text[]       NOT NULL CHECK (cardinality(expected_rules) >= 1),
+  source_dataset text,
+  written_by     text         NOT NULL,   -- 토큰의 요원(X-User-Id)
+  written_at     timestamptz  NOT NULL DEFAULT now(),
+  late           boolean      NOT NULL,   -- 지연 기록
+  CHECK (started_at <= ended_at),
+  CHECK (tool <> 'replay' OR source_dataset IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS ix_ground_truth_range ON ground_truth (started_at, ended_at);
+```
+
+- 용도의 저장 값은 평가용 `evaluation` · 개발용 `development` · 시연용 `demo`다.
+- 400을 내는 검사는 서비스가 먼저 한다. 제약은 서비스를 거치지 않고 넣은 줄을 막는다.
+
+대응 기록 · 차단 계정 목록(`06_responses.sql`):
+
+```sql
+CREATE TABLE IF NOT EXISTS responses (
+  id          bigserial    PRIMARY KEY,
+  alert_id    bigint       NOT NULL REFERENCES alerts (id),
+  action      text         NOT NULL,   -- block_src_ip · 계정 적기(이름은 G-31)
+  target      text         NOT NULL,   -- 주소 또는 행위 계정
+  status      text         NOT NULL CHECK (status IN ('EXECUTED','FAILED')),
+  error       text,
+  executed_by text         NOT NULL,
+  executed_at timestamptz  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_responses_alert ON responses (alert_id);
+CREATE TABLE IF NOT EXISTS blocked_accounts (
+  id          bigserial    PRIMARY KEY,
+  actor       text         NOT NULL,   -- CloudTrail 알림의 행위 계정(user)
+  alert_id    bigint       NOT NULL REFERENCES alerts (id),
+  response_id bigint       NOT NULL REFERENCES responses (id),
+  recorded_at timestamptz  NOT NULL DEFAULT now()
+);
+```
+
+- 대응 기록의 한 행은 실행 한 번이다. AWS 호출의 결과가 나온 뒤 한 번 넣고 고치지 않는다.
+- 차단 계정 목록은 차단 IP 목록과 따로 둔다. 주소(`inet`)와 계정 이름은 타입이 다르다.
+- `action`에는 CHECK를 두지 않는다. 계정 적기의 이름이 아직 없다(G-31). 다른 이름의 400은 알림 서비스가 낸다.
+
+### 서비스마다의 DB 계정
+- 서비스마다 계정 하나를 둔다. 계정마다 필요한 테이블과 열에만 권한을 준다.
+- 관리 계정 `zerolog`(`POSTGRES_USER`)는 초기화 · 복원 · 팀원이 규칙과 자산을 직접 고칠 때만 쓴다. 서비스는 쓰지 않는다.
+- `10_service_accounts.sh`는 계정이 없으면 만들고 있으면 비밀번호만 맞춘다. 비밀번호 변수가 하나라도 비어 있으면 멈춘다.
+- 모든 계정에서 `public` 스키마의 CREATE를 거둔다(G-02 ADR 25와 같다).
+
+| 계정 | 쓰는 쪽 | 비밀번호 변수 | 권한 |
+|---|---|---|---|
+| `auth_service` | 인증 서비스 | `AUTH_DB_PASSWORD` | G-02 [G-01과 맞춘 것](G-02_Login.md#g-01과-맞춘-것-2026-12-11-회의)의 권한 표 · 위 G-22 줄 |
+| `detect_job` | 탐지 작업 | `DETECT_DB_PASSWORD` | `detect_rules` SELECT |
+| `nifi_enrich` | NiFi 정규화 | `NIFI_DB_PASSWORD` | `assets` · `geoip` · `blocked_ips` SELECT |
+| `alert_writer` | 알림 처리 작업 | `ALERT_WRITER_DB_PASSWORD` | `alerts` INSERT · SELECT(`id`, `detection_id`) · `alert_history` INSERT · 두 시퀀스 USAGE |
+| `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
+| `ml_service` | ML 서비스 | `ML_DB_PASSWORD` | `alerts` SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`) |
+| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `alerts` · `alert_history` SELECT · `ground_truth` SELECT · INSERT · 시퀀스 USAGE |
+
+- 알림 테이블을 세 쪽이 자기 열만 고치는 것(기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다))을 열 단위 UPDATE 권한으로 막는다.
+- `alert_writer`의 SELECT(`detection_id`)는 `ON CONFLICT … DO NOTHING`이 충돌을 보려고 읽는 열이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
+- 어느 서비스 계정도 지우기(DELETE)와 상태 변경 이력 고치기(UPDATE)를 하지 못한다.
+- 보고·검증 서비스는 알림과 상태 변경 이력을 이 계정으로 직접 읽는다. 알림 서비스의 API를 부르지 않는다.
+- 이벤트 검색 서비스와 게이트웨이에는 PostgreSQL 계정이 없다. 이벤트 검색이 알림 상태로 거르는 방법(G-08)에 PostgreSQL이 필요하면 G-08이 이 표에 한 줄을 더한다.
+- 알림 그룹핑(G-20)을 넣으면 `alert_writer`에 그 열의 UPDATE를 더한다.
+
+**PostgreSQL 17(`postgres:17-alpine` — 17.12)에서 확인한 것.** 10.13에서도 같았다. 위 파일 아홉으로 빈 컨테이너를 띄워 본 결과다(`03`은 G-02 표의 줄을 줄여 넣은 판).
+
+- 계정마다 되는 일과 막히는 일 46가지가 표대로였다. 두 요원이 같이 확인하면 `WHERE status = 'NEW'`로 한 쪽만 바뀌는 것도 봤다.
+- 01 · 02 · 04 · 05 · 06 · 95와 10을 다시 돌려도 결과가 같았다. 10을 다시 돌리면 비밀번호가 바뀌고, 비밀번호가 비면 멈췄다.
+- 데이터만 담은 덤프를 빈 볼륨에 복원하면 건수 · 알림 상태 · 규칙의 `updated_at` · 다음 알림 번호가 이어졌다. 95는 복원된 규칙을 건드리지 않았다(`INSERT 0 0`).
 
 ## 예외
 <!-- 담당이 채운다. [규칙](#규칙)의 "안 되는 경우" 한 줄마다 한 행. -->

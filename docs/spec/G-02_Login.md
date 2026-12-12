@@ -110,7 +110,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 
 | 무엇 | 정한 것 |
 |---|---|
-| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 번호 붙은 파일 `03_auth_schema.sh` 하나를 더한다(01 탐지 규칙 · 02 운영 DB 덤프 다음). 이 파일이 psql로 SQL을 실행해 테이블 넷을 `CREATE TABLE IF NOT EXISTS`로 만든다. `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
+| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 번호 붙은 파일 `03_auth_schema.sh` 하나를 더한다(차례 — 테이블 01 ~ 06 · 계정 10 · 복원 90 — 는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)). 이 파일이 psql로 SQL을 실행해 테이블 넷을 `CREATE TABLE IF NOT EXISTS`로 만든다. `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
 | 인증 서비스 DB 계정의 권한 | 테이블마다 필요한 만큼만 준다(아래 표). 테이블과 계정은 G-02가 정한다 — `03_auth_schema.sh`가 계정 `auth_service`를 만들고 권한을 준다. 비밀번호는 `AUTH_DB_PASSWORD`로 받는다. G-02가 이 변수를 공통 비밀 파일 `.env.secrets`와 `.env.example`에 더하고 인프라 담당에게 알린다. 모든 서비스가 이 파일을 읽으므로 PostgreSQL 컨테이너와 인증 서비스가 같은 값을 받는다(ADR 19) |
 | 빈 Spring Boot 뼈대 | G-01이 게이트웨이와 인증 서비스를 헬스 체크에만 답하는 뼈대로 만들고, G-02가 그 안에 기능을 채운다. G-01의 인수조건은 테이블이 만들어지고 두 컨테이너가 헬스 체크에 답하는 것까지다 |
 | 밖에 여는 포트 | 컴포즈 밖에는 게이트웨이 포트만 연다. 인증 서비스와 PostgreSQL은 컴포즈 안쪽 네트워크에만 둔다 |
@@ -144,7 +144,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 - G-02를 합치기 전부터 쓰던 PostgreSQL 볼륨에서는 초기화 폴더가 다시 돌지 않는다. 그 볼륨에서는 `03_auth_schema.sh`를 손으로 한 번 돌리거나 볼륨을 지우고 다시 올린다.
 
 ### 테이블 정의
-`03_auth_schema.sh`가 실행하는 SQL이다. PostgreSQL 10.13에서 돈다.
+`03_auth_schema.sh`가 실행하는 SQL이다. PostgreSQL 17(`postgres:17-alpine`)에서 돈다.
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
@@ -178,9 +178,10 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 - 사원인증키를 넣는 작업은 `INSERT ... ON CONFLICT (id) DO UPDATE`로 행 하나를 맞춘다.
 - `client_ip`는 `text`다. 로컬에서는 `X-Forwarded-For`를 아무 값으로나 넣을 수 있어, `inet`이면 형식이 틀린 값에서 저장이 실패한다.
 - `auth_audit.username`은 403 · 429 · 로그인 실패(401)일 때 형식을 보지 않은 값이다. 그래서 인증 서비스가 앞 64자로 잘라 넣는다.
-- 계정 `auth_service`가 없을 때만 만들고, 있으면 비밀번호만 맞춘다. PostgreSQL 10에는 `CREATE ROLE IF NOT EXISTS`가 없어 `pg_roles`를 먼저 본다. 그래서 파일을 다시 돌려도 결과가 같다.
-- PostgreSQL 10은 `public` 스키마의 CREATE를 모든 계정(`PUBLIC`)에 준다. 그래서 `REVOKE CREATE ON SCHEMA public FROM PUBLIC`으로 거둔다. 관리 계정 `zerolog`는 그대로 만든다(ADR 25).
-- 이 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다. 권한 표의 되는 일과 막히는 일 19가지(`RETURNING id` 포함), 다시 돌릴 때 비밀번호가 바뀌는 것, 비밀번호가 비었을 때 멈추는 것을 봤다.
+- 계정 `auth_service`가 없을 때만 만들고, 있으면 비밀번호만 맞춘다. PostgreSQL에는 `CREATE ROLE IF NOT EXISTS`가 없어 `pg_roles`를 먼저 본다. 그래서 파일을 다시 돌려도 결과가 같다.
+- PostgreSQL 17은 `public` 스키마의 CREATE를 모든 계정(`PUBLIC`)에 주지 않는다. 그래도 파일은 `REVOKE CREATE ON SCHEMA public FROM PUBLIC`을 둔다. 다시 돌려도 결과가 같고, 기본값에 기대지 않는다. 관리 계정 `zerolog`는 그대로 만든다(ADR 25).
+- 이 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다.
+- PostgreSQL 17에서는 이 파일을 줄인 판으로 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)의 확인에 넣어 봤다. 권한 표의 되는 일과 막히는 일 19가지(`RETURNING id` 포함), 다시 돌릴 때 비밀번호가 바뀌는 것, 비밀번호가 비었을 때 멈추는 것을 봤다.
 
 ### 사원인증키
 - 사원인증키는 팀 공용 하나다. 같은 키로 여러 명이 가입한다.

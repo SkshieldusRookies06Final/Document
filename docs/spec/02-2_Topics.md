@@ -8,11 +8,11 @@
 
 **한눈에**
 
-- 하는 일: Kafka 토픽 일곱(원본 셋 · 정규화 · 알림 · DLQ 둘)의 생산 · 소비 · 메시지 값 · 키와, DLQ 사유 코드 여섯을 정한다.
-- 문서 상태: 두 DLQ 토픽의 이름 · 파티션 수 · 소비자 그룹 이름이 미정이다. `[초안 — …]` 표시가 붙은 곳은 확인 전이다.
+- 하는 일: Kafka 토픽 일곱(원본 셋 · 정규화 · 알림 · DLQ 둘)의 생산 · 소비 · 메시지 값 · 키와, DLQ 사유 코드 일곱을 정한다.
+- 문서 상태: 두 DLQ 토픽의 이름 · 파티션 수 · 소비자 그룹 이름이 미정이다(G-01 담당). 그 밖은 확정이다.
 - 검수할 때 볼 것:
   - 토픽 표의 생산 · 소비 칸의 파트가 WBS와 같은가(리플레이 스크립트 WBS 5.1.2 · 알림 처리 작업 WBS 4.3.1).
-  - 사유 코드 여섯이 어느 DLQ로 가는지가 [토픽](#토픽-topic-list)과 [처리 실패 메시지 — DLQ](#처리-실패-메시지--dlq-topic-dlq)에서 같은가.
+  - 사유 코드 일곱이 어느 DLQ로 가는지가 [토픽](#토픽-topic-list)과 [처리 실패 메시지 — DLQ](#처리-실패-메시지--dlq-topic-dlq)에서 같은가.
   - 미정 셋의 정하는 사람이 맞는가([설정](#설정)).
 
 ## 토픽 {#TOPIC-List}
@@ -26,7 +26,7 @@
 | `logs.normalized` | 수집 · 정규화 파트(NiFi 정규화) | 수집 · 정규화 파트(NiFi 적재) · 스트림 · 탐지 파트(탐지 작업) | 용어([[TERM]] — 기본 설계서 [용어](02_DevSpec.md#용어-term))의 정규화 이벤트 하나 | 출발지, 없으면 로그를 낸 자원 |
 | `alerts.new` | 스트림 · 탐지 파트(탐지 작업) | 스트림 · 탐지 파트 · 백엔드 파트(알림 처리 작업 — WBS 4.3.1) · ML 파트(ML 서비스 — 정탐 확률 계산) | 용어([[TERM]] — 기본 설계서 [용어](02_DevSpec.md#용어-term))의 탐지 결과 하나 — 규칙에 걸린 이벤트 한 건마다 하나(건수를 세는 규칙은 기준을 넘을 때 하나). 필드는 알림 필드([[ALERT-Fields]] — 알림 명세 [필드](02-3_Alert.md#필드-alert-fields)) | 규칙 번호 + 그룹 키 값 |
 | 정규화 전 DLQ(이름 미정) | 수집 · 정규화 파트(NiFi 정규화) | 사람이 본다 | 원본 + 실패한 단계 + 사유 코드(정규화 실패 — `PARSE_ERROR` · `MISSING_REQUIRED` · `INVALID_VALUE`) | 로그 소스 값 |
-| 정규화 후 DLQ(이름 미정) | 수집 · 정규화 파트(NiFi 적재) · 스트림 · 탐지 파트(탐지 작업) · 스트림 · 탐지 파트와 백엔드 파트(알림 처리 작업 — WBS 4.3.1) | 사람이 본다 | 원본(알림 저장 단계는 탐지 결과 메시지) + 실패한 단계 + 사유 코드(적재 · 탐지 · 알림 저장 실패 — `INDEX_REJECTED` · `RULE_ERROR` · `ALERT_SAVE_FAILED`) | 로그 소스 값 |
+| 정규화 후 DLQ(이름 미정) | 수집 · 정규화 파트(NiFi 적재) · 스트림 · 탐지 파트(탐지 작업) · 스트림 · 탐지 파트와 백엔드 파트(알림 처리 작업 — WBS 4.3.1) | 사람이 본다 | 원본(알림 저장 단계는 탐지 결과 메시지) + 실패한 단계 + 사유 코드(적재 · 탐지 · 알림 저장 실패 — `INDEX_REJECTED` · `RULE_ERROR` · `ALERT_INVALID` · `ALERT_SAVE_FAILED`) | 로그 소스 값 |
 
 토픽은 이 일곱뿐이다 — 원본 셋 · 정규화 · 알림 · DLQ 둘(정규화 전 · 후)이다(`../adr/00_공통_결정기록.md` ADR-118).
 
@@ -124,7 +124,7 @@ DLQ는 둘이다(ADR-118). 두 토픽의 이름은 미정이다([토픽](#토픽
 | 정규화 실패(원본을 읽거나 바꾸지 못함) | 정규화 전 DLQ |
 | 적재 · 탐지 · 알림 저장 실패 | 정규화 후 DLQ |
 
-두 DLQ는 메시지 모양이 같다. 사유 코드는 아래 여섯이다.
+두 DLQ는 메시지 모양이 같다. 사유 코드는 아래 일곱이다.
 
 | 사유 코드 | 단계 | 뜻 |
 |---|---|---|
@@ -133,9 +133,11 @@ DLQ는 둘이다(ADR-118). 두 토픽의 이름은 미정이다([토픽](#토픽
 | `INVALID_VALUE` | 정규화 | 허용 값이 아니다 |
 | `INDEX_REJECTED` | 적재 | Elasticsearch가 문서를 거부했다 |
 | `RULE_ERROR` | 탐지 | 규칙을 평가하다 오류가 났다 |
+| `ALERT_INVALID` | 알림 저장(알림 처리 작업) | 탐지 결과 메시지의 형식이 맞지 않는다(필수 필드가 없거나 허용 값이 아니다). 다시 시도하지 않는다(`G-07_AlertFeed.md`) |
 | `ALERT_SAVE_FAILED` | 알림 저장(알림 처리 작업) | 알림과 상태 변경 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다(`G-07_AlertFeed.md`) |
 
-- `ALERT_SAVE_FAILED`는 백엔드가 아니라 Spark 알림 처리 작업이 낸다.
+- `ALERT_INVALID` · `ALERT_SAVE_FAILED`는 백엔드가 아니라 Spark 알림 처리 작업이 낸다.
+- DLQ에서 알림 토픽으로 다시 넣는 것은 `ALERT_SAVE_FAILED`뿐이다. `ALERT_INVALID`는 다시 넣어도 같은 사유로 돌아온다. 탐지 작업을 고친 뒤 탐지부터 다시 돌린다.
 - 알림 저장이 롤백된 뒤 건너뛰면 알림이 PostgreSQL에서 사라진다. 그래서 DLQ에 남긴다.
 - 사유 `UNKNOWN_SOURCE`는 없다. 로그 소스를 토픽으로 가리므로 모르는 로그 소스가 생기지 않는다.
 
@@ -165,4 +167,5 @@ test_pipeline_continues_after_failed_message
 - `test_collect_wrong_topic_body_goes_to_dlq`(G-13)
 - `test_load_unknown_field_is_rejected`(G-05 — `INDEX_REJECTED`)
 - `test_detect_rule_error_goes_to_dlq`(G-06)
-- `test_alert_save_failure_goes_to_dlq`(G-07)
+- `test_alert_invalid_message_goes_to_dlq`(G-07 — `ALERT_INVALID`)
+- `test_alert_save_failure_goes_to_dlq`(G-07 — `ALERT_SAVE_FAILED`)

@@ -5,9 +5,9 @@
 
 **한눈에**
 
-- 하는 일: 알림 토픽(`alerts.new`)의 메시지 하나(탐지 결과)의 필드 12개(필수 11개)와 위험 등급 값 셋을 정한다.
+- 하는 일: 알림 토픽(`alerts.new`)의 메시지 하나(탐지 결과)의 필드 12개(필수 11개)와 위험 등급 값 셋, PostgreSQL 알림 테이블의 열과 알림 응답 모양을 정한다.
 - 정탐 확률(`ml_probability`)과 담당 요원(`assignee_id`)은 메시지의 필드가 아니라 PostgreSQL 알림 행의 열이다.
-- 문서 상태: `[초안 — …]` 표시가 붙은 곳은 확인 전이다. 미정은 "미정 — 정하는 사람"으로 적었다.
+- 문서 상태: 확정이다. 미정은 "미정 — 정하는 사람"으로 적었다.
 - 검수할 때 볼 것:
   - 필드 표의 이름 · 타입 · 필수 · 허용 값이 탐지 작업과 알림 처리 작업이 쓰는 것과 같은가.
   - 미정 셋(`detection_id`의 바이트 형식 · 건수 규칙의 `occurred_at` · 근거 검색 구간의 폭)의 정하는 사람이 맞는가.
@@ -71,7 +71,7 @@
 - ML 서비스가 정탐 확률을 쓸 알림 행을 이 값으로 찾는다.
 - 이어 붙인 값이 아니라 해시로 둔다. 규칙 번호와 `event_id`를 이어 붙이면 근거 이벤트의 식별자가 알림에 실리기 때문이다([이 메시지에 두지 않는 것](#이-메시지에-두지-않는-것)).
 
-### `source_type` `[초안 — 계획 회의 확인]`
+### `source_type`
 - 알림이 어느 로그 소스에서 온 것인지를 알림만 보고 알 수 있게 한다.
 - 로그 소스 둘을 보는 규칙이 없다. 필드는 그대로 둔다.
 - 알림 그룹핑(고도화)을 넣을 때 처음 로그 소스를 지키는 것은 `G-20_OpenAlert.md`가 정한다.
@@ -82,7 +82,7 @@
 | `alert_key` · `event_count` · `first_event_at` · `last_event_at` | 알림 그룹핑(고도화)과 함께 `G-20_OpenAlert.md`가 다룬다 |
 | `kind`(new · update) | 필수 범위의 알림 처리 작업은 탐지 결과마다 새 알림을 만든다(`G-07_AlertFeed.md`) |
 | `risk_score`(위험 점수) · `triage`(선별 결과) · `score_reasons`(점수 근거) | 위험 점수와 선별을 쓰지 않고 위험 등급만 쓴다(팀 결정) |
-| `event_ids`(근거 이벤트 식별자 목록) `[초안 — 계획 회의 확인]` | 근거는 검색해서 본다 |
+| `event_ids`(근거 이벤트 식별자 목록) | 근거는 검색해서 본다 |
 | 탐지 방식 값(규칙 · ML) · 모델 점수 · 모델 버전 | 알림은 모두 규칙이 만든다 |
 | 정탐 확률 · 담당 요원 | PostgreSQL 알림 행의 열이다 |
 
@@ -142,6 +142,111 @@
 **목록의 순서.**
 
 - 관제 메인의 목록은 위험 등급이 높은 것부터 보인다. 같은 등급 안에서는 발생 시각이 늦은 것부터 보인다(G-07 담당 확인 — `G-07_AlertFeed.md`).
+
+## 알림 테이블 {#ALERT-Table}
+제목 끝의 `{#ALERT-Table}` — 이 절의 이름표다. 다른 문서의 `[[ALERT-Table]]`이 이 절을 가리킨다.
+
+알림 처리 작업이 위 메시지를 PostgreSQL의 알림 테이블에 저장한다. 세 쪽이 이 테이블에서 만난다(기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다)).
+
+| 누가 | 쓰는 열 | 고치지 않는 것 |
+|---|---|---|
+| 알림 처리 작업(Spark) | 메시지에서 온 열 · 상태 NEW · 상태 변경 이력 첫 줄 | 만든 행을 다시 고치지 않는다 |
+| 알림 서비스(Spring) | `status` · `verdict` · `assignee_id` · `updated_at` · 상태 변경 이력 | 메시지에서 온 열 · `ml_probability` |
+| ML 서비스(Python) | `ml_probability` 하나 | 그 밖의 모든 열 |
+
+- 세 쪽이 자기 열만 고치는 것은 서비스마다의 DB 계정과 열 단위 권한이 막는다(`G-01_Skeleton.md` [서비스마다의 DB 계정](G-01_Skeleton.md#서비스마다의-db-계정)).
+- 테이블은 `data/postgres-init/04_alerts.sql` 하나로 만든다. SQL 원문은 `G-07_AlertFeed.md` [스키마 파일](G-07_AlertFeed.md#스키마-파일)에 있다.
+- 알림 그룹핑(고도화)의 열과 제약은 `G-20_OpenAlert.md`가 더한다.
+
+### 알림 (`alerts`)
+- 열 이름은 알림 메시지의 필드 이름 · 응답 필드 이름과 같다.
+- `group`만 열 이름이 `group_key`다. GROUP은 SQL 예약어다.
+
+| 열 | 타입 · 제약 | 쓰는 쪽 |
+|---|---|---|
+| `id` | `BIGSERIAL` 기본 키. 알림 번호 | DB가 매긴다 |
+| `detection_id` | `CHAR(64) NOT NULL` · 고유 제약 `uq_alerts_detection_id` | 알림 처리 작업 |
+| `rule_id` · `rule_name` · `title` | `TEXT NOT NULL` | 알림 처리 작업 |
+| `engine` | `TEXT NOT NULL` · simple · threshold만 | 알림 처리 작업 |
+| `source_type` | `TEXT NOT NULL` · cloudtrail · aws_waf · web만 | 알림 처리 작업 |
+| `priority` | `TEXT NOT NULL` · P1 · P2 · P3만 | 알림 처리 작업 |
+| `group_key` | `JSONB NOT NULL`. 메시지의 `group` 객체 그대로 | 알림 처리 작업 |
+| `matched_rules` | `JSONB NOT NULL`. 메시지의 배열 그대로 | 알림 처리 작업 |
+| `occurred_at` · `detected_at` | `TIMESTAMPTZ NOT NULL` | 알림 처리 작업 |
+| `response` | `TEXT`. 비어도 된다 | 알림 처리 작업 |
+| `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()`. 저장한 시각 | DB가 적는다 |
+| `status` | `TEXT NOT NULL DEFAULT 'NEW'` · NEW · ACK · CLOSED만 | 알림 처리 작업은 NEW로만 쓴다. 바꾸는 것은 알림 서비스 |
+| `verdict` | `TEXT` · 아래 판정 값 셋만. 종결 전에는 비어 있다 | 알림 서비스 |
+| `assignee_id` | `TEXT`. 담당 요원의 아이디(게이트웨이가 붙이는 `X-User-Id` — `G-02_Login.md`). NEW에서는 비어 있다 | 알림 서비스 |
+| `updated_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()`. 상태를 바꾼 시각 | 알림 서비스 |
+| `ml_probability` | `DOUBLE PRECISION` · 0 이상 1 이하. 비어 있을 수 있다 | ML 서비스 |
+
+판정 값:
+
+| 값 | 판정 |
+|---|---|
+| `TRUE_POSITIVE` | 정탐 |
+| `FALSE_POSITIVE` | 오탐 |
+| `BENIGN` | 정상 행위 |
+
+상태와 열이 맞는지는 DB가 본다(테이블의 CHECK 제약):
+
+| `status` | `assignee_id` | `verdict` |
+|---|---|---|
+| NEW | 비어 있다 | 비어 있다 |
+| ACK | 있다 | 비어 있다 |
+| CLOSED | 있다 | 있다 |
+
+- `assignee_id`는 사용자 테이블을 외래 키로 가리키지 않는다. 사용자 테이블은 인증 서비스가 맡는다.
+- 색인은 둘이다 — 목록용 `(status, priority, occurred_at DESC)` · 요약용 `(created_at)`.
+- 열을 더하거나 바꾸면 알림 처리 작업 · 알림 서비스 · ML 서비스의 담당에게 알린다(ADR-127).
+
+### 상태 변경 이력 (`alert_history`)
+| 열 | 타입 · 제약 | 뜻 |
+|---|---|---|
+| `id` | `BIGSERIAL` 기본 키 | 줄 번호 |
+| `alert_id` | `BIGINT NOT NULL` · `alerts(id)`를 가리키는 외래 키 | 알림 번호 |
+| `from_status` | `TEXT` · NEW · ACK · CLOSED만. T1에서는 비어 있다 | 이전 상태 |
+| `to_status` | `TEXT NOT NULL` · NEW · ACK · CLOSED만 | 다음 상태 |
+| `memo` | `TEXT` | 메모. 종결(T3)의 메모가 여기 있다 |
+| `changed_by` | `TEXT NOT NULL` | 바꾼 사람. 요원의 아이디 또는 `SYSTEM` |
+| `changed_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | 바꾼 시각 |
+
+- 알림 처리 작업이 쓴 줄(T1)의 `changed_by`는 `SYSTEM`이다. 아이디는 영문 소문자만 쓰므로(`G-02_Login.md`) 요원의 아이디와 겹치지 않는다.
+- 줄은 고치거나 지우지 않는다.
+- 색인은 상세 화면이 이력을 찾을 때 쓰는 `(alert_id)` 하나다.
+- 요원별 종결 수(`G-27_ReportStats.md`)는 `to_status`가 CLOSED인 줄을 `changed_by`로 센다. 알림 테이블에는 종결한 사람 열을 두지 않는다.
+
+### 알림 응답 모양
+알림 서비스의 목록 · 스트림(`G-07_AlertFeed.md`) · 상세(`G-19_AlertReview.md`)는 알림 하나를 이 모양으로 싣는다. 상세는 필드를 더할 수 있다(ADR-127).
+
+```json
+{
+  "id": 123,
+  "detection_id": "<소문자 16진수 64자>",
+  "rule_id": "R-003",
+  "rule_name": "루트 계정 사용",
+  "engine": "simple",
+  "source_type": "cloudtrail",
+  "priority": "P1",
+  "title": "루트 계정이 콘솔에 로그인했다",
+  "group": { "cloud_account": "123456789012" },
+  "matched_rules": [ { "rule_id": "R-003", "priority": "P1", "group": { "cloud_account": "123456789012" } } ],
+  "occurred_at": "2026-12-14T01:00:00Z",
+  "detected_at": "2026-12-14T01:00:02Z",
+  "response": null,
+  "status": "NEW",
+  "verdict": null,
+  "assignee_id": null,
+  "ml_probability": null,
+  "created_at": "2026-12-14T01:00:03Z",
+  "updated_at": "2026-12-14T01:00:03Z"
+}
+```
+
+- 비어 있는 값은 필드를 빼지 않고 `null`로 싣는다.
+- 시각은 UTC이고 끝이 `Z`다.
+- `group`은 테이블의 `group_key`다.
 
 ## 선별 결과 — 삭제
 선별 결과(`triage`)는 쓰지 않는다. 즉시 대응 · 확인 필요 · 기록만으로 나누지 않는다.

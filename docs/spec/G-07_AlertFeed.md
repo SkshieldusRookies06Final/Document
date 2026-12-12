@@ -6,7 +6,7 @@
 
 - 하는 일: 알림 처리 작업이 탐지 결과를 PostgreSQL에 알림으로 저장하고, 알림 서비스가 목록 · 요약 · 스트림으로 관제 메인에 보인다.
 - 스토리는 다섯이다: G-07a(저장) · G-07b(저장 실패와 다시 시작) · G-07c(목록과 요약) · G-07d(목록의 오류) · G-07e(스트림).
-- 문서 상태: [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)는 초안이다. [엔드포인트](#엔드포인트) · [규칙](#규칙) · [예외](#예외) · [화면 상태](#화면-상태)와 [결정과 이유](#결정과-이유)는 담당이 채웠다(접수 전). 태스크는 접수 뒤에 나눈다.
+- 문서 상태: [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)는 초안이다. [엔드포인트](#엔드포인트) · [규칙](#규칙) · [예외](#예외) · [화면 상태](#화면-상태)와 [결정과 이유](#결정과-이유)는 담당이 채웠다. 명세는 Ready다(Definition of Ready). 태스크 15개는 스토리 파일의 태스크 표와 `docs/tasks/G07-Task/`에 있다.
 - 검수할 때 볼 것:
   - [알림 테이블 (`alerts`)](#알림-테이블-alerts)과 [알림 응답 모양](#알림-응답-모양)이 G-19 · G-20 · G-21 · G-27 · G-36 · `02-3_Alert.md`와 맞는가.
   - [스트림 (`GET /alerts/stream`)](#스트림-get-alertsstream)의 인증(fetch + `Authorization` 헤더)이 G-02의 게이트웨이 규칙과 맞는가.
@@ -83,18 +83,19 @@
 | `occurred_at` · `detected_at` | 문자열 · 필수 · ISO 8601 UTC. `occurred_at`은 발생 시각(한 건 규칙은 근거 이벤트의 `@timestamp`, 건수 규칙은 미정)이고 `detected_at`은 엔진이 탐지한 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
 | `priority` | P1 · P2 · P3. 탐지 규칙 테이블에 적은 값을 그대로 쓴다. 로그 소스로 정하지 않고 점수로 다시 계산하지 않는다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07a |
 | `priority` | P1 · P2 · P3. 탐지 규칙 테이블에 적은 값을 그대로 쓴다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07c |
-| `response` | 권장 대응의 이름. 알림 처리 작업은 메시지의 값을 그대로 쓰고 비어도 된다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · 스토리 명세 [알림 테이블의 약속 `[초안 — 계획 회의 확인]`](#알림-테이블의-약속-초안--계획-회의-확인) | G-07a |
-| 알림 상태 | NEW · ACK · CLOSED. 미종결 알림은 NEW · ACK다. 알림 처리 작업은 만들 때 NEW로만 쓴다 | 기본 설계서 [상태](02_DevSpec.md#상태-st-alert) · 스토리 명세 [알림 테이블의 약속 `[초안 — 계획 회의 확인]`](#알림-테이블의-약속-초안--계획-회의-확인) | G-07a |
+| `response` | 권장 대응의 이름. 알림 처리 작업은 메시지의 값을 그대로 쓰고 비어도 된다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · 스토리 명세 [알림 테이블의 약속](#알림-테이블의-약속) | G-07a |
+| 알림 상태 | NEW · ACK · CLOSED. 미종결 알림은 NEW · ACK다. 알림 처리 작업은 만들 때 NEW로만 쓴다 | 기본 설계서 [상태](02_DevSpec.md#상태-st-alert) · 스토리 명세 [알림 테이블의 약속](#알림-테이블의-약속) | G-07a |
 | T1 (신규)→NEW | 알림 처리 작업이 탐지 결과 1건을 받으면 알림 행 생성과 상태 변경 이력 한 줄을 한 트랜잭션으로 쓴다. 바꾼 사람은 시스템이다. `detection_id`가 이미 있는 행이면 알림도 상태 변경 이력도 쓰지 않는다 | 기본 설계서 [전이표](02_DevSpec.md#전이표) | G-07a |
 | T1 (신규)→NEW | 알림 행 생성과 상태 변경 이력 한 줄을 한 트랜잭션으로 쓴다(바꾼 사람은 시스템). `detection_id`가 이미 있는 행이면 알림도 상태 변경 이력도 쓰지 않는다 | 기본 설계서 [전이표](02_DevSpec.md#전이표) | G-07b |
 | 알림 테이블 | PostgreSQL에 두고 이 스토리가 만든다. `detection_id` 고유 제약과 `assignee_id` · `ml_probability` 열이 세 쪽의 약속이다. 알림 처리 작업은 행을 만들고 ML 서비스는 정탐 확률 열만 쓰며 알림 서비스는 읽고 상태를 바꾼다 | 기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다) · [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-07a |
-| 상태 변경 이력 테이블 | 알림과 따로 둔 테이블에 한 줄씩 쓴다 — 알림 번호 · 이전 상태 · 다음 상태 · 메모 · 바꾼 사람 · 시각 | 스토리 명세 [알림 테이블의 약속 `[초안 — 계획 회의 확인]`](#알림-테이블의-약속-초안--계획-회의-확인) | G-07a |
+| 상태 변경 이력 테이블 | 알림과 따로 둔 테이블에 한 줄씩 쓴다 — 알림 번호 · 이전 상태 · 다음 상태 · 메모 · 바꾼 사람 · 시각 | 스토리 명세 [알림 테이블의 약속](#알림-테이블의-약속) | G-07a |
 | 보관 | 알림과 알림 상태 변경 이력은 PostgreSQL에 두고 지우지 않는다 | 기본 설계서 [저장](02_DevSpec.md#저장-store) · [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) | G-07a |
 | pipeline 행위자 | 알림 처리 작업은 서비스 계정으로 알림 행을 만들고 그때의 상태 변경 이력 한 줄을 쓴다 | 기본 설계서 [행위자 행렬](02_DevSpec.md#행위자-행렬) · [행위자 행렬에 붙는 것](02_DevSpec.md#행위자-행렬에-붙는-것) | G-07a |
 | 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패가 가는 DLQ다. 알림 처리 작업도 쓴다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07a |
 | 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패가 가는 DLQ. 알림 처리 작업이 쓰고 사람이 본다. 값은 원본(알림 저장 단계는 탐지 결과 메시지) + 실패한 단계 + 사유 코드, 키는 로그 소스 값이다. 이름은 미정이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
 | `logs.normalized` | 정규화 이벤트 토픽. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-07b |
 | 처리에 실패한 메시지 | 버리지 않는다. 실패한 단계와 사유 코드를 붙여 DLQ로 보내고 다음 메시지로 넘어간다. 멈추지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
+| `ALERT_INVALID` | 알림 저장 단계(알림 처리 작업)의 사유 코드. 탐지 결과 메시지의 형식이 맞지 않는다(필수 필드가 없거나 허용 값이 아니다). 다시 시도하지 않는다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
 | `ALERT_SAVE_FAILED` | 알림 저장 단계(알림 처리 작업)의 사유 코드. 알림과 상태 변경 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다. 백엔드가 아니라 Spark 알림 처리 작업이 낸다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
 | 체크포인트 저장소 | 탐지 작업과 알림 처리 작업의 체크포인트(Kafka 오프셋 · 중복 지우기 상태)는 EBS(PVC)에 둔다. S3에 두지 않는다. 클러스터와 함께 지운다 | 기본 설계서 [저장](02_DevSpec.md#저장-store) · [오프셋과 체크포인트](02_DevSpec.md#오프셋과-체크포인트) | G-07b |
 | `alert_save_retry` | 3(요구사항 정의서). 간격 1 · 2 · 4초(G-07 담당 확인) | 스토리 명세 [정해진 값](#정해진-값) | G-07b |
@@ -122,7 +123,7 @@
 | 서비스 사이의 신원 | 게이트웨이가 토큰을 확인한 뒤 사용자 정보를 붙여 서비스로 넘긴다. 서비스는 게이트웨이에서 오는 요청만 받는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-07d |
 | TH-18 | 스트림 인증 값이 접근 로그나 브라우저 기록에 남아 재사용되는 위협이다. 스트림도 `Authorization` 헤더로 인증하고 토큰을 쿼리에 싣지 않아 막는다 | 기본 설계서 [위협 모델](02_DevSpec.md#위협-모델) | G-07d · G-07e |
 | `GET /alerts/stream` | 새 알림을 밀어 준다(SSE). analyst가 부르고 알림 서비스가 맡는다. 성공 200. 다른 API처럼 `Authorization: Bearer <토큰>`으로 인증한다 | 스토리 명세 [엔드포인트](#엔드포인트) · 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · [API 목록](02_DevSpec.md#api-목록) | G-07e |
-| 화면 전달 목표 | 알림이 만들어진 뒤 3초(`alert_stream_target_seconds`) 안에 목록에 보인다. 재는 법은 화면에 뜬 시각 − 알림을 탐지한 시각이다 | 기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr) | G-07e |
+| 화면 전달 목표 | 알림을 탐지한 뒤 3초(`alert_stream_target_seconds`) 안에 목록에 보인다. 재는 법은 스트림으로 받은 시각 − 메시지의 `detected_at`이다 | 기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr) | G-07e |
 | 화면 전달에 드는 것 | 알림 처리 작업의 저장과, 알림 서비스가 PostgreSQL에서 새 알림을 읽어 내는 시간이 들어간다. 정탐 확률은 넣지 않는다. 알림이 먼저 뜨고 확률은 뒤에 붙는다 | 기본 설계서 [탐지 지연 · 화면 전달 · 검색 응답 · 서비스 독립성](02_DevSpec.md#탐지-지연--화면-전달--검색-응답--서비스-독립성) | G-07e |
 | `alert_stream_target_seconds` | 3. 화면 전달 목표의 이름이다. 재지 않은 초기값이라 바꾸면 팀에 알린다 | 스토리 명세 [정해진 값](#정해진-값) | G-07e |
 | `detected_at` | 문자열 · 필수 · ISO 8601 UTC. 엔진이 탐지한 시각이고 알림 메시지의 필드다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07e |
@@ -180,7 +181,7 @@
 - 한 건 규칙의 `detection_id`는 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다.
 - 임계치 규칙(R-101 · R-102)의 `detection_id`는 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다.
 - 이름이나 형식을 바꾸려면 이 스토리의 담당이 바꾸고 `02-3_Alert.md`와 관련 문서를 같이 고친다.
-- 임계치 규칙에서 `occurred_at`에 어느 시각을 쓰는지는 미정이다 — G-25 담당(정하지 못한 것).
+- 임계치 규칙에서 `occurred_at`에 어느 시각을 쓰는지는 G-25 담당이 정한다(`02-3_Alert.md`). 열은 `TIMESTAMPTZ`라 알림 처리 작업은 받은 값을 그대로 담는다.
 
 ### 목록 · 요약 · 스트림
 목록:
@@ -225,19 +226,15 @@
 - 종결한 알림이 모두에게 보이는 것은 [테스트](#테스트)의 `test_alert_list_closed_visible_to_all`이 본다.
 - 담당 요원을 적는 것은 G-19다. 알림을 열면 확인되고 연 요원이 담당 요원이 된다.
 
-### 알림 테이블의 약속 `[초안 — 계획 회의 확인]`
+### 알림 테이블의 약속
 알림 테이블은 세 쪽이 만나는 자리다. 세 쪽이 따로 만들어지므로 열과 제약을 먼저 맞춘다.
 
 - 알림 처리 작업(Spark · Scala)이 행을 만든다.
 - 알림 서비스(Spring)가 읽고 상태를 바꾼다.
 - ML 서비스(Python)가 정탐 확률을 쓴다.
 
-확정하는 순서:
-
-- 이 스토리의 담당이 [규칙](#규칙)에서 확정한다. G-19 · G-21 · G-27 · G-31 · G-36이 따른다.
-- 확정하면 이 스토리의 담당이 공통 인터페이스 명세로 올린다. 올린 것은 계획 회의에서 확인한다.
-- 알림 그룹핑(G-20 — 고도화)을 넣을 때 열과 제약을 더한다.
-- 약속은 첫 스토리(G-07a)에서 확정한다. 저장(G-07a · G-07b)과 목록 · 요약 · 스트림(G-07c ~ G-07e)이 스토리로 갈려 있다.
+- 정본은 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table)이다. 아래 표는 그 내용을 이 스토리의 말로 적은 것이다. 다르면 알림 명세가 맞다.
+- G-19 · G-20 · G-21 · G-27 · G-31 · G-36이 따른다. 알림 그룹핑(G-20 — 고도화)을 넣을 때 열과 제약을 더한다.
 
 | 무엇 | 약속 |
 |---|---|
@@ -271,6 +268,7 @@
 근거:
 
 - 알림과 상태 변경 이력을 한 문장으로 쓰는 것은 로컬 재검증에서 확인했다(`37_로컬_재검증_결과.md` 5절 · PostgreSQL 10.13).
+- PostgreSQL 17에서도 같은 문장이 돌았다(G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)).
 - 그때의 부분 고유 색인과 더하기 확인은 G-20 [이 기능이 하는 일](G-20_OpenAlert.md#이-기능이-하는-일)에 있다.
 - 그때의 열 이름과 타입은 검증용이고 이 표의 약속이 아니다.
 - 알림 서비스의 종결 API와 저장 실패 때의 다시 시도 · DLQ는 돌리지 않았다.
@@ -312,8 +310,7 @@
 | `alert_stream_heartbeat_seconds` | 15 — 알림이 없을 때 스트림에 빈 줄을 보내는 주기 |
 | `alert_stream_reconnect_seconds` | 3 — 스트림이 끊긴 화면이 다시 연결하기까지 기다리는 시간 |
 
-- [테스트](#테스트)가 아직 쓰지 않는 이름 — `alert_summary_window_minutes`. 요약 행은 등급별 미종결 알림 수만 본다.
-- 상태별 수와 최근 창의 발생량을 보는 행은 계획 회의에서 더한다.
+- `alert_summary_window_minutes`는 요약 행(`test_alert_summary_counts_by_priority`)이 최근 창의 경계로 쓴다.
 - `alert_stream_target_seconds`는 비기능 목표(기본 설계서 [비기능 목표](02_DevSpec.md#비기능-목표-nfr))의 화면 전달 목표 3초의 이름이다.
 - `alert_stream_heartbeat_seconds`는 ALB의 유휴 연결 시간(기본 60초)보다 짧아야 한다.
 
@@ -339,71 +336,72 @@
 
 ## 규칙
 ### 알림 테이블 (`alerts`)
-[알림 테이블의 약속 `[초안 — 계획 회의 확인]`](#알림-테이블의-약속-초안--계획-회의-확인)을 열과 제약으로 적은 것이다.
-
-- 열 이름은 알림 메시지의 필드 이름 · 응답 필드 이름과 같다.
-- `group`만 열 이름이 `group_key`다. GROUP은 SQL 예약어다.
-
-| 열 | 타입 · 제약 | 쓰는 쪽 |
-|---|---|---|
-| `id` | `BIGSERIAL` 기본 키. 알림 번호 | DB가 매긴다 |
-| `detection_id` | `CHAR(64) NOT NULL` · 고유 제약 `uq_alerts_detection_id` | 알림 처리 작업 |
-| `rule_id` · `rule_name` · `title` | `TEXT NOT NULL` | 알림 처리 작업 |
-| `engine` | `TEXT NOT NULL` · simple · threshold만 | 알림 처리 작업 |
-| `source_type` | `TEXT NOT NULL` · cloudtrail · aws_waf · web만 | 알림 처리 작업 |
-| `priority` | `TEXT NOT NULL` · P1 · P2 · P3만 | 알림 처리 작업 |
-| `group_key` | `JSONB NOT NULL`. 메시지의 `group` 객체 그대로 | 알림 처리 작업 |
-| `matched_rules` | `JSONB NOT NULL`. 메시지의 배열 그대로 | 알림 처리 작업 |
-| `occurred_at` · `detected_at` | `TIMESTAMPTZ NOT NULL` | 알림 처리 작업 |
-| `response` | `TEXT`. 비어도 된다 | 알림 처리 작업 |
-| `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()`. 저장한 시각 | DB가 적는다 |
-| `status` | `TEXT NOT NULL DEFAULT 'NEW'` · NEW · ACK · CLOSED만 | 알림 처리 작업은 NEW로만 쓴다. 바꾸는 것은 알림 서비스 |
-| `verdict` | `TEXT` · 아래 판정 값 셋만. 종결 전에는 비어 있다 | 알림 서비스 |
-| `assignee_id` | `TEXT`. 담당 요원의 아이디(게이트웨이가 붙이는 `X-User-Id`). NEW에서는 비어 있다 | 알림 서비스 |
-| `updated_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()`. 상태를 바꾼 시각 | 알림 서비스 |
-| `ml_probability` | `DOUBLE PRECISION` · 0 이상 1 이하. 비어 있을 수 있다 | ML 서비스 |
-
-판정 값:
-
-| 값 | 판정 |
-|---|---|
-| `TRUE_POSITIVE` | 정탐 |
-| `FALSE_POSITIVE` | 오탐 |
-| `BENIGN` | 정상 행위 |
-
-상태와 열이 맞는지는 DB가 본다(테이블의 CHECK 제약):
-
-| `status` | `assignee_id` | `verdict` |
-|---|---|---|
-| NEW | 비어 있다 | 비어 있다 |
-| ACK | 있다 | 비어 있다 |
-| CLOSED | 있다 | 있다 |
-
-- `assignee_id`는 사용자 테이블을 외래 키로 가리키지 않는다. 사용자 테이블은 인증 서비스가 맡는다.
-- 색인은 둘이다 — 목록용 `(status, priority, occurred_at DESC)` · 요약용 `(created_at)`.
-- 열을 더하거나 바꾸면 알림 처리 작업 · 알림 서비스 · ML 서비스의 담당에게 알린다(ADR-127).
+- 열 · 타입 · 제약 · 판정 값 · 상태와 열의 관계 · 색인은 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table)의 [알림 (`alerts`)](02-3_Alert.md#알림-alerts)에 있다.
+- 이 스토리는 그 정의를 [스키마 파일](#스키마-파일)의 SQL로 만든다.
+- 열을 더하거나 바꾸면 알림 명세를 먼저 고치고 알림 처리 작업 · 알림 서비스 · ML 서비스의 담당에게 알린다(ADR-127).
 
 ### 상태 변경 이력 테이블 (`alert_history`)
-| 열 | 타입 · 제약 | 뜻 |
-|---|---|---|
-| `id` | `BIGSERIAL` 기본 키 | 줄 번호 |
-| `alert_id` | `BIGINT NOT NULL` · `alerts(id)`를 가리키는 외래 키 | 알림 번호 |
-| `from_status` | `TEXT`. T1에서는 비어 있다 | 이전 상태 |
-| `to_status` | `TEXT NOT NULL` | 다음 상태 |
-| `memo` | `TEXT` | 메모. 종결(T3)의 메모가 여기 있다 |
-| `changed_by` | `TEXT NOT NULL` | 바꾼 사람. 요원의 아이디 또는 `SYSTEM` |
-| `changed_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | 바꾼 시각 |
-
-- 알림 처리 작업이 쓴 줄(T1)의 `changed_by`는 `SYSTEM`이다. 아이디는 영문 소문자만 쓰므로(G-02) 요원의 아이디와 겹치지 않는다.
-- 줄은 고치거나 지우지 않는다.
-- 요원별 종결 수(G-27)는 `to_status`가 CLOSED인 줄을 `changed_by`로 센다. 알림 테이블에는 종결한 사람 열을 두지 않는다.
+- 열과 규칙은 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table)의 [상태 변경 이력 (`alert_history`)](02-3_Alert.md#상태-변경-이력-alert_history)에 있다.
+- 알림 처리 작업이 쓴 줄(T1)의 `changed_by`는 `SYSTEM`이다.
+- 요원별 종결 수(G-27)는 `to_status`가 CLOSED인 줄을 `changed_by`로 센다.
 
 ### 스키마 파일
-- 두 테이블은 팀 저장소의 SQL 파일 `db/init/20_alerts.sql` 하나로 만든다. 이 스토리의 담당이 고친다.
-- 로컬은 PostgreSQL 컨테이너의 초기화 폴더에서 이 파일을 돌린다. 클라우드도 같은 파일을 쓴다(G-03).
-- G-01의 테이블 넷은 같은 폴더의 다른 파일에 둔다. 파일 이름과 차례는 G-01 담당과 맞춘다.
+- 두 테이블은 PostgreSQL 초기화 폴더의 `data/postgres-init/04_alerts.sql` 하나로 만든다. 이 스토리의 담당이 고친다.
+- 폴더 · 파일 차례 · 매일의 복원은 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)에 있다.
 - 이 파일을 고치는 PR은 알림 처리 작업 · 알림 서비스 · ML 서비스를 만드는 사람 가운데 한 명 이상이 승인한다.
-- 세 쪽이 자기 열만 고치는 것은 코드 리뷰로 지킨다. 서비스마다 DB 계정을 나누면 열 단위 `UPDATE` 권한으로도 막는다(계정은 G-01 담당).
+- 세 쪽이 자기 열만 고치는 것은 DB 계정의 열 단위 권한으로 막는다(G-01 [서비스마다의 DB 계정](G-01_Skeleton.md#서비스마다의-db-계정)).
+  - 알림 처리 작업 `alert_writer`: 두 테이블 INSERT · `alerts`의 SELECT(`id`, `detection_id`). `ON CONFLICT`가 `detection_id`를 읽는다.
+  - 알림 서비스 `alert_service`: `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `alert_history` SELECT · INSERT.
+  - ML 서비스 `ml_service`: `alerts`의 SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`).
+
+`04_alerts.sql`:
+
+```sql
+CREATE TABLE IF NOT EXISTS alerts (
+  id             bigserial         PRIMARY KEY,
+  detection_id   char(64)          NOT NULL,
+  rule_id        text              NOT NULL,
+  rule_name      text              NOT NULL,
+  engine         text              NOT NULL CHECK (engine IN ('simple','threshold')),
+  source_type    text              NOT NULL CHECK (source_type IN ('cloudtrail','aws_waf','web')),
+  priority       text              NOT NULL CHECK (priority IN ('P1','P2','P3')),
+  title          text              NOT NULL,
+  group_key      jsonb             NOT NULL,
+  matched_rules  jsonb             NOT NULL,
+  occurred_at    timestamptz       NOT NULL,
+  detected_at    timestamptz       NOT NULL,
+  response       text,
+  created_at     timestamptz       NOT NULL DEFAULT now(),
+  status         text              NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW','ACK','CLOSED')),
+  verdict        text              CHECK (verdict IN ('TRUE_POSITIVE','FALSE_POSITIVE','BENIGN')),
+  assignee_id    text,
+  updated_at     timestamptz       NOT NULL DEFAULT now(),
+  ml_probability double precision  CHECK (ml_probability BETWEEN 0 AND 1),
+  CONSTRAINT uq_alerts_detection_id UNIQUE (detection_id),
+  CONSTRAINT ck_alerts_status_columns CHECK (
+       (status = 'NEW'    AND assignee_id IS NULL     AND verdict IS NULL)
+    OR (status = 'ACK'    AND assignee_id IS NOT NULL AND verdict IS NULL)
+    OR (status = 'CLOSED' AND assignee_id IS NOT NULL AND verdict IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS ix_alerts_list    ON alerts (status, priority, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS ix_alerts_created ON alerts (created_at);
+CREATE TABLE IF NOT EXISTS alert_history (
+  id          bigserial    PRIMARY KEY,
+  alert_id    bigint       NOT NULL REFERENCES alerts (id),
+  from_status text         CHECK (from_status IN ('NEW','ACK','CLOSED')),
+  to_status   text         NOT NULL CHECK (to_status IN ('NEW','ACK','CLOSED')),
+  memo        text,
+  changed_by  text         NOT NULL,
+  changed_at  timestamptz  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_alert_history_alert ON alert_history (alert_id);
+```
+
+- 이 SQL과 세 계정의 권한은 PostgreSQL 17(`postgres:17-alpine`) 컨테이너에서 돌려 봤다.
+  - 같은 `detection_id`를 두 번 저장하면 둘째는 0행이다.
+  - 두 요원이 같이 확인하면 `WHERE status = 'NEW'`로 한 쪽만 바뀐다.
+  - 담당 요원 없이 ACK로, 판정 없이 CLOSED로 바꾸면 CHECK 제약이 막는다.
+- `alert_history`의 `alert_id` 색인은 상세 화면이 이력을 찾을 때 쓴다(G-19).
 
 ### 알림 처리 작업
 - Spark Structured Streaming 작업이다. Scala로 쓰고 탐지 작업과 따로 뜬다.
@@ -418,7 +416,7 @@
 
 | 순서 | 하는 일 | 결과 |
 |---|---|---|
-| 1 | 메시지의 형식을 본다(아래 "보는 형식") | 맞지 않으면 다시 시도하지 않고 정규화 후 DLQ로 보낸다(`ALERT_SAVE_FAILED`). 다음 메시지로 간다 |
+| 1 | 메시지의 형식을 본다(아래 "보는 형식") | 맞지 않으면 다시 시도하지 않고 정규화 후 DLQ로 보낸다(`ALERT_INVALID`). 다음 메시지로 간다 |
 | 2 | 저장 문장을 돌린다(아래 "저장 문장") | 성공하면 다음 메시지로 간다. `detection_id`가 이미 있으면 아무것도 쓰지 않고 성공이다 |
 | 3 | 2가 실패했다 | 1 · 2 · 4초 뒤에 2를 다시 돌린다(`alert_save_retry`번) |
 | 4 | 다시 시도도 모두 실패했다 | 정규화 후 DLQ로 보낸다(`ALERT_SAVE_FAILED`). 다음 메시지로 간다 |
@@ -451,7 +449,7 @@ SELECT id, NULL, 'NEW', 'SYSTEM' FROM ins;
 
 DLQ로 보낼 때:
 
-- 값은 원본(받은 탐지 결과 메시지 그대로) + 실패한 단계(알림 저장) + 사유 코드다. 모양은 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)를 따른다.
+- 값은 원본(받은 탐지 결과 메시지 그대로) + 실패한 단계(알림 저장 — `stage`는 `alert_save`) + 사유 코드다. 모양은 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)를 따른다.
 - 키는 메시지의 `source_type`이다. 읽지 못했으면 키를 비운다.
 - DLQ로 보내는 것까지 실패하면 그 배치를 실패로 끝낸다. Spark가 마지막 체크포인트부터 다시 읽고, 이미 저장한 탐지 결과는 `detection_id`로 걸러진다.
 - 로그는 DLQ로 보낼 때 Error, 다시 시도할 때 Warn이다. 배치마다 저장 · 중복 · DLQ 건수를 Info로 남긴다.
@@ -459,38 +457,12 @@ DLQ로 보낼 때:
 ### DLQ로 간 알림을 다시 넣기
 - 사람이 정규화 후 DLQ의 메시지를 보고 원인을 푼 뒤, 원본(탐지 결과)을 `alerts.new`에 그대로 다시 넣는다(Kafka 콘솔 생산자).
 - 저장된 적이 없는 탐지 결과면 새 알림이 된다. 이미 저장된 탐지 결과였으면 `detection_id`로 걸러져 알림이 늘지 않는다.
-- 형식이 틀려 간 메시지는 다시 넣어도 또 DLQ로 간다. 그 메시지를 만든 탐지 작업(G-06)을 고친다.
+- 다시 넣는 것은 사유가 `ALERT_SAVE_FAILED`인 메시지뿐이다.
+- `ALERT_INVALID`는 다시 넣어도 또 DLQ로 간다. 그 메시지를 만든 탐지 작업(G-06)을 고친다.
 
 ### 알림 응답 모양
-목록 · 스트림 · 상세(G-19)는 알림 하나를 이 모양으로 싣는다. G-19는 상세에서 필드를 더한다(ADR-127).
-
-```json
-{
-  "id": 123,
-  "detection_id": "<소문자 16진수 64자>",
-  "rule_id": "R-003",
-  "rule_name": "루트 계정 사용",
-  "engine": "simple",
-  "source_type": "cloudtrail",
-  "priority": "P1",
-  "title": "루트 계정이 콘솔에 로그인했다",
-  "group": { "cloud_account": "123456789012" },
-  "matched_rules": [ { "rule_id": "R-003", "priority": "P1", "group": { "cloud_account": "123456789012" } } ],
-  "occurred_at": "2026-12-14T01:00:00Z",
-  "detected_at": "2026-12-14T01:00:02Z",
-  "response": null,
-  "status": "NEW",
-  "verdict": null,
-  "assignee_id": null,
-  "ml_probability": null,
-  "created_at": "2026-12-14T01:00:03Z",
-  "updated_at": "2026-12-14T01:00:03Z"
-}
-```
-
-- 비어 있는 값은 필드를 빼지 않고 `null`로 싣는다.
-- 시각은 UTC이고 끝이 `Z`다.
-- `group`은 테이블의 `group_key`다.
+- 목록 · 스트림 · 상세(G-19)는 알림 하나를 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table)의 [알림 응답 모양](02-3_Alert.md#알림-응답-모양)으로 싣는다.
+- 비어 있는 값은 `null`로 싣고, 시각은 UTC(`Z`)다. `group`은 테이블의 `group_key`다.
 
 ### 목록 (`GET /alerts`)
 | 쿼리 | 허용 값 | 없으면 |
@@ -502,6 +474,7 @@ DLQ로 보낼 때:
 - 모르는 쿼리는 무시한다.
 - 거른 알림 가운데 NEW · CLOSED는 모두 준다. ACK는 `assignee_id`가 요청한 요원(`X-User-Id`)인 것만 준다.
 - 순서는 `priority` 오름차순(P1이 먼저) → `occurred_at`이 늦은 것 먼저 → `id`가 큰 것 먼저다. 마지막 `id`는 발생 시각까지 같을 때 순서를 하나로 정한다.
+- 팀 활동의 알림(매일의 기동과 종료가 규칙에 걸린 알림)도 같은 순서로 보인다. 따로 모으거나 접지 않고, 요원이 정상 행위로 종결한다(TH-10 — 규칙에 행위 계정 예외를 두지 않는다).
 - 앞 100건(목록 응답 상한)만 준다. 쪽 넘기기는 두지 않는다. 넘는 알림은 거르기를 좁혀 본다.
 - 알림 서비스는 `X-User-Id`가 없는 요청(게이트웨이를 거치지 않은 요청)을 401 `UNAUTHORIZED`로 거절한다. 요약 · 스트림도 같다.
 
@@ -557,6 +530,7 @@ DLQ로 보낼 때:
 
 - 새 알림은 모두 NEW라 모든 요원에게 보인다. 그래서 연결한 모든 화면에 같은 알림을 보낸다.
 - `Last-Event-ID`로 이어 받기는 하지 않는다. 다시 연결한 화면은 목록을 다시 조회한다([화면 상태](#화면-상태)).
+- 스트림은 새 알림만 민다. 제출 그림 `로그_한_건이_알림이_되기까지.svg`는 바뀐 알림도 미는 것으로 그려져 있어 G-07 담당이 고친다. 다르면 이 문서가 맞다.
 
 화면 전달 목표를 재는 법:
 
@@ -573,7 +547,7 @@ DLQ로 보낼 때:
 | 목록 · 요약 · 스트림 — `X-User-Id`가 없다(게이트웨이를 거치지 않은 요청) | 401 `UNAUTHORIZED` | 없음 |
 | 목록 · 요약 — PostgreSQL에 닿지 못한다 | 503 `STORE_UNAVAILABLE` | 없음 |
 | 스트림 — 연결 중에 PostgreSQL에 닿지 못한다 | 연결을 끊지 않는다. `: ping`은 계속 간다 | 없음. 닿으면 커서부터 이어 보낸다 |
-| 알림 처리 작업 — 메시지의 형식이 맞지 않는다 | 해당 없음(API가 아니다) | 정규화 후 DLQ 1건 `ALERT_SAVE_FAILED` · 알림 0행 |
+| 알림 처리 작업 — 메시지의 형식이 맞지 않는다 | 해당 없음(API가 아니다) | 정규화 후 DLQ 1건 `ALERT_INVALID` · 알림 0행 |
 | 알림 처리 작업 — `alert_save_retry`번 다시 시도해도 저장이 실패했다 | 해당 없음 | 정규화 후 DLQ 1건 `ALERT_SAVE_FAILED` · 알림 0행 |
 | 알림 처리 작업 — 같은 `detection_id`가 또 왔다 | 해당 없음(오류가 아니다) | 없음 |
 | 알림 처리 작업 — DLQ로 보내지 못했다 | 해당 없음 | 그 배치를 실패로 끝내고 체크포인트부터 다시 읽는다 |
@@ -637,7 +611,7 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 - `test_alert_new_message_creates_row`의 Then은 상태 변경 이력 1줄(바꾼 사람은 시스템)도 본다.
 - 목록 순서 행과 정탐 확률 행(`test_alert_list_includes_probability_field`)의 Given은 새 알림(NEW)이다. ACK이면 담당 요원에 따라 목록에서 빠질 수 있다.
 - 목록 순서 행이 보는 순서는 위험 등급 다음에 발생 시각(`occurred_at`)이다.
-- `test_alert_summary_counts_by_priority`는 Given에 요원 B가 담당 요원인 ACK가 있고 When이 요원 A다. 요약이 담당 요원과 상관없이 전체를 세는지 본다.
+- `test_alert_summary_counts_by_priority`는 Given에 요원 B가 담당 요원인 ACK가 있고 When이 요원 A다. 요약이 담당 요원과 상관없이 전체를 세는지 본다. 같은 행이 상태별 수와 최근 창의 발생량도 본다.
 - `test_alert_requires_token`은 목록과 인증 없는 스트림 연결 두 번을 본다.
 - `test_alert_stream_delivers_within_target`의 Then은 "3초" 대신 이름 `alert_stream_target_seconds`를 쓴다. 재는 값은 스트림으로 받은 시각 − 메시지의 `detected_at`이다([스트림 (`GET /alerts/stream`)](#스트림-get-alertsstream)).
 - `test_alert_invalid_message_goes_to_dlq`는 형식이 틀린 메시지가 다시 시도 없이 DLQ로 가고, 뒤의 정상 메시지는 저장되는지 본다.
@@ -651,10 +625,4 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 
 ## 정하지 못한 것
 <!-- 기본 설계서나 공통 인터페이스 명세에 답이 없어 못 정한 것 · [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)를 고쳐야 하는 것 · 다른 스토리와 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
-- **팀 활동의 알림** — 매일의 종료와 기동이 규칙에 걸려 생기는 알림(P1 포함)이 목록 위쪽에 섞인다. 등급 순으로만 보이면 실제 공격 위에 설 수 있다. 따로 모으거나 접을지 프론트 파트와 정한다(보류).
-- **알림 테이블의 약속을 공통 명세로 올리기** — 이 스토리의 담당이 [알림 테이블 (`alerts`)](#알림-테이블-alerts) · [상태 변경 이력 테이블 (`alert_history`)](#상태-변경-이력-테이블-alert_history) · [알림 응답 모양](#알림-응답-모양)을 `02-3_Alert.md`에 올린다. R2를 여는 계획 회의에서 확인한다. 그때까지 G-19 · G-21 · G-27 · G-36은 이 문서를 따른다.
-- **제출 그림의 스트림** — 제출 그림 `로그_한_건이_알림이_되기까지.svg`는 '새 알림 · 바뀐 알림 조회 → 알림 스트림'으로 그려져 있다. 스트림은 새 알림만 민다. 그림을 고칠 사람을 계획 회의에서 정한다. 그때까지 이 문서가 맞다.
-- **형식이 틀린 알림 메시지의 사유 코드** — 다시 시도 없이 `ALERT_SAVE_FAILED`로 보낸다([알림 처리 작업](#알림-처리-작업)). 토픽 명세의 뜻("다시 시도해도 실패했다")에 이 경우를 더할지 계획 회의에서 정한다. 그때까지 이 문서대로 만든다.
-- **스키마 파일 폴더와 DB 계정** — `db/init/` 폴더 · 파일 차례와 서비스마다의 DB 계정 · 열 권한을 G-01 담당과 맞춘다(G-01 정하지 못한 것 "테이블 넷의 칸"). 12/16(G-01 스키마 태스크 끝)까지. 그때까지 `db/init/20_alerts.sql`로 만든다.
-- **임계치 규칙의 발생 시각** — 임계치 규칙에서 `occurred_at`에 어느 시각을 쓰는지 G-25 담당이 정한다. 열은 `TIMESTAMPTZ`라 어느 시각이어도 그대로 담는다.
-- **G-07c의 크기** — 인수조건이 8행이다. 다섯 행 어림(ADR-121)을 넘으므로 계획 회의에서 작업량과 나눌지 본다.
+없음.

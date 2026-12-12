@@ -2,7 +2,7 @@
 
 > 스토리 명세 [`../spec/G-11_Deploy.md`](../spec/G-11_Deploy.md)의 [결정과 이유](../spec/G-11_Deploy.md#결정과-이유)이다. 2026-12-08에 결정 기록을 `docs/adr/` 폴더에 모으면서 옮겼다. 이 스토리에서 담당이 정한 것만 적는다 — 기본 설계서 · 스토리 명세 [이 기능이 하는 일](../spec/G-11_Deploy.md#이-기능이-하는-일)이 정한 것은 적지 않는다.
 
-<!-- 담당이 채운다. 이 스토리에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 접수할 때 한 행을 골라 말로 설명한다. -->
+<!-- 담당이 채운다. 이 스토리에서 내가 정한 것과 왜 그렇게 정했는지. 최소 세 행 — 리뷰에서 한 행을 골라 말로 설명한다. -->
 | 정한 것 | 다른 선택지 | 이렇게 정한 이유 |
 |---|---|---|
 | 무중단 배포(`G-11b`)를 위해 `RollingUpdate(maxUnavailable: 0, maxSurge: 1)`와 함께 AWS Load Balancer Controller의 `Pod Readiness Gate` 및 `preStop(10초)` 훅을 적용한다. | Kubernetes 기본 `RollingUpdate`와 파드 `readinessProbe`만 단독 사용 | 파드 내부 프로세스가 준비되었더라도 ALB Target Group 등록이 완료되기 전에 구 파드가 종료되면 `GET /events` 요청에 `502` 오류가 발생하므로, ALB 헬스 체크 완료 시점과 트래픽 드레이닝을 파드 생명주기와 동기화하기 위해 |

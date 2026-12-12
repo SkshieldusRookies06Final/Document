@@ -74,3 +74,19 @@ README 정하지 못한 것|README.md|"R-002가 IPv6 `::/0`을 놓치는 것" �
 값|G-07_AlertFeed.md|`alert_history` — 정해진 값 표에 없는 이름이다(2곳)
 
 가리킴|G-01_Skeleton.md|PostgreSQL 테이블 넷의 스키마(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록)|G-07
+# 2026-12-11 G-02 테이블 정의에서 읽은 것 — DB 계정과 시퀀스 이름이라 정해진 값 표에 두지 않는다
+값|G-02_Login.md|`auth_service` — 정해진 값 표에 없는 이름이다(4곳)
+값|G-02_Login.md|`auth_audit_id_seq` — 정해진 값 표에 없는 이름이다(1곳)
+# 2026-12-11 G-01 PostgreSQL 스키마 — 테이블 · 계정 · 열 이름이라 정해진 값 표에 두지 않는다
+값|G-01_Skeleton.md|`detect_rules` — 정해진 값 표에 없는 이름이다(4곳)
+값|G-01_Skeleton.md|`auth_service` — 정해진 값 표에 없는 이름이다(6곳)
+값|G-01_Skeleton.md|`alert_history` — 정해진 값 표에 없는 이름이다(8곳)
+값|G-01_Skeleton.md|`response_id` — 정해진 값 표에 없는 이름이다(2곳)
+값|G-01_Skeleton.md|`detect_job` — 정해진 값 표에 없는 이름이다(1곳)
+값|G-01_Skeleton.md|`alert_writer` — 정해진 값 표에 없는 이름이다(4곳)
+값|G-01_Skeleton.md|`alert_service` — 정해진 값 표에 없는 이름이다(2곳)
+가리킴|02-3_Alert.md|담당 요원(알림을 연 요원 · `assignee_id`)|G-02
+값|02-3_Alert.md|`alert_history` — 정해진 값 표에 없는 이름이다(9곳)
+값|G-01_Skeleton.md|`detect_rules` — 정해진 값 표에 없는 이름이다(2곳)
+값|G-01_Skeleton.md|`response_id` — 정해진 값 표에 없는 이름이다(1곳)
+값|G-01_Skeleton.md|`report_service` — 정해진 값 표에 없는 이름이다(1곳)

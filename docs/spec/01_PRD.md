@@ -56,7 +56,7 @@
 | RQ-F-02 | RQ-2 | AWS WAF의 웹 요청 기록을 수집한다. 웹 ACL은 주소 차단 목록만 차단하고 관리형 규칙은 탐지만 한다(세기 — Count). 체크포인트는 RQ-F-01과 같다(ADR-118) | 필수 | T4 | `G-13_CollectWaf.md` · `G-12_TargetVpc.md` |
 | RQ-F-04 | RQ-3 | Juice Shop 서버의 웹 접속 로그를 Fluent Bit(5.2.1)로 수집한다. Kafka 응답(ack)을 받은 건까지만 오프셋을 넘긴다(ADR-118) | 필수 | T4 | `G-24_WebLog.md` |
 | RQ-F-05 | RQ-5 | 로그 소스마다 다른 원본을 공통 스키마의 이벤트로 바꾼다. 원본 로그도 이벤트 안에 필드 하나로 함께 담는다. 같은 원본은 같은 이벤트 식별자를 갖는다 | 필수 | T4 | `02-1_EventSchema.md` · `G-04_CollectCloudTrail.md` · `G-15_Replay.md` |
-| RQ-F-06 | RQ-6 | 정규화 · 적재 · 탐지 · 알림 저장에 실패한 메시지는 버리지 않고 실패한 단계와 사유 코드(여섯)를 붙여 DLQ로 보낸다. DLQ는 둘이다(ADR-118) | 필수 | T4 · T5 | `02-2_Topics.md` · `G-04_CollectCloudTrail.md` · `G-05_Load.md` · `G-06_DetectEngine.md` · `G-07_AlertFeed.md` |
+| RQ-F-06 | RQ-6 | 정규화 · 적재 · 탐지 · 알림 저장에 실패한 메시지는 버리지 않고 실패한 단계와 사유 코드(일곱)를 붙여 DLQ로 보낸다. DLQ는 둘이다(ADR-118) | 필수 | T4 · T5 | `02-2_Topics.md` · `G-04_CollectCloudTrail.md` · `G-05_Load.md` · `G-06_DetectEngine.md` · `G-07_AlertFeed.md` |
 | RQ-F-07 | RQ-7 | 정규화할 때 자산 · 출발지 국가(GeoIP) · 차단 IP 목록을 PostgreSQL에서 찾아 이벤트에 붙인다. 자주 찾는 값은 Redis에 캐시한다 | 필수 | T4 · T5 | `G-04_CollectCloudTrail.md` · `G-13_CollectWaf.md`(차단 IP 표시) · `02-1_EventSchema.md` |
 | RQ-F-08 | 없음 | 원본 이벤트를 합쳐 묶는다 | 고도화 | T4 · T5 | 없음 |
 | RQ-F-10 | RQ-10 | 같은 규칙 · 같은 대상의 반복은 새 알림 대신 미종결 알림의 건수를 늘린다(PostgreSQL · Spark 알림 처리 작업). 종결한 뒤 다시 오면 새 알림이다 | 고도화 | T5 | `G-20_OpenAlert.md` |

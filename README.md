@@ -40,7 +40,7 @@
 | 7 | `docs/ORDER.md` | 스토리마다 먼저 있어야 하는 것 · 크리티컬 패스 · 병목 |
 | 8 | `docs/spec/G-번호_이름.md`와 `docs/stories/G-번호.md` | 릴리즈 순(R1 → R4)으로 읽는다. 명세 "이 기능이 하는 일"의 규칙 · 정하지 못한 것, 스토리 파일의 인수조건이 성공 기준을 덮는지 |
 | 9 | `docs/adr/00_공통_결정기록.md` | 결정의 이유가 궁금할 때 번호(ADR-001~130)로 찾는다 |
-| 10 | `docs/PROCESS.md` · `sprints/S1.md` | 진행 방식과 첫 스프린트 안 |
+| 10 | `docs/PROCESS.md` · `sprints/S1.md` | 진행 방식과 첫 스프린트 |
 
 읽은 뒤에는 "돌린 검사"의 명령을 돌려 본다.
 
@@ -400,14 +400,14 @@ HTTPS 수신(ListenHTTP · Fluent Bit http 출력 · 200 직후 강제 종료)�
 | 파일 | 내용 |
 |---|---|
 | `docs/PROCESS.md` | 진행 방식 — 역할 · 백로그 · 준비 조건과 완료 조건 · 한 주의 리듬 · 데일리 스크럼 · 바꾸는 길 |
-| `sprints/S1.md` | 첫 스프린트 안. 계획 회의에서 고쳐 확정한다 |
+| `sprints/S1.md` | 첫 스프린트(12/14~12/18) |
 | `docs/tasks/` | 태스크 파일. 스토리 번호마다 폴더 하나를 두고 그 안에 넣는다(`docs/tasks/G02-Task/G02a-T-001-이름.md`). 스토리 파일의 태스크 표가 이 파일을 가리킨다. 지금은 `G02-Task/`(초안 10개) · `G06-Task/`(8개) · `G07-Task/`(15개) |
 | `docs/drafts/` | 기능 명세서 참고 초안 11개. 정본이 아니다. 서로 다르면 스토리 명세와 기본 설계서가 맞다 |
 | `docs/templates/태스크-양식.md` | 태스크 양식. 쓸 때는 `docs/tasks/G00-Task/스토리-T-번호-이름.md`(예: `G04-Task/G04a-T-001-체크포인트-파일.md` — 번호는 스토리마다 001부터)로 복사한다 |
 | `docs/templates/스프린트-양식.md` | 스프린트 한 장 양식. 쓸 때는 `sprints/S번호.md`로 복사한다 |
 | `seams/event-schema.json` · `samples/events.ndjson` | 스키마 파일과 견본 4건(aws_waf 2 · cloudtrail 1 · web 1) |
 | `docs/OWNERS.md` · `tools/check-owners.mjs` | 주인 표 — 사실마다 정의가 있는 스토리 하나(사실 24 · 주인이 없는 사실 0 · 이름 붙인 값 48) |
-| `seams/*.mjs` | Ready 검사 · 스키마 검사 · 낱말 검사 · 현황판 |
+| `seams/*.mjs` | 명세를 채운 정도 · 스키마 검사 · 낱말 검사 · 태스크 겹침 · 현황판 |
 
 ### 참고 초안(`docs/drafts/`)
 - 2026-12-04에 쓴 초안이고 02-4 · 02-6만 2026-12-05에 데이터 흐름도 v3 기준으로 다시 썼다. 그 뒤의 결정은 어느 초안에도 없다.
@@ -442,12 +442,12 @@ HTTPS 수신(ListenHTTP · Fluent Bit http 출력 · 200 직후 강제 종료)�
 - `subdoc_frames.mjs`는 표 머리를 찾아 읽고, 설명 문장 속 백틱 안의 테스트 이름은 세지 않는다.
 - `pulse.mjs`는 `G-13` 꼴의 번호를 읽는다. 현황판은 `pulse.mjs --main develop`으로 돌린다(`깃허브_운영_규칙.md`).
 - `check-words.mjs`의 기본 낱말에 "탐지 성능 평가"은 없다.
-- `run_gate.mjs` · `scaffold_docs.mjs` · `check-scope.mjs`는 스킬의 기본값이고 이 프로젝트에 맞추지 않았다. 쓸지는 미정이다(`../36_재검증_결과.md`).
+- `check-scope.mjs`는 태스크 파일의 "수정 허용" 줄을 읽어 태스크끼리 같은 파일을 고치는지 찾는다.
 
 ## 돌린 검사
 | 검사 | 명령 | 결과 (2026-12-09에 돌림) |
 |---|---|---|
-| 스토리 명세 Ready(Definition of Ready) | `node seams/subdoc_frames.mjs docs/spec --check --gwt` | 32개 가운데 Ready는 G-07 하나다. 셋은 정하지 못한 것이 남았고(G-02는 3건), 28개는 담당이 아직 세부를 채우지 않은 빈 틀이다 |
+| 스토리 명세를 채운 정도 | `node seams/subdoc_frames.mjs docs/spec --check` | 32개 가운데 틀 표시가 남은 것 22 · 결정 3행 미만 10 · `[착수 전]` 0건. 착수해도 되는지는 `docs/REVIEW-CHECKLIST.md` [착수 기준](docs/REVIEW-CHECKLIST.md#착수-기준)으로 담당이 본다(ADR-148) |
 | 견본이 스키마대로인가 | `node seams/check-events.mjs seams/event-schema.json samples/events.ndjson --min 2` | 4건 · 필드 24개 통과 |
 | 문서에 들어가면 안 되는 낱말 | `node seams/check-words.mjs docs GOALS.md README.md` (낱말 목록은 스크립트 안에 있다) | 0건 |
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// seams/subdoc_frames.mjs — 기능 하위 문서의 틀을 만들고, Ready 현황을 센다  (spec-bootcamp-long references/subdoc-kit.md)
+// seams/subdoc_frames.mjs — 기능 하위 문서의 틀을 만들고, 채운 정도를 센다  (spec-bootcamp-long references/subdoc-kit.md)
 //
 //   node seams/subdoc_frames.mjs docs/spec            상위 "하위 목록" 표에서 역할이 기능인데 파일이 없는 것 → 틀 생성(있는 파일은 건드리지 않는다)
-//   node seams/subdoc_frames.mjs docs/spec --check    Ready 현황 — 없음 / 틀 그대로 / 이유 부족 / 정하지 못한 것 N건 / Ready   (--why N: 결정과 이유 최소 행 수, 기본 3)
-//   node seams/subdoc_frames.mjs docs/spec --check --gwt   "테스트" 절의 인수 시나리오 표까지 Ready 조건으로 본다 — 시나리오 0행 · 옛 형식(이름만 나열) · 칸이 빈 행이 있으면 Ready 아님
+//   node seams/subdoc_frames.mjs docs/spec --check    현황판 — 문서마다 틀 표시 · 결정 행 · 시나리오 행 · 정하지 못한 것 · [착수 전] 줄을 센다   (--why N: 요약에서 셀 결정 최소 행 수, 기본 3)
 //   node seams/subdoc_frames.mjs docs/spec --upper 02_DevSpec.md      상위 파일을 직접 지정
 //
 // 틀에는 상위에서 온 것만 미리 채운다 — 제목 · 헤더(트리: 하위 · 상위) · 오너 · 범위 · 가져다 쓸 수 있는 상위/부품 정의 목록.
 // 그 기능의 결정(엔드포인트 · 규칙 · 예외 · 화면 · 테스트)은 비워 둔다 — 쓰는 사람 몫이다.
-// --check: 없음 · 틀 그대로 · 결정과 이유가 모자란 문서가 하나라도 있으면 exit 1 · 전부 Ready면 exit 0(정하지 못한 것은 목록으로 낸다) · 상위나 하위 목록 표를 못 찾으면 exit 2.
-// "테스트" 절 시나리오: 행 하나 = 테스트 이름 · 스토리(G-nn) · Given · When · Then. 기본은 세기만 한다(상태 칸에 "시나리오 N행 · 미완 M") — --gwt 를 줘야 판정에 넣는다.
+// --check: 세기만 하고 Ready를 판정하지 않는다. 늘 exit 0이고, 상위나 하위 목록 표를 못 찾으면 exit 2(ADR-148).
+//   착수해도 되는지는 docs/REVIEW-CHECKLIST.md "착수 기준"으로 담당이 정한다. [착수 전] 줄은 목록으로 낸다.
+// "테스트" 절 시나리오: 행 하나 = 테스트 이름 · 스토리(G-nn) · Given · When · Then. --gwt는 예전 명령과 맞추려고 받기만 한다.
 // 결정과 이유: 2026-12-08부터 docs/adr/<같은 파일 이름>에 적는다. "결정과 이유"가 ../adr/ 파일을 가리키면 그 파일의 표를 세고, 틀을 만들 때 adr 파일도 같이 만든다.
-// 이 스크립트는 내용을 검증하지 않는다 — Ready인 문서는 spec-freeze-gate 의 tree_gate.py · audit.py 로 간다.
+// 이 스크립트는 내용을 검증하지 않는다.
 // 의존성 0 (Node 18+).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,6 @@ import { join } from "node:path";
 const MARK = "<!-- 틀: 다 채우면 이 줄을 지운다 -->";
 const WHY = Number((() => { const i = process.argv.indexOf("--why"); return i >= 0 ? process.argv[i + 1] : 3; })());   // 결정과 이유 최소 행 수
 const args = process.argv.slice(2);
-const GWT = args.includes("--gwt");
 const dir = args.find((a) => !a.startsWith("--") && !["--upper", "--why"].includes(args[args.indexOf(a) - 1]));
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const die = (m) => { console.error(m); process.exit(2); };
@@ -91,44 +90,38 @@ function scenarios(t) {
   return { rows, bad, old };
 }
 const state = (s) => {
-  const p = join(dir, s.file);
-  if (!existsSync(p)) return { st: "없음", open: [] };
+  if (!existsSync(join(dir, s.file))) return null;
   const t = read(s.file);
-  if (t.includes(MARK)) return { st: "틀 그대로", open: [] };
-  const m = t.match(/^##\s*정하지 못한 것[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
-  const open = (m ? m[1] : "").replace(/<!--[\s\S]*?-->/g, "").split("\n").map((x) => x.replace(/^[-*\d.\s]+/, "").trim()).filter((x) => x && !/^없음\.?$/.test(x));
-  // 결정과 이유: 표의 데이터 행 중 세 칸이 다 찬 것만 센다.
-  // 2026-12-08부터 결정은 docs/adr/G-xx_….md에 적는다 — "결정과 이유"가 그 파일을 가리키면 그 파일의 표를 센다(가리키지 않으면 그 절 안의 표를 센다)
+  const sec = (re) => { const m = t.match(new RegExp(`^##\\s*(?:\\d+\\.\\s*)?${re}[^\\n]*\\n([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, "m")); return m ? m[1].replace(/<!--[\s\S]*?-->/g, "") : ""; };
+  const open = sec("정하지 못한 것").split("\n").map((x) => x.replace(/^[-*\d.\s]+/, "").trim()).filter((x) => x && !/^없음\.?$/.test(x));
+  const gate = open.filter((x) => /^\[착수 전\]/.test(x));
+  // 결정과 이유: 표의 데이터 행 중 세 칸이 다 찬 것만 센다. "결정과 이유"가 ../adr/ 파일을 가리키면 그 파일의 표를 센다
   const w = t.match(/^##\s*\d*\.?\s*결정과 이유[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
-  let whyText = w ? w[1] : "", whyWhere = "";
+  let whyText = w ? w[1] : "";
   const link = whyText.match(/\]\((\.\.\/adr\/[^)\s]+\.md)\)/) ?? whyText.match(/`(\.\.\/adr\/[^`\s]+\.md)`/);
-  if (link) {
-    const ap = join(dir, link[1]);
-    if (!existsSync(ap)) return { st: `결정 파일 없음 — ${link[1]}`, open, short: true };
-    whyText = readFileSync(ap, "utf8"); whyWhere = "(adr)";
-  }
+  if (link) whyText = existsSync(join(dir, link[1])) ? readFileSync(join(dir, link[1]), "utf8") : "";
   const why = whyText.replace(/<!--[\s\S]*?-->/g, "").split("\n").filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l)).slice(1)
     .filter((l) => { const c = cells(l); return c.length >= 3 && c.slice(0, 3).every(Boolean); }).length;
-  if (why < WHY) return { st: `이유 ${why}행${whyWhere} — ${WHY}행 이상 필요`, open, short: true };
   // 인수 시나리오: "테스트" 절 표에서 테스트 이름이 있는 행. 다섯 칸(이름 · 스토리 G-nn · Given · When · Then)이 다 차야 완성이다
   const sc = scenarios(t);
-  const scTxt = sc.old ? ` · 시나리오 옛 형식 ${sc.old}줄(표로 옮긴다)` : ` · 시나리오 ${sc.rows}행${sc.bad ? ` · 미완 ${sc.bad}` : ""}`;
-  if (GWT && (sc.old || !sc.rows || sc.bad)) return { st: `시나리오 미완 —${scTxt.replace(/^ ·/, "")}`, open, short: true };
-  return { st: (open.length ? `정하지 못한 것 ${open.length}건 · 이유 ${why}행` : `Ready · 이유 ${why}행`) + scTxt, open };
+  return { mark: t.includes(MARK), why, sc, open, gate };
 };
 
 if (args.includes("--check")) {
-  let bad = 0;
-  console.log(`| 하위 문서 | 오너 | 범위 | 상태 |\n|---|---|---|---|`);
-  const all = [];
+  // 세기만 한다. 착수해도 되는지는 docs/REVIEW-CHECKLIST.md "착수 기준"으로 사람이 정한다(ADR-148)
+  console.log(`| 하위 문서 | 오너 | 틀 표시 | 결정 | 시나리오 | 정하지 못한 것 | [착수 전] |\n|---|---|---|---|---|---|---|`);
+  const all = []; const n = { none: 0, mark: 0, why: 0, sc: 0, gate: 0 };
   for (const s of feats) {
-    const r = state(s); if (r.st === "없음" || r.st === "틀 그대로" || r.short) bad++;
-    console.log(`| \`${s.file}\` | ${s.owner} | ${s.scope} | ${r.st} |`);
-    for (const o of r.open) all.push(`- ${s.file}: ${o}`);
+    const r = state(s);
+    if (!r) { n.none++; console.log(`| \`${s.file}\` | ${s.owner} | 파일 없음 | | | | |`); continue; }
+    const scTxt = r.sc.old ? `옛 형식 ${r.sc.old}줄` : `${r.sc.rows}행${r.sc.bad ? ` · 미완 ${r.sc.bad}` : ""}`;
+    if (r.mark) n.mark++; if (r.why < WHY) n.why++; if (r.sc.old || !r.sc.rows || r.sc.bad) n.sc++; n.gate += r.gate.length;
+    console.log(`| \`${s.file}\` | ${s.owner} | ${r.mark ? "남음" : "없음"} | ${r.why}행 | ${scTxt} | ${r.open.length} | ${r.gate.length} |`);
+    for (const o of r.gate) all.push(`- ${s.file}: ${o}`);
   }
-  if (all.length) console.log(`\n정하지 못한 것 — 상위(또는 부품)에 답을 더할 것:\n${all.join("\n")}`);
-  console.log(`\n기능 하위 ${feats.length}개 중 Ready 아님 ${bad}개.${bad ? "" : " 다음: tree_gate.py · audit.py (references/subdoc-kit.md §4)"}`);
-  process.exit(bad ? 1 : 0);
+  if (all.length) console.log(`\n[착수 전] 줄:\n${all.join("\n")}`);
+  console.log(`\n기능 하위 ${feats.length}개 — 파일 없음 ${n.none} · 틀 표시 남음 ${n.mark} · 결정 ${WHY}행 미만 ${n.why} · 시나리오 0행이거나 미완 ${n.sc} · [착수 전] ${n.gate}건.`);
+  process.exit(0);
 }
 
 let made = 0;
@@ -191,7 +184,8 @@ ${menu}
 |---|---|---|---|---|
 
 ## 정하지 못한 것
-<!-- 상위에 답이 없어 못 정한 것 · 다른 기능과 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
+<!-- 상위에 답이 없어 못 정한 것 · 다른 기능과 겹치는 것. 한 줄에 하나. 없으면 "없음".
+     정해야 착수할 수 있는 줄은 맨 앞에 [착수 전]을 붙인다(docs/REVIEW-CHECKLIST.md "착수 기준"). 표시 없는 줄은 만들면서 정한다. -->
 `);
   // 결정 기록 파일(docs/adr/) — "결정과 이유"가 가리킨다. 이미 있으면 건드리지 않는다
   const adrDir = join(dir, "..", "adr"), ap = join(adrDir, s.file);
@@ -207,4 +201,4 @@ ${menu}
 `);
   made++; console.log(`틀 생성: ${join(dir, s.file)} · ${ap}  (오너 ${s.owner || "미정"})`);
 }
-console.log(`기능 하위 ${feats.length}개 중 틀 ${made}개 생성. Ready 현황: --check`);
+console.log(`기능 하위 ${feats.length}개 중 틀 ${made}개 생성. 채운 정도: --check`);

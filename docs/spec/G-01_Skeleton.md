@@ -247,13 +247,13 @@ CREATE TABLE IF NOT EXISTS ground_truth (
   ended_at       timestamptz  NOT NULL,
   tool           text         NOT NULL CHECK (tool IN ('replay','gotestwaf','manual')),
   purpose        text         NOT NULL CHECK (purpose IN ('evaluation','development','demo')),
-  technique      text,
+  technique      text         NOT NULL,
   target         text         NOT NULL,
   expected_rules text[]       NOT NULL CHECK (cardinality(expected_rules) >= 1),
   source_dataset text,
   written_by     text         NOT NULL,   -- 토큰의 요원(X-User-Id)
   written_at     timestamptz  NOT NULL DEFAULT now(),
-  late           boolean      NOT NULL,   -- 지연 기록
+  is_late        boolean      NOT NULL,   -- 지연 기록
   CHECK (started_at <= ended_at),
   CHECK (tool <> 'replay' OR source_dataset IS NOT NULL)
 );
@@ -304,12 +304,13 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 | `alert_writer` | 알림 처리 작업 | `ALERT_WRITER_DB_PASSWORD` | `alerts` INSERT · SELECT(`id`, `detection_id`) · `alert_history` INSERT · 두 시퀀스 USAGE |
 | `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
 | `ml_service` | ML 서비스 | `ML_DB_PASSWORD` | `alerts` SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`) |
-| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `alerts` · `alert_history` SELECT · `ground_truth` SELECT · INSERT · 시퀀스 USAGE |
+| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `alerts` · `alert_history` · `detect_rules` SELECT · `ground_truth` SELECT · INSERT · 시퀀스 USAGE |
 
 - 알림 테이블을 세 쪽이 자기 열만 고치는 것(기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다))을 열 단위 UPDATE 권한으로 막는다.
 - `alert_writer`의 SELECT(`detection_id`)는 `ON CONFLICT … DO NOTHING`이 충돌을 보려고 읽는 열이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
 - 어느 서비스 계정도 지우기(DELETE)와 상태 변경 이력 고치기(UPDATE)를 하지 못한다.
 - 보고·검증 서비스는 알림과 상태 변경 이력을 이 계정으로 직접 읽는다. 알림 서비스의 API를 부르지 않는다.
+- 보고·검증 서비스의 `detect_rules` 읽기는 검증 데이터의 기대하는 규칙이 있는지 보려는 것이다(G-14 [DB 계정이 닿는 테이블](G-14_GroundTruthLog.md#db-계정이-닿는-테이블)).
 - 이벤트 검색 서비스와 게이트웨이에는 PostgreSQL 계정이 없다. 이벤트 검색이 알림 상태로 거르는 방법(G-08)에 PostgreSQL이 필요하면 G-08이 이 표에 한 줄을 더한다.
 - 알림 그룹핑(G-20)을 넣으면 `alert_writer`에 그 열의 UPDATE를 더한다.
 

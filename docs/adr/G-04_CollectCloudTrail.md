@@ -46,22 +46,16 @@ G-04 담당이 정한 것 가운데 다른 담당의 문서가 따라 고쳐야 
 
 | 문서 | 위치 | 담당 | 반영할 것 |
 |---|---|---|---|
-| 이벤트 스키마 `02-1_EventSchema.md` | 14 · 49 · 95 · 101 · 103 · 118행 | 팀 공통 | 데이터 보강의 미정 넷: 자산을 찾는 필드 `host` · 중요도 `high` · `medium` · `low` · 국가는 GeoIP만 · 내부 여부 필드는 두지 않음 |
-| 기본 설계서 `02_DevSpec.md` | 419 · 1059행 | 팀 공통 | 중요도 `high` · `medium` · `low` |
-| 기본 설계서 `02_DevSpec.md` | 804 · 1032행 | 팀 공통 | Redis 키 `enrich:asset:{host}` · `enrich:geo:{출발지}` · `enrich:block:{출발지}`, 만료 자산 1시간 · GeoIP 24시간 · 차단 IP 10초(`collect_blocklist_cache_seconds`) |
-| 기본 설계서 `02_DevSpec.md` | 1087행 | 팀 공통 | GeoLite2 CSV는 팀 GitHub 조직의 `Mantor` 저장소(비공개)의 것을 갱신 없이 |
-| 기본 설계서 `02_DevSpec.md` | 위협 목록 | 팀 공통 | CloudTrail 로그 그룹에 직접 써(`logs:PutLogEvents`) 가짜 기록을 끼워 넣는 경로가 없다(TH-5는 수집 엔드포인트만). 대책: 로그 그룹 쓰기 권한은 CloudTrail 서비스만 |
-| 공통 결정 기록 `00_공통_결정기록.md` | 271행 | 팀 공통 | "정하지 않은 것"에서 Redis 키 · 만료, 자산을 찾는 필드, 중요도 값, 자산 테이블의 칸 · 초기 데이터, GeoLite2 CSV를 받는 곳과 갱신 주기를 뺀다 |
-| 순서 `docs/ORDER.md` | 42 · 111 · 127 · 134 · 135 · 148 ~ 157 · 159 · 189행 | 팀 공통 | G-04a 인수조건 5 → 6행 · 공수 3.0 → 3.6, 단계 6 공수 7.2 → 7.8, R2 인수조건 97 → 98행(G-04a만 고쳤을 때다. G-07b · G-07d도 3 → 4행이라 실제 합은 100행이다) · 공수 58.2 → 58.8, 크리티컬 패스 37.2 → 37.8 · 42.0 → 42.6(G-04a가 길 위에 있다). 148 ~ 157행의 합은 0.6씩 늘고 159행의 합은 다시 센다. 수집 · 정규화 파트는 R2 41 → 42행, 합 52 → 53행 · 31.2 → 31.8 |
-| `README.md` | 366 · 367 · 368행 | 팀 공통 | 정하지 못한 것에서 뺀다 — `collect_lookback_seconds`는 900, Redis 키와 만료 시간 · 자산을 찾는 필드(`host`) · 중요도(`high` · `medium` · `low`) · GeoLite2 CSV를 받는 곳(갱신 없음) · 자산 초기 데이터. 366행의 체크포인트 파일이 없을 때와 368행의 Juice Shop `host`(G-24)는 남는다 |
 | G-25 · G-25b | 건수를 세는 규칙 표 · 정하지 못한 것 | 채수림 | R-102 조건 = `event_name` ConsoleLogin이고 `action` failure(2026-12-10 ADR-132로 옛 R-101이 R-102가 됐다) — G-25 명세 · G-25b에 반영했다 |
 | G-23 · G-23a · G-23b | 명세 193 · 195 · 197행 · G-23a 45행 · G-23b 48행 · S3 체크포인트 | 김정현 | `collect_send_timeout_seconds` 30 · `collect_alarm_minutes` 5 · `collect_lookback_seconds` 900. S3에 올리는 값은 이 스토리의 체크포인트 파일. 에이전트의 로그는 한 줄 JSON · 표준 출력이고 Warn은 종류 값(`retry` · `no_ack_alarm`)으로 가른다 — 경보를 모으는 곳(G-23 정하지 못한 것)은 같이 정한다 |
 | G-16 · G-16a | 62행 · 41행 · 관리 포트 전체 개방 규칙 | 채수림 | `dst_port` 정의를 목록으로(ADR-137로 이벤트 스키마는 바뀌었다). 관리 포트 전체 개방 규칙의 "보안 그룹에 인바운드를 더하는 호출"도 `eventName`이 `AuthorizeSecurityGroupIngress`인 기록으로. 이 규칙이 권한 항목 없이 `requestParameters` 바로 아래에 포트 · 주소를 둔 옛 호출 방식도 보게 |
+| 기본 설계서 `02_DevSpec.md` · G-23 · G-23a | 431행 · 명세 58 · 103행 · 스토리 37행 | 팀 공통 · 김정현 | 오프셋의 시각은 "마지막으로 보낸 이벤트의 시각"이 아니라 "보낸 이벤트 가운데 가장 늦은 시각"이다. 로그가 시각 순서로 들어오지 않아 둘이 다를 수 있다 |
 | G-31 | 스토리 102행 | 없음(고도화) | 차단 뒤 `collect_blocklist_cache_seconds`(10초)보다 오래 기다린 뒤 재접근한다 |
 | G-31 | 명세 100 · 234행 · 스토리 87행 | 없음(고도화) | 캐시 키와 만료 시간은 정했다. 차단 IP는 `enrich:block:{출발지}` · 10초다 |
 | G-17 · G-17b | 차단한 주소의 재접근 규칙 | 김정현 | 차단 직후 `collect_blocklist_cache_seconds` 동안의 재접근은 표시가 없어 놓친다 |
 | G-13 | `host` · 로그 형식 | 이원구 | 웹 ACL의 `host` 값이 자산 테이블의 키다. 같은 에이전트라 로그 형식(한 줄 JSON · 표준 출력 · Warn 종류 값)도 같다 |
 | G-24 | `host` · `message` | 황인찬 | Juice Shop의 `host` 값이 자산 테이블의 키다. web의 `message` 규칙이 없다 — cloudtrail과 같은 모양(무엇을 · 누가 · 어디서 · 결과)을 제안한다 |
-| G-01 | 52 · 123 · 124 · 358행 | 황인찬 | 자산 칸 `host_value`(text · 기본 키) · `asset_name`(text · 비우지 않음) · `asset_criticality`(text · 비우지 않음 · 값은 `high` · `medium` · `low`), "서버 · 계정 등" → `host`. GeoIP 칸 `network`(cidr · 기본 키) · `country_code`(char(2) · 비우지 않음), GiST 색인(`inet_ops`). 124행에서 G-04 미정이라 한 CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 정했다 |
-| G-03 | 권한 | 황인찬 | CloudTrail 로그 그룹의 쓰기 권한은 CloudTrail 서비스만(위 위협 목록 행) |
+| G-01 | 123 · 124 · 358행 | 황인찬 | 자산과 GeoIP의 칸은 정해졌고 G-01의 테이블 정의(`02_enrichment.sql`)에 들어갔다. 123행의 "서버 · 계정 등"은 이벤트의 `host` 값이 가리키는 자원으로 고친다. 124 · 358행에서 칸을 G-04 담당이 정한다는 말과, CSV를 받는 곳 · 갱신 주기 · 넣는 작업이 정해지지 않았다는 말을 뺀다(G-04 명세 [데이터 보강 (RQ-7)](../spec/G-04_CollectCloudTrail.md#데이터-보강-rq-7)) |
+| G-03 | 권한 | 황인찬 | CloudTrail 로그 그룹의 쓰기 권한은 CloudTrail 서비스만(기본 설계서 TH-22) |
 | G-03 · G-03 스토리 | 명세 312–314행 · 스토리 86행 | 황인찬 | CloudTrail 로그 그룹의 이름이 `soc-cloudtrail`로 정해졌다(G-04 담당 — ADR-126). 정하지 못한 것에서 뺀다 |
+| `docs/REVIEW-NOTES.md` | 127행 | 팀 공통 | 정했다. 자산 · GeoIP의 초기 데이터는 PostgreSQL 초기화 폴더의 `96_` 이후 파일이 관리 계정으로 넣는다 |

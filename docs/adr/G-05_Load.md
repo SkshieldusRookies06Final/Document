@@ -25,8 +25,9 @@ G-05 담당이 정한 것 가운데 다른 담당의 문서가 따라 고쳐야 
 | 문서 | 위치 | 담당 | 반영할 것 |
 |---|---|---|---|
 | G-30 명세 `G-30_Perf.md` · G-30a | 정하지 못한 것 | 황인찬 | 수집 지연을 잴 때 Elasticsearch를 조회하는 간격과, 재전송한 이벤트를 지연 측정에서 뺄지를 G-30 담당이 정한다(G-05 명세에서 넘김) |
-| 토픽 명세 `02-2_Topics.md` | [토픽](../spec/02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](../spec/02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | 팀 공통 | 정규화 후 DLQ의 메시지 키는 로그 소스 값이지만, 읽을 수 없는 메시지는 로그 소스를 몰라 비운다. `INDEX_REJECTED`는 Elasticsearch가 거부한 것에 더해, 색인을 고를 수 없거나 읽을 수 없어 넣기 전에 막은 것도 뜻한다. 적재 단계의 원본 자리에는 정규화 이벤트가 들어간다 |
+| 토픽 명세 `02-2_Topics.md` | [토픽](../spec/02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](../spec/02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | 팀 공통 | 정규화 후 DLQ의 메시지 키는 로그 소스 값이지만, 읽을 수 없는 메시지는 로그 소스를 몰라 비운다. `INDEX_REJECTED`는 Elasticsearch가 거부한 것에 더해, 색인을 고를 수 없거나 읽을 수 없어 넣기 전에 막은 것도 뜻한다. |
 | `docs/OWNERS.md` | 값 표 | 팀 공통 | `load_alarm_minutes`(5) · `load_cleanup_time`(13:00)이 없다. 손으로 고치지 않고 `node tools/check-owners.mjs --write`로 다시 만든다 |
 | G-23 · G-26 · G-30 · 이벤트 스키마 | 유실 대조 | 김정현(G-23) · 황인찬(G-26 · G-30) · 팀 공통(이벤트 스키마) | 정규화 후 DLQ에서는 사유가 `INDEX_REJECTED`인 것만 센다 |
 | G-10 명세 `G-10_DailyCycle.md` | [종료 순서](../spec/G-10_DailyCycle.md#종료-순서) | 황인찬 | 저녁에 클러스터를 지우면 두 DLQ에 남은 실패 메시지도 사라진다. 지우기 전에 확인하거나 옮길지 G-10 담당이 정한다 |
 | G-10 명세 `G-10_DailyCycle.md` | [아침 기동의 순서](../spec/G-10_DailyCycle.md#아침-기동의-순서) | 황인찬 | 건수 대조가 13:00까지 끝나지 않은 날은 색인 정리 CronJob을 멈춰 두고(`suspend`), 대조가 끝난 뒤 푼다. 평소에는 기동 절차에서 할 일이 없다 |
+| `docs/REVIEW-NOTES.md` | 116행 | 팀 공통 | 정했다. Elasticsearch가 문서를 거부하면(400) 정규화 후 DLQ로 보내고, 내려가 있거나 바빠서 받지 못하면(429 · 503 등) DLQ로 보내지 않고 넣을 때까지 다시 넣는다 |

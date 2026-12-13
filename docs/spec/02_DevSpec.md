@@ -265,34 +265,47 @@
 ### 처음 넣을 규칙
 이 절과 닿는 스토리: G-06 · G-13 · G-15 · G-16 · G-17 · G-18 · G-25
 
-조건의 세부는 스토리 명세가 정한다. CloudTrail 규칙은 조건까지 정했다. AWS WAF 규칙(R-001 · R-005)의 값은 초안이다.
+조건의 세부는 스토리 명세가 정한다. CloudTrail 규칙은 R-001~005, AWS WAF 단일 이벤트 규칙은 R-006~024로 구분한다. 웹 규칙의 세부 조건은 실제 로그 확인 후 확정한다.
 
 | 규칙 | 엔진 | 로그 소스 | 그룹 키 | 위험 등급 | 정의 위치 |
-|---|---|---|---|---|---|
-| R-001 통과된 웹 공격 | 한 건 | aws_waf | 12/11까지 정한다(초안: 출발지) | 12/11까지 정한다(초안: P1) | `G-17_WebRules.md` |
-| R-002 관리 포트 전체 개방 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
-| R-003 루트 계정 사용 | 한 건 | cloudtrail | AWS 계정 | P1 | `G-06_DetectEngine.md` |
-| R-004 활동 기록 중지 · 삭제 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
-| R-005 차단한 주소의 재접근 | 한 건 | aws_waf | 12/11까지 정한다(초안: 출발지) | 12/11까지 정한다(초안: P2) | `G-17_WebRules.md` |
-| R-006 관리자 권한 부여 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
-| R-007 활동 기록 설정 변경 | 한 건 | cloudtrail | 행위 계정 | P2 | `G-16_CloudTrailRules.md` |
+|---|---|---|---|---|---|---|
+| R-001 관리 포트 전체 개방 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
+| R-002 루트 계정 사용 | 한 건 | cloudtrail | AWS 계정 | P1 | `G-06_DetectEngine.md` |
+| R-003 활동 기록 중지 · 삭제 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
+| R-004 관리자 권한 부여 | 한 건 | cloudtrail | 행위 계정 | P1 | `G-16_CloudTrailRules.md` |
+| R-005 활동 기록 설정 변경 | 한 건 | cloudtrail | 행위 계정 | P2 | `G-16_CloudTrailRules.md` |
+| R-006 SQL Injection | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-007 XSS | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-008 Path Traversal · LFI | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-009 RFI | 한 건 | aws_waf | src_ip | P1 | `G-17_WebRules.md` |
+| R-010 차단한 주소의 재접근 | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-011 OS Command Injection | 한 건 | aws_waf | src_ip | P1 | `G-17_WebRules.md` |
+| R-012 Log4j RCE | 한 건 | aws_waf | src_ip | P1 | `G-17_WebRules.md` |
+| R-013 LDAP Injection | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-014 SSTI | 한 건 | aws_waf | src_ip | P1 | `G-17_WebRules.md` |
+| R-015 CRLF Injection | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-016 SSI Injection | 한 건 | aws_waf | src_ip | P1 | `G-17_WebRules.md` |
+| R-017 민감 경로 접근 | 한 건 | aws_waf | src_ip | P3 | `G-17_WebRules.md` |
+| R-018 비허용 HTTP Method | 한 건 | aws_waf | src_ip | P3 | `G-17_WebRules.md` |
+| R-019 악성 스캐너 접근 의심 | 한 건 | aws_waf | src_ip | P3 | `G-17_WebRules.md` |
+| R-020 비정상 Host 접근 | 한 건 | aws_waf | src_ip | P3 | `G-17_WebRules.md` |
+| R-021 비정상 JWT 탐지 | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-022 비정상 Origin 접근 | 한 건 | aws_waf | src_ip | P3 | `G-17_WebRules.md` |
+| R-023 NoSQL Injection | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-024 비허용 외부 리다이렉트 | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
 | R-101 웹 로그인 실패 반복 | 건수 | web | 출발지 | 담당이 정한다(초안: P2) | `G-25_Threshold.md`(G-25a) |
 | R-102 콘솔 로그인 실패 반복 | 건수 | cloudtrail | 출발지 | P2 | `G-25_Threshold.md`(G-25b) |
-| R-103 로그인 경로 요청 반복 | 건수 | aws_waf | 담당이 정한다(초안: 출발지) | 담당이 정한다 | 미정 — 김정현 담당(ADR-132) |
+| R-103 Juice Shop 로그인 경로 요청 반복 | 건수 | aws_waf | src_ip | P2(초안) | `G-17_WebRules.md` |
+| R-104 비밀번호 재설정 반복 요청 | 건수 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
 
 규칙 표를 읽는 법:
 
 - 그룹 키는 규칙마다 필드 하나다.
-- R-001의 로그 소스는 aws_waf 하나다.
-- R-006의 "관리자 권한"은 AWS IAM의 관리자 정책을 말한다. 관제 화면의 역할과는 상관없다.
-- R-101 · R-102 · R-103은 건수를 세는 규칙이고 로그 소스마다 하나다(ADR-132). 2026-12-10 전 문서의 R-101(콘솔 로그인 실패 반복)은 지금의 R-102다.
-- R-101의 웹 로그인 실패는 정규화(G-24)가 로그인 요청의 실패 응답을 `action` failure로 옮긴 것이다. R-103은 AWS WAF 로그에 Juice Shop의 응답이 없어 실패가 아니라 로그인 경로 요청을 센다.
-
-AWS WAF 규칙(R-001 · R-005)에서 아직 정하지 않은 것(RQ-11 · RQ-13):
-
-- R-001의 조건과 두 규칙의 위험 등급 · 그룹 키를 2026-12-11까지 정해 이 표와 `G-17_WebRules.md`에 다시 적는다.
-- R-005의 조건은 "aws_waf의 deny 기록 + 차단 IP 표시"로 정했다(ADR-125). 허용된 재접근과 다른 로그 소스의 재접근은 지금 단계의 한계다.
-- 이름과 번호는 바꾸지 않는다.
+- 기존 CloudTrail R-002·003·004·006·007은 각각 R-001·002·003·004·005로 번호를 변경한다. 조건은 유지한다.
+- 기존 웹 R-001은 공격별 규칙으로 대체하고 기존 웹 R-005는 R-010으로 변경한다. R-010의 조건은 기존 deny + 자체 차단 IP 표시다.
+- R-004의 관리자 권한은 AWS IAM 관리자 정책을 말한다.
+- R-101·102는 기존 정의를 유지한다. R-103은 성공·실패와 무관하게 로그인 요청을 세고 R-104는 비밀번호 재설정 요청을 센다.
+- 다른 스토리의 기존 번호 참조는 해당 담당과 후속 정합화한다.
 
 탐지 규칙을 두는 곳(RQ-12):
 

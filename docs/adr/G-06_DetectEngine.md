@@ -1,4 +1,3 @@
-  [G-06_DetectEngine-3.md](https://github.com/user-attachments/files/36299170/G-06_DetectEngine-3.md)
 # G-06 결정과 이유 — 탐지 엔진이 DB의 탐지 규칙을 읽어 첫 알림을 만든다
 
 > 스토리 명세 [`../spec/G-06_DetectEngine.md`](../spec/G-06_DetectEngine.md)의 [결정과 이유](../spec/G-06_DetectEngine.md#결정과-이유)이다. 2026-12-08에 결정 기록을 `docs/adr/` 폴더에 모으면서 옮겼다. 이 스토리에서 담당이 정한 것만 적는다 — 기본 설계서 · 스토리 명세 [이 기능이 하는 일](../spec/G-06_DetectEngine.md#이-기능이-하는-일)이 정한 것은 적지 않는다.

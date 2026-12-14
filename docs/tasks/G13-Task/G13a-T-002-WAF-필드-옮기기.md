@@ -11,7 +11,7 @@
 
 - 로그 소스는 읽은 토픽으로 정한다(`logs.raw.waf` → aws_waf)
 - `event_id`는 `source_type` + 줄바꿈 + `raw`의 SHA-256 16진수다(G04a-T-003의 것을 쓴다)
-- `@timestamp` ← `timestamp`(밀리초)를 ISO 8601 UTC로 · `host` ← `webaclId`의 웹 ACL 이름 · `cloud_account` · `cloud_region` ← `webaclId`의 계정 · 리전
+- `@timestamp` ← `timestamp`(밀리초)를 ISO 8601 UTC로 · `host` ← `webaclId`의 웹 ACL 이름(G-04 자산 표에는 `Login-acl`. G-12 담당과 맞춘다) · `cloud_account` · `cloud_region` ← `webaclId`의 계정 · 리전
 - `action` ← ALLOW는 allow, BLOCK은 deny, 그 밖은 비움 · `event_name` ← `terminatingRuleId`
 - `src_ip` · `http_method` · `url_path` · `url_query` ← `httpRequest`의 `clientIp` · `httpMethod` · `uri` · `args`
 - `rule_labels` ← `labels`의 `name` 목록. 세기(Count)로 걸린 표시도 남긴다
@@ -23,6 +23,7 @@
 NiFi 정규화가 AWS WAF 견본 100건을 aws_waf 정규화 이벤트로 바꾸고, Count에 걸린 요청의 표시를 남긴다.
 
 ## [수용 기준]
+- [ ] 시험에 쓸 AWS WAF 견본 100건을 만든다(ALLOW · BLOCK · Count를 섞는다)
 - [ ] `test_collect_awswaf_sample_normalizes`
 - [ ] `test_collect_waf_count_keeps_label`
 - [ ] 그 테스트가 만드는 쪽을 깨면 실패하는 것을 한 번 봤다

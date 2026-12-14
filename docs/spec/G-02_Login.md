@@ -117,7 +117,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 | 환경 파일 | 서비스마다 `env_file`을 붙인다. 모든 서비스가 공통 파일 `.env`(이미지 · 주소)와 `.env.secrets`(비밀 값)를 읽는다. 실제 값 파일은 저장소에 올리지 않고 `.env.example`만 올린다. `JWT_SECRET` · `AUTH_DB_PASSWORD` · 사원인증키 원문 `EMPLOYEE_KEY`는 `.env.secrets`에 있다(ADR 26) |
 | 화면의 요청 | 클라우드와 같게 화면과 API를 같은 주소에서 내보낸다. 화면은 같은 주소의 `/api/...`를 부르고 CORS는 쓰지 않는다. 로컬에서는 게이트웨이가 `/api`가 아닌 요청을 web 컨테이너로 넘기고, 이 경로도 라우팅 설정 파일에 둔다 |
 | 라우팅 설정 | G-02가 게이트웨이의 라우팅 설정 파일을 만들고 인증 경로를 넣는다(G02a-T-004). 다른 서비스의 경로는 그 스토리가 한 줄씩 더한다 |
-| 코드 저장소 | 저장소 하나에 서비스별 폴더를 둔다 — `services/auth` · `services/gateway` · `web` · `infra`. Spring 서비스는 Gradle 멀티 모듈이다 |
+| 코드 저장소 | 저장소는 파트마다 넷이다(ADR-153). `services/auth` · `services/gateway` · `infra/docker-compose.yml` · `tests/acceptance` · `data/postgres-init`은 `backend`, `web`은 `frontend` 저장소에 있다(ADR-154). Spring 서비스는 Gradle 멀티 모듈이다(ADR-155) |
 | 인수조건 시험 | `tests/acceptance`에 둔다. 시험 컨테이너는 컴포즈의 `test` 프로필 서비스로 올리고, 컴포즈 안쪽 네트워크에서 HTTP로 부른다([테스트](#테스트)). `test` 서비스는 G-02가 만든다(G02a-T-004 · ADR 23) |
 | 제어용 이미지 | `CONTROL_PLANE_IMAGE`의 기능은 파이프라인과 내부 표준 로그(CEF)가 끝난 뒤 팀 전체가 정한다. 그때까지 게이트웨이와 인증 서비스는 따로 돈다 |
 

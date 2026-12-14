@@ -295,8 +295,8 @@
 | R-024 비허용 외부 리다이렉트 | 한 건 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
 | R-101 웹 로그인 실패 반복 | 건수 | web | 출발지 | 담당이 정한다(초안: P2) | `G-25_Threshold.md`(G-25a) |
 | R-102 콘솔 로그인 실패 반복 | 건수 | cloudtrail | 출발지 | P2 | `G-25_Threshold.md`(G-25b) |
-| R-103 Juice Shop 로그인 경로 요청 반복 | 건수 | aws_waf | src_ip | P2(초안) | `G-17_WebRules.md` |
-| R-104 비밀번호 재설정 반복 요청 | 건수 | aws_waf | src_ip | P2 | `G-17_WebRules.md` |
+| R-103 Juice Shop 로그인 경로 요청 반복 | 건수 | aws_waf | src_ip | P2(초안) | `G-25_Threshold.md` |
+| R-104 비밀번호 재설정 반복 요청 | 건수 | aws_waf | src_ip | P2 | `G-25_Threshold.md` |
 
 규칙 표를 읽는 법:
 

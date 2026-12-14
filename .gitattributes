@@ -1,0 +1,43 @@
+# 기본 텍스트 파일은 LF로 통일 (Windows/WSL 혼용 시 전체 줄바꿈 diff 방지)
+* text=auto eol=lf
+
+# Linux / 컨테이너 / IaC / 코드 / 문서 파일 LF 강제
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.java text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.tf text eol=lf
+*.tfvars text eol=lf
+*.hcl text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+Dockerfile* text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Windows 전용 스크립트만 CRLF 유지
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 바이너리 및 압축 파일 변환 금지
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.tgz binary
+*.jar binary
+*.pem binary
+*.key binary

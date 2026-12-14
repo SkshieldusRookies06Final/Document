@@ -27,6 +27,7 @@
 - [ ] `test_alert_close_benign`
 - [ ] `test_alert_close_false_positive`
 - [ ] `test_alert_close_requires_verdict_and_memo`
+- [ ] `test_alert_close_invalid_verdict_is_400`
 - [ ] 그 테스트가 만드는 쪽을 깨면 실패하는 것을 한 번 봤다
 - [ ] 내 단위 테스트 통과
 - [ ] 자동 검사 통과
@@ -44,4 +45,5 @@ test_alert_close_from_ack
 test_alert_close_benign
 test_alert_close_false_positive
 test_alert_close_requires_verdict_and_memo
+test_alert_close_invalid_verdict_is_400
 ```

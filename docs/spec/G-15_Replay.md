@@ -148,7 +148,7 @@
 - Splunk — `https://github.com/splunk/attack_data`의 `datasets/attack_techniques` 폴더(Apache-2.0)
 - Stratus — `https://github.com/DataDog/stratus-red-team`의 `docs/detonation-logs` 폴더(Apache-2.0). 공개된 기록 파일만 쓰고 도구는 돌리지 않는다(요구사항 제약 C-6).
 - DSN — Zenodo 기록 19933893 v2(`https://zenodo.org/records/19933893`)의 `aws_logs_redacted.zip` 안 `additional-logs` 폴더. CC BY 4.0이라 출처를 적으면 쓸 수 있다(`23_결정_결과_1203.md` 팀 결정 D-15).
-- 공개 데이터 파일은 저장소에 올리지 않고, 고른 28개를 팀 드라이브에 둔다. 출처와 라이선스도 같이 둔다.
+- 공개 데이터 파일은 저장소에 올리지 않고, 고른 28개를 팀 드라이브의 `replay_data` 폴더에 둔다. 공격 파일은 `attack`, 대조군 파일은 `control`에 있다. 출처(`SOURCES.md`)와 라이선스(`license`)도 같이 둔다.
 
 DSN AWS 데이터의 가린 값은 빈 값이 아니라 정해진 글자다.
 

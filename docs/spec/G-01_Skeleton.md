@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS ground_truth (
   started_at     timestamptz  NOT NULL,
   ended_at       timestamptz  NOT NULL,
   tool           text         NOT NULL CHECK (tool IN ('replay','gotestwaf','manual')),
-  purpose        text         NOT NULL CHECK (purpose IN ('evaluation','development','demo')),
+  purpose        text         NOT NULL CHECK (purpose IN ('eval','dev','demo')),
   technique      text         NOT NULL,
   target         text         NOT NULL,
   expected_rules text[]       NOT NULL CHECK (cardinality(expected_rules) >= 1),
@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS ground_truth (
 CREATE INDEX IF NOT EXISTS ix_ground_truth_range ON ground_truth (started_at, ended_at);
 ```
 
-- 용도의 저장 값은 평가용 `evaluation` · 개발용 `development` · 시연용 `demo`다.
+- 용도의 저장 값은 평가용 `eval` · 개발용 `dev` · 시연용 `demo`다.
 - 400을 내는 검사는 서비스가 먼저 한다. 제약은 서비스를 거치지 않고 넣은 줄을 막는다.
 
 대응 기록 · 차단 계정 목록(`06_responses.sql`):

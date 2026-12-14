@@ -1,6 +1,6 @@
 # G-07 새 알림이 관제 메인에 바로 뜬다
 > 트리: 하위 · 상위: 02_DevSpec.md — 이 문서는 기본 설계서(`02_DevSpec.md`) 아래의 스토리 명세다. 기본 설계서가 정한 것을 따르고, 새로 정하지 않는다.
-스토리 담당: 김영서(12/09 스토리 분배) · 파트: 스트림 · 탐지 파트(알림 처리 작업의 저장 — 백엔드 파트와 같이, WBS 4.3.1) · 백엔드 파트 · 프론트 파트 · 릴리즈 R2 · 우선순위 필수 · 인수조건: 초안 20행 · 에픽: 스토리마다 다르다 — G-07a RQ-9 · G-07b RQ-9 · G-07c RQ-16 · G-07d RQ-16 · G-07e RQ-18(아래 스토리 표)
+스토리 담당: 김영서(12/09 스토리 분배) · 파트: 스트림 · 탐지 파트(알림 처리 작업의 저장 — 백엔드 파트와 같이, WBS 4.3.1) · 백엔드 파트 · 프론트 파트 · 릴리즈 R2 · 우선순위 필수 · 인수조건: 초안 21행 · 에픽: 스토리마다 다르다 — G-07a RQ-9 · G-07b RQ-9 · G-07c RQ-16 · G-07d RQ-16 · G-07e RQ-18(아래 스토리 표)
 
 **한눈에**
 
@@ -37,7 +37,7 @@
 |---|---|---|---|---|---|
 | G-07a | 알림 처리 작업이 탐지 결과 한 건을 알림 한 건으로 저장한다 | RQ-9 관계형 데이터 저장(PostgreSQL) | 없음 | 3 | G-06b |
 | G-07b | 알림 저장이 실패하거나 잡이 다시 떠도 알림을 잃지 않는다 | RQ-9 관계형 데이터 저장(PostgreSQL) | RQ-6 | 4 | G-07a |
-| G-07c | 관제 메인의 알림 목록이 위험 등급 순으로 보인다 | RQ-16 관제 대시보드 | RQ-13 · RQ-15 · RQ-45 | 8 | G-07a · G-02d |
+| G-07c | 관제 메인의 알림 목록이 위험 등급 순으로 보인다 | RQ-16 관제 대시보드 | RQ-13 · RQ-15 · RQ-45 | 9 | G-07a · G-02d |
 | G-07d | 잘못된 알림 목록 조회는 오류로 알린다 | RQ-16 관제 대시보드 | 없음 | 4 | G-07c |
 | G-07e | 새 알림이 새로 고침 없이 목록에 뜬다 | RQ-18 실시간 알림 표시 | 없음 | 1 | G-07c |
 
@@ -77,7 +77,7 @@
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고, 알림 처리 작업과 ML 서비스가 다른 소비자 그룹으로 따로 읽는다. 메시지 하나가 탐지 결과 하나다. 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07a |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다. 메시지 하나가 탐지 결과 하나다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07b |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-07e |
-| 알림 메시지 필드 | JSON 객체 하나에 필드 12개(필수 11개): `detection_id` · `rule_id` · `rule_name` · `engine`(simple · threshold) · `source_type` · `priority` · `title` · `group`(object, 그룹 키의 이름과 값) · `matched_rules`(array, 걸린 규칙 목록) · `occurred_at` · `detected_at` · `response`(필수 아님) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
+| 알림 메시지 필드 | JSON 객체 하나에 필드 10개(필수 9개): `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group`(object, 그룹 키의 이름과 값) · `matched_rules`(array, 걸린 규칙 목록) · `occurred_at` · `detected_at` · `response`(필수 아님) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
 | `detection_id` | 문자열 · 필수. SHA-256 16진수 64자. 탐지 작업이 계산한다. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`, 건수 규칙(R-101 · R-102)은 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07a |
 | `detection_id` | 문자열 · 필수 · SHA-256 16진수 64자. 알림 테이블에 고유 제약이 있어 같은 값은 한 행이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07b |
 | `occurred_at` · `detected_at` | 문자열 · 필수 · ISO 8601 UTC. `occurred_at`은 발생 시각(한 건 규칙은 근거 이벤트의 `@timestamp`, 건수 규칙은 미정)이고 `detected_at`은 엔진이 탐지한 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
@@ -97,7 +97,7 @@
 | 처리에 실패한 메시지 | 버리지 않는다. 실패한 단계와 사유 코드를 붙여 DLQ로 보내고 다음 메시지로 넘어간다. 멈추지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
 | `ALERT_INVALID` | 알림 저장 단계(알림 처리 작업)의 사유 코드. 탐지 결과 메시지의 형식이 맞지 않는다(필수 필드가 없거나 허용 값이 아니다). 다시 시도하지 않는다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
 | `ALERT_SAVE_FAILED` | 알림 저장 단계(알림 처리 작업)의 사유 코드. 알림과 상태 변경 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다. 백엔드가 아니라 Spark 알림 처리 작업이 낸다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-07b |
-| 체크포인트 저장소 | 탐지 작업과 알림 처리 작업의 체크포인트(Kafka 오프셋 · 중복 지우기 상태)는 EBS(PVC)에 둔다. S3에 두지 않는다. 클러스터와 함께 지운다 | 기본 설계서 [저장](02_DevSpec.md#저장-store) · [오프셋과 체크포인트](02_DevSpec.md#오프셋과-체크포인트) | G-07b |
+| 체크포인트 저장소 | 탐지 작업과 알림 처리 작업의 체크포인트(Kafka 오프셋)는 EBS(PVC)에 둔다. S3에 두지 않는다. 클러스터와 함께 지운다 | 기본 설계서 [저장](02_DevSpec.md#저장-store) · [오프셋과 체크포인트](02_DevSpec.md#오프셋과-체크포인트) | G-07b |
 | `alert_save_retry` | 3(요구사항 정의서). 간격 1 · 2 · 4초(G-07 담당 확인) | 스토리 명세 [정해진 값](#정해진-값) | G-07b |
 | `GET /alerts` | 알림 목록. analyst가 부르고 알림 서비스가 맡는다. 성공 200. NEW와, 부른 요원이 담당 요원인 ACK를 주고 CLOSED는 모두에게 준다. 다른 요원이 담당인 ACK는 주지 않는다. 알림마다 `ml_probability`와 `assignee_id`를 싣는다 | 스토리 명세 [엔드포인트](#엔드포인트) · 기본 설계서 [API 목록](02_DevSpec.md#api-목록) | G-07c |
 | `GET /alerts/summary` | 위험 등급별 · 상태별 미종결 알림 수와 최근 시간 창의 등급별 발생량을 준다. 담당 요원과 상관없이 전체를 센다. analyst · 성공 200 | 스토리 명세 [엔드포인트](#엔드포인트) · 기본 설계서 [API 목록](02_DevSpec.md#api-목록) | G-07c |
@@ -106,6 +106,7 @@
 | 알림의 순서 | 위험 등급이 높은 것부터, 같은 등급 안에서는 발생 시각(`occurred_at`)이 늦은 것부터다(G-07 담당 확인). 정탐 확률은 순서에 쓰지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 알림 명세 [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07c |
 | `ml_probability` | 알림 행의 열이자 응답 필드. 0 이상 1 이하 실수. 계산 전이거나 ML 서비스가 멈춰 있으면 비어 있다(null). 채우는 것은 G-36이다 | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-07c |
 | `assignee_id` | 담당 요원의 사용자 식별자. 알림 행의 열이자 알림 응답의 필드다. NEW에서는 비어 있다 | 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-07c |
+| `rule_name` | 알림 응답의 필드. 알림 행에는 없다. 알림 서비스가 `rule_id`로 탐지 규칙 테이블의 `name`을 읽어 붙이고, 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152) | 알림 명세 [알림 응답 모양](02-3_Alert.md#알림-응답-모양) | G-07c · G-07e |
 | 목록 응답 상한 | 한 번에 100건 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-07c |
 | 경로와 인증 | 모든 API는 게이트웨이의 `/api` 아래로 들어온다. `Authorization: Bearer <토큰>`을 게이트웨이가 확인하고 사용자 정보를 붙여 알림 서비스로 보낸다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · [API 목록](02_DevSpec.md#api-목록) | G-07c |
 | 시각 | UTC · ISO 8601. 화면에서만 한국 시각으로 바꾼다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-07c |
@@ -351,7 +352,8 @@
 - 이 파일을 고치는 PR은 알림 처리 작업 · 알림 서비스 · ML 서비스를 만드는 사람 가운데 한 명 이상이 승인한다.
 - 세 쪽이 자기 열만 고치는 것은 DB 계정의 열 단위 권한으로 막는다(G-01 [서비스마다의 DB 계정](G-01_Skeleton.md#서비스마다의-db-계정)).
   - 알림 처리 작업 `alert_writer`: 두 테이블 INSERT · `alerts`의 SELECT(`id`, `detection_id`). `ON CONFLICT`가 `detection_id`를 읽는다.
-  - 알림 서비스 `alert_service`: `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `alert_history` SELECT · INSERT.
+  - 알림 서비스 `alert_service`: `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `alert_history` SELECT · INSERT · `detect_rules`의 SELECT(`id`, `name`).
+  - 알림 서비스가 `detect_rules`를 읽는 것은 응답의 `rule_name`을 붙일 때뿐이다(ADR-152).
   - ML 서비스 `ml_service`: `alerts`의 SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`).
 
 `04_alerts.sql`:
@@ -361,11 +363,9 @@ CREATE TABLE IF NOT EXISTS alerts (
   id             bigserial         PRIMARY KEY,
   detection_id   char(64)          NOT NULL,
   rule_id        text              NOT NULL,
-  rule_name      text              NOT NULL,
   engine         text              NOT NULL CHECK (engine IN ('simple','threshold')),
   source_type    text              NOT NULL CHECK (source_type IN ('cloudtrail','aws_waf','web')),
   priority       text              NOT NULL CHECK (priority IN ('P1','P2','P3')),
-  title          text              NOT NULL,
   group_key      jsonb             NOT NULL,
   matched_rules  jsonb             NOT NULL,
   occurred_at    timestamptz       NOT NULL,
@@ -423,7 +423,7 @@ CREATE INDEX IF NOT EXISTS ix_alert_history_alert ON alert_history (alert_id);
 
 보는 형식:
 
-- JSON 객체이고 필수 필드 11개(알림 명세 [필드](02-3_Alert.md#필드-alert-fields))가 모두 있다. 문자열 필드는 빈 값이 아니다.
+- JSON 객체이고 필수 필드 9개(알림 명세 [필드](02-3_Alert.md#필드-alert-fields))가 모두 있다. 문자열 필드는 빈 값이 아니다.
 - `detection_id`는 소문자 16진수 64자다.
 - `engine` · `source_type` · `priority`는 허용 값이다.
 - `occurred_at` · `detected_at`은 ISO 8601 시각으로 읽힌다.
@@ -434,9 +434,9 @@ CREATE INDEX IF NOT EXISTS ix_alert_history_alert ON alert_history (alert_id);
 
 ```sql
 WITH ins AS (
-  INSERT INTO alerts (detection_id, rule_id, rule_name, engine, source_type, priority, title,
+  INSERT INTO alerts (detection_id, rule_id, engine, source_type, priority,
                       group_key, matched_rules, occurred_at, detected_at, response)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?)
+  VALUES (?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?)
   ON CONFLICT ON CONSTRAINT uq_alerts_detection_id DO NOTHING
   RETURNING id
 )
@@ -463,6 +463,7 @@ DLQ로 보낼 때:
 ### 알림 응답 모양
 - 목록 · 스트림 · 상세(G-19)는 알림 하나를 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table)의 [알림 응답 모양](02-3_Alert.md#알림-응답-모양)으로 싣는다.
 - 비어 있는 값은 `null`로 싣고, 시각은 UTC(`Z`)다. `group`은 테이블의 `group_key`다.
+- `rule_name`은 알림 서비스가 `rule_id`로 탐지 규칙 테이블의 `name`을 읽어 붙인다. 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152).
 
 ### 목록 (`GET /alerts`)
 | 쿼리 | 허용 값 | 없으면 |
@@ -558,7 +559,7 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 | 상태 | 보이는 것 |
 |---|---|
 | 로딩 | 목록 자리에 빈 행의 틀을 보인다. 요약의 숫자는 "-"다 |
-| 정상 | 한 행에 위험 등급 · 제목 · 규칙 이름 · 로그 소스 · 발생 시각(한국 시각) · 상태 · 정탐 확률을 보인다. 요약에는 등급별 · 상태별 미종결 수와 최근 60분의 등급별 발생 수를 보인다 |
+| 정상 | 한 행에 위험 등급 · 규칙 이름 · 로그 소스 · 발생 시각(한국 시각) · 상태 · 정탐 확률을 보인다. 요약에는 등급별 · 상태별 미종결 수와 최근 60분의 등급별 발생 수를 보인다 |
 | 정상 — 100건을 넘는다 | 목록 위에 "N건 가운데 100건을 보입니다. 거르기를 좁히세요" |
 | 정상 — 새 알림이 왔다 | 순서에 맞는 자리에 넣고 잠깐 강조한다. 요약은 다시 조회한다 |
 | 빈 결과 | "조건에 맞는 알림이 없습니다" |
@@ -597,7 +598,7 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 |---|---|---|
 | G-07a 알림 처리 작업이 탐지 결과 한 건을 알림 한 건으로 저장한다 | [`../stories/G-07a.md`](../stories/G-07a.md) | 3 |
 | G-07b 알림 저장이 실패하거나 잡이 다시 떠도 알림을 잃지 않는다 | [`../stories/G-07b.md`](../stories/G-07b.md) | 4 |
-| G-07c 관제 메인의 알림 목록이 위험 등급 순으로 보인다 | [`../stories/G-07c.md`](../stories/G-07c.md) | 8 |
+| G-07c 관제 메인의 알림 목록이 위험 등급 순으로 보인다 | [`../stories/G-07c.md`](../stories/G-07c.md) | 9 |
 | G-07d 잘못된 알림 목록 조회는 오류로 알린다 | [`../stories/G-07d.md`](../stories/G-07d.md) | 4 |
 | G-07e 새 알림이 새로 고침 없이 목록에 뜬다 | [`../stories/G-07e.md`](../stories/G-07e.md) | 1 |
 

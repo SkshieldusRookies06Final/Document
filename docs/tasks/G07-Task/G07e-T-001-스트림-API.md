@@ -13,6 +13,7 @@
 - `alert_stream_poll_seconds`(1초)마다 `id`가 커서보다 큰 알림을 `id` 순으로 읽어 그 파드에 연결된 모든 스트림에 보내고 커서를 옮긴다
 - 연결된 스트림이 없어도 커서는 옮긴다. PostgreSQL에 닿지 못하면 Warn 로그를 남기고 다음 주기에 다시 읽는다. 연결은 끊지 않는다
 - 보내는 줄: `event: alert.created` · `id: <알림 번호>` · `data: <알림 응답 모양 JSON 한 줄>`
+- `data`의 `rule_name`은 목록과 같이 `rule_id`로 탐지 규칙 테이블의 `name`을 읽어 붙인다(ADR-152)
 - `alert_stream_heartbeat_seconds`(15초)마다 주석 줄 `: ping`을 보낸다. ALB가 유휴 연결을 60초 뒤에 끊지 않게 한다
 - 새 알림만 민다. 정탐 확률이 붙은 알림 · 확인 · 종결된 알림은 밀지 않는다. `Last-Event-ID` 이어 받기는 하지 않는다
 - 인증은 다른 API처럼 `Authorization: Bearer <토큰>`이다. 단기 티켓(`POST /alerts/stream-ticket`)은 두지 않는다

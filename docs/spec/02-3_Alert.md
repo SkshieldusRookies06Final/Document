@@ -5,7 +5,7 @@
 
 **한눈에**
 
-- 하는 일: 알림 토픽(`alerts.new`)의 메시지 하나(탐지 결과)의 필드 12개(필수 11개)와 위험 등급 값 셋, PostgreSQL 알림 테이블의 열과 알림 응답 모양을 정한다.
+- 하는 일: 알림 토픽(`alerts.new`)의 메시지 하나(탐지 결과)의 필드 10개(필수 9개)와 위험 등급 값 셋, PostgreSQL 알림 테이블의 열과 알림 응답 모양을 정한다.
 - 정탐 확률(`ml_probability`)과 담당 요원(`assignee_id`)은 메시지의 필드가 아니라 PostgreSQL 알림 행의 열이다.
 - 문서 상태: 확정이다. 미정은 "미정 — 정하는 사람"으로 적었다.
 - 검수할 때 볼 것:
@@ -30,18 +30,17 @@
 |---|---|---|---|---|
 | detection_id | string | 예 | SHA-256 16진수 64자 | 탐지 결과 식별자. 탐지 결과 하나를 가리키는 값이고 탐지 작업이 계산한다. 같은 값은 같은 탐지 결과다 |
 | rule_id | string | 예 | | 규칙 번호. 걸린 규칙이 여럿이면 대표 규칙(`matched_rules`의 맨 앞)의 번호다 |
-| rule_name | string | 예 | | 규칙 이름 |
 | engine | string | 예 | simple · threshold | 엔진 종류 |
 | source_type | string | 예 | 이벤트 스키마의 로그 소스 값 | 이 탐지 결과의 근거 이벤트의 로그 소스 |
 | priority | string | 예 | 위험 등급([[ALERT-Priority]] — [위험 등급](#위험-등급-alert-priority)) | 위험 등급. 탐지 규칙 테이블에 적은 값 그대로 |
-| title | string | 예 | | 한 줄 요약 |
 | group | object | 예 | | 그룹 키의 이름과 값 |
 | matched_rules | array | 예 | 항목마다 `rule_id` · `priority` · `group` | 걸린 규칙 목록([걸린 규칙 목록](#걸린-규칙-목록)) |
 | occurred_at | string | 예 | ISO 8601 UTC | 발생 시각. 한 건 규칙은 근거 이벤트의 `@timestamp`다. 건수를 세는 규칙(R-101 · R-102)에서 어느 시각을 쓰는지는 미정(G-25 담당) |
 | detected_at | string | 예 | ISO 8601 UTC | 엔진이 탐지한 시각. 탐지 지연을 재는 기준 |
 | response | string | 아니오 | | 권장 대응의 이름 |
 
-- 필드는 12개이고 필수가 11개다.
+- 필드는 10개이고 필수가 9개다.
+- 규칙 이름은 메시지에 싣지 않는다. 화면에 보내는 알림 응답에서 알림 서비스가 붙인다([알림 응답 모양](#알림-응답-모양) · ADR-152).
 - `engine`의 값은 simple · threshold 둘뿐이다.
 - 메시지 키는 "대표 규칙의 번호 + 그 그룹 키 값"이다(`02-2_Topics.md`).
 - `occurred_at` · `detection_id`의 이름을 바꾸려면 G-07 담당이 바꾸고 설계 문서를 같이 고친다.
@@ -52,7 +51,7 @@
 - 탐지 작업은 처음 맞은 규칙에서 멈추지 않고 모든 규칙에 대어 본다. 걸린 규칙은 모두 `matched_rules`에 담는다.
 - 항목마다 `rule_id` · `priority` · `group`(그 규칙의 그룹 키 이름과 값)이다.
 - 위험 등급 높은 순(P1 → P2 → P3)으로 놓고, 같으면 규칙 번호 순이다.
-- 맨 앞 항목이 대표 규칙이다. 메시지의 `rule_id` · `rule_name` · `priority` · `title` · `group`은 대표 규칙의 것이다. 알림의 대상은 대표 규칙의 그룹 키 값이다(RQ-13).
+- 맨 앞 항목이 대표 규칙이다. 메시지의 `rule_id` · `priority` · `group`은 대표 규칙의 것이다. 알림의 대상은 대표 규칙의 그룹 키 값이다(RQ-13).
 - 배열에는 단건 규칙만 담는다. 건수를 세는 규칙(R-101 · R-102)의 탐지 결과는 따로 나오고 배열에 항목 하나다.
 - 배열의 이름과 항목 모양은 초안이다. G-06 담당이 확정하고 G-07 · G-21 담당에게 알린다(ADR-127).
 
@@ -166,7 +165,7 @@
 |---|---|---|
 | `id` | `BIGSERIAL` 기본 키. 알림 번호 | DB가 매긴다 |
 | `detection_id` | `CHAR(64) NOT NULL` · 고유 제약 `uq_alerts_detection_id` | 알림 처리 작업 |
-| `rule_id` · `rule_name` · `title` | `TEXT NOT NULL` | 알림 처리 작업 |
+| `rule_id` | `TEXT NOT NULL` | 알림 처리 작업 |
 | `engine` | `TEXT NOT NULL` · simple · threshold만 | 알림 처리 작업 |
 | `source_type` | `TEXT NOT NULL` · cloudtrail · aws_waf · web만 | 알림 처리 작업 |
 | `priority` | `TEXT NOT NULL` · P1 · P2 · P3만 | 알림 처리 작업 |
@@ -224,14 +223,13 @@
 {
   "id": 123,
   "detection_id": "<소문자 16진수 64자>",
-  "rule_id": "R-003",
+  "rule_id": "R-002",
   "rule_name": "루트 계정 사용",
   "engine": "simple",
   "source_type": "cloudtrail",
   "priority": "P1",
-  "title": "루트 계정이 콘솔에 로그인했다",
   "group": { "cloud_account": "123456789012" },
-  "matched_rules": [ { "rule_id": "R-003", "priority": "P1", "group": { "cloud_account": "123456789012" } } ],
+  "matched_rules": [ { "rule_id": "R-002", "priority": "P1", "group": { "cloud_account": "123456789012" } } ],
   "occurred_at": "2026-12-14T01:00:00Z",
   "detected_at": "2026-12-14T01:00:02Z",
   "response": null,
@@ -245,6 +243,9 @@
 ```
 
 - 비어 있는 값은 필드를 빼지 않고 `null`로 싣는다.
+- `rule_name`은 알림 행에 없다. 알림 서비스가 `rule_id`로 탐지 규칙 테이블(`detect_rules`)의 `name`을 읽어 싣는다(ADR-152).
+- 그 번호의 규칙 행이 없으면 `rule_name`에 `rule_id`와 같은 값을 싣는다.
+- 이름은 응답할 때의 규칙 이름이다. 규칙 이름을 바꾸면 지난 알림에도 새 이름이 보인다.
 - 시각은 UTC이고 끝이 `Z`다.
 - `group`은 테이블의 `group_key`다.
 
@@ -255,7 +256,7 @@
 ## 테스트
 아래 두 이름은 스토리 파일(`../stories/`)의 인수조건 행으로 닫는다(ADR-123).
 
-- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(234행)에도 들어가지 않는다.
+- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(242행)에도 들어가지 않는다.
 - 짝은 이름 목록 아래 표에 있다.
 - 짝이 없는 이름은 계획 회의에서 닫을 스토리를 정한다.
 

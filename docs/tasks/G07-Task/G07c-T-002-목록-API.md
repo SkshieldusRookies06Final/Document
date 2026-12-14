@@ -14,6 +14,7 @@
 - 앞 100건(목록 응답 상한)만 준다. 쪽 넘기기는 두지 않는다
 - 응답 200은 `{ "items": [<알림 응답 모양>…], "total": N }`이다. `total`은 상한을 적용하기 전의 수다
 - 알림 응답 모양은 `02-3_Alert.md` "알림 응답 모양"이다. 비어 있는 값은 `null`, 시각은 UTC(`Z`), `group`은 테이블의 `group_key`다
+- `rule_name`은 알림 행에 없다. `rule_id`로 탐지 규칙 테이블의 `name`을 읽어 붙인다. 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152)
 - 알림마다 `ml_probability`(비어 있을 수 있다)와 `assignee_id`를 싣는다. 정탐 확률은 순서에 쓰지 않는다
 - 이 태스크는 거르기 없이 모든 알림을 순서대로 준다. 기본값(미종결만) · 보이는 범위 · 거르기는 G07c-T-003이 더한다
 - 서비스 뼈대 · 게이트웨이 경로 · `X-User-Id` 확인은 G07c-T-001이 만든다
@@ -25,6 +26,7 @@
 - [ ] `test_alert_list_orders_by_priority_then_occurred_at`
 - [ ] `test_alert_list_includes_probability_field`
 - [ ] `test_alert_list_capped_at_limit`
+- [ ] `test_alert_list_includes_rule_name`
 - [ ] 그 테스트가 만드는 쪽을 깨면 실패하는 것을 한 번 봤다
 - [ ] 내 단위 테스트 통과
 - [ ] 자동 검사 통과
@@ -41,4 +43,5 @@
 test_alert_list_orders_by_priority_then_occurred_at
 test_alert_list_includes_probability_field
 test_alert_list_capped_at_limit
+test_alert_list_includes_rule_name
 ```

@@ -91,7 +91,7 @@
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓴다. 규칙에 걸린 이벤트 한 건마다 탐지 결과 하나다(걸린 규칙이 여럿이어도 하나). 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-06a |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업과 ML 서비스가 읽는다. 걸린 이벤트 한 건마다 탐지 결과 하나다(걸린 규칙이 여럿이어도 하나). 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-06b |
 | 구성요소와 버전 | Spark 3.5.1(탐지 작업의 실행 환경 · Scala) · Kafka 4.3.2(Spark의 Kafka 연결 모듈 kafka-clients 3.4.1로 붙는다) · PostgreSQL 10.13 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-06a |
-| 탐지 결과의 필드 | 필수 11개: `detection_id` · `rule_id` · `rule_name` · `engine`(simple · threshold) · `source_type` · `priority` · `title` · `group` · `matched_rules` · `occurred_at` · `detected_at`. 선택: `response` | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-06b |
+| 탐지 결과의 필드 | 필수 9개: `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group` · `matched_rules` · `occurred_at` · `detected_at`. 선택: `response`. 규칙 이름은 싣지 않는다(ADR-152) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-06b |
 | `detection_id` | string · 필수 · SHA-256 16진수 64자. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-06b |
 | `detection_id`의 바이트 형식 | 한 건 규칙은 `event_id` + `\|` + 걸린 규칙 번호(`matched_rules`의 `rule_id`, 번호 오름차순으로 `,` 연결)를 UTF-8로 이어 붙여 SHA-256 소문자 16진수 64자로 해시한다. 규칙 이름은 입력에 넣지 않는다. 이어 붙인 값이 아니라 해시로 둔다(입력은 가변, 출력은 64자) | 알림 명세 [`detection_id`](02-3_Alert.md#detection_id) | G-06b |
 | `group` | object · 필수. 그룹 키의 이름과 값이다. 그룹 키 필드의 값이 이벤트에 없으면 빈 값을 싣는다(팀 결정 D-03) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · G-06 명세 [조건과 그룹 키](G-06_DetectEngine.md#조건과-그룹-키) | G-06b |
@@ -132,7 +132,7 @@
 - 탐지 작업은 규칙에 걸린 이벤트 한 건마다 탐지 결과 하나를 알림 토픽에 쓴다(알림 필드 — 알림 명세 [필드](02-3_Alert.md#필드-alert-fields)).
 - 한 이벤트가 단건 규칙 여럿에 걸려도 탐지 결과는 하나다(ADR-130). 처음 맞은 규칙에서 멈추지 않고 모든 규칙에 대어 본다.
   - 걸린 규칙은 모두 `matched_rules`에 담는다. 항목마다 `rule_id` · `priority` · `group`(그 규칙의 그룹 키 이름과 값)이다.
-  - 위험 등급 높은 순(P1 → P2 → P3), 같으면 규칙 번호 순으로 놓는다. 맨 앞이 대표 규칙이고, 탐지 결과의 `rule_id` · `rule_name` · `priority` · `title` · `group`은 대표 규칙의 것이다.
+  - 위험 등급 높은 순(P1 → P2 → P3), 같으면 규칙 번호 순으로 놓는다. 맨 앞이 대표 규칙이고, 탐지 결과의 `rule_id` · `priority` · `group`은 대표 규칙의 것이다.
   - 배열에는 단건 규칙만 담는다.
 - 건수를 세는 규칙(R-101 · R-102)은 기준을 넘을 때 하나다(G-25). 그 탐지 결과의 배열은 항목 하나다.
 - 미종결 알림이 있는지는 보지 않는다. 알림 처리 작업은 탐지 결과 한 건을 알림 한 건으로 저장한다(G-07).

@@ -189,7 +189,7 @@
 | 단계 | 하는 일 | 정의 위치 |
 |---|---|---|
 | 적재 | `event_id`를 Elasticsearch의 문서 ID로 쓴다. 같은 식별자가 다시 오면 덮어써 문서는 하나다 | `G-05_Load.md` |
-| 탐지 | 규칙을 보기 전에 `event_id`가 같은 이벤트는 하나만 남긴다. 지나간 `event_id`는 탐지 작업이 떠 있는 동안(하루 가동 안)만 기억한다(RQ-11) | `G-06_DetectEngine.md` |
+| 탐지 | 중복을 지우지 않는다. `event_id`가 같으면 탐지 결과의 `detection_id`가 같아, 알림 처리 작업이 한 번만 저장한다(ADR-150). 건수를 세는 규칙은 같은 창 안에서 한 번만 센다(ADR-151) | `G-06_DetectEngine.md` · `G-25_Threshold.md` |
 | 유실 대조 | 보낸 원본의 `event_id`가 Elasticsearch(문서 ID)나 DLQ 둘 가운데 한 곳에는 빠짐없이 있는지 본다 | `02_DevSpec.md` [비기능 목표](02_DevSpec.md#비기능-목표-nfr) |
 
 **적재.**
@@ -198,9 +198,9 @@
 
 **탐지.**
 
-- 구현은 Spark의 `` withWatermark("`@timestamp`", detect_dedup_watermark).dropDuplicatesWithinWatermark(["event_id"]) ``다.
-- 워터마크는 이름 붙인 값 `detect_dedup_watermark`다. G-06의 초기값은 1 hour다.
-- 열 이름 `@timestamp`는 역따옴표로 감싼다.
+- 탐지 작업은 `event_id`로 이벤트를 지우지 않고, 이벤트 시각 워터마크도 두지 않는다(G-06 [중복 제거는 알림 처리 작업이 한다](G-06_DetectEngine.md#중복-제거는-알림-처리-작업이-한다-팀-결정-d-19)).
+- 그래서 늦게 온 이벤트도 규칙에 닿는다.
+- Spark 식에서 열 이름 `@timestamp`는 역따옴표로 감싼다.
 - 감싸지 않으면 Spark 3.5.1이 SQL 식별자로 읽어 `PARSE_SYNTAX_ERROR`가 난다(2026-12-03 로컬 검증).
 
 **유실 대조.**
@@ -214,7 +214,7 @@
 ## 테스트
 아래 일곱 이름은 스토리 파일(`../stories/`)의 인수조건 행으로 닫는다(ADR-123).
 
-- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(234행)에도 들어가지 않는다.
+- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(242행)에도 들어가지 않는다.
 - 짝은 이름 목록 아래 표에 있다.
 - 짝이 없는 이름은 계획 회의에서 닫을 스토리를 정한다.
 

@@ -160,7 +160,7 @@ DLQ는 `logs.dlq.pre-normalize`(정규화 전)와 `logs.dlq.post-normalize`(정�
 ## 테스트
 아래 세 이름은 스토리 파일(`../stories/`)의 인수조건 행으로 닫는다(ADR-123).
 
-- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(242행)에도 들어가지 않는다.
+- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(245행)에도 들어가지 않는다.
 - 짝은 이름 목록 아래 표에 있다.
 
 test_normalized_topic_carries_schema_events_only

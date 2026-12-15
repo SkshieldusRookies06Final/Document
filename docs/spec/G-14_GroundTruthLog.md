@@ -293,7 +293,7 @@ G-15 · G-18의 스크립트와 화면이 따르는 약속이다.
 - 매일의 백업 · 복원에 들어간다(기본 설계서 [저장](02_DevSpec.md#저장-store)).
 - 테이블은 **G-01의 초기화 파일 `05_ground_truth.sql`이 만든다.** 이 스토리는 그 정의를 확인하고 어긋난 곳을 G-01 담당에게 요청할 뿐, 따로 만들지 않는다(둘이 만들면 `IF NOT EXISTS`라 먼저 돈 쪽이 이기고 나머지가 조용히 무시된다 — 2026-12-14).
 - G-01 SQL에 함께 있는 제약 셋과 색인 하나도 이 표의 정의다 — `CHECK (started_at <= ended_at)` · `CHECK (tool <> 'replay' OR source_dataset IS NOT NULL)` · `CHECK (cardinality(expected_rules) >= 1)` · `ix_ground_truth_range (started_at, ended_at)`.
-- **G-01에 맞춰야 할 값 하나** — 지금 `05_ground_truth.sql`의 `purpose` CHECK는 `'evaluation' · 'development' · 'demo'`인데 이 문서와 G-21은 `eval` · `dev` · `demo`를 쓴다(ADR-112를 닫은 값). G-21이 `purpose = 'eval'` 줄을 읽으므로 이대로면 채점이 0건이 된다. 이때 `eval`을 넣으면 **서비스의 검사는 통과하고**(G-14b 검증 순서 5가 `eval`을 허용 값으로 본다) **이 CHECK에서 막혀 `500`이 난다**(400이 아니다). G-01 담당(황인찬님)에게 `eval` · `dev` · `demo`로 정정을 요청한다 — `G-01_Skeleton.md` 249행의 CHECK와 그 저장 값 설명(263행)도 고쳐야 한다(`G14a-T-001`의 수용 기준).
+- `purpose`의 CHECK 값은 `eval` · `dev` · `demo`다. G-01의 SQL도 이 값으로 맞췄다(2026-12-15 · ADR-166).
 
 ### DB 계정이 닿는 테이블
 보고·검증 서비스의 DB 계정 가운데 이 스토리가 쓰는 것이다.

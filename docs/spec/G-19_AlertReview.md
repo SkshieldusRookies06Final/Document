@@ -73,7 +73,7 @@
 | `group` | object · 필수. 그룹 키의 이름과 값 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-19a |
 | `occurred_at` | 문자열 · 필수 · ISO 8601 UTC. 발생 시각. 한 건 규칙은 근거 이벤트의 `@timestamp`다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-19a |
 | `source_type` | 문자열 · 필수. 이 탐지 결과의 근거 이벤트의 로그 소스 값 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-19a |
-| `ml_probability` | 알림 행의 열이자 응답 필드. 0 이상 1 이하 실수. 계산 전이거나 ML 서비스가 멈춰 있으면 비어 있다(null) | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-19a |
+| `ml_probability` | 알림 행의 열이자 응답 필드. 0 이상 1 이하 실수. 계산 전이거나 ML 서비스가 멈춰 있거나 건수 규칙의 알림이면 비어 있다(null) | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-19a |
 | `assignee_id` | 담당 요원의 사용자 식별자. 알림 행의 열이자 알림 응답의 필드다 | 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-19a |
 | 열 때 화면이 하는 일 | 상태가 NEW일 때만 `PATCH /alerts/{id}`(확인)를 부른다. ACK · CLOSED 알림을 열 때는 부르지 않고 상태 · 담당 요원 · 상태 변경 이력이 바뀌지 않는다 | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · [상태](02_DevSpec.md#상태-st-alert) | G-19a |
 | 알림 상태 · 판정 | 상태는 NEW · ACK · CLOSED이고 NEW → ACK → CLOSED 순서로만 바뀐다. 판정은 정탐 · 오탐 · 정상 행위 셋이다 | 기본 설계서 [상태](02_DevSpec.md#상태-st-alert) | G-19a |

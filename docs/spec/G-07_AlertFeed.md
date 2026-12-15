@@ -77,10 +77,10 @@
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고, 알림 처리 작업과 ML 서비스가 다른 소비자 그룹으로 따로 읽는다. 메시지 하나가 탐지 결과 하나다. 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07a |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다. 메시지 하나가 탐지 결과 하나다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [정규화 토픽과 알림 토픽](02-2_Topics.md#정규화-토픽과-알림-토픽) | G-07b |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽어 저장한다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-07e |
-| 알림 메시지 필드 | JSON 객체 하나에 필드 10개(필수 9개): `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group`(object, 그룹 키의 이름과 값) · `matched_rules`(array, 걸린 규칙 목록) · `occurred_at` · `detected_at` · `response`(필수 아님) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
+| 알림 메시지 필드 | JSON 객체 하나에 필드 13개(필수 9개): `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group`(object, 그룹 키의 이름과 값) · `matched_rules`(array, 걸린 규칙 목록) · `occurred_at` · `detected_at` · `response`(필수 아님) · `http_method` · `url_path` · `url_query`(필수 아님. 저장하지 않는다 — ADR-167) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
 | `detection_id` | 문자열 · 필수. SHA-256 16진수 64자. 탐지 작업이 계산한다. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`, 건수 규칙(R-101 · R-102)은 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07a |
 | `detection_id` | 문자열 · 필수 · SHA-256 16진수 64자. 알림 테이블에 고유 제약이 있어 같은 값은 한 행이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-07b |
-| `occurred_at` · `detected_at` | 문자열 · 필수 · ISO 8601 UTC. `occurred_at`은 발생 시각(한 건 규칙은 근거 이벤트의 `@timestamp`, 건수 규칙은 미정)이고 `detected_at`은 엔진이 탐지한 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
+| `occurred_at` · `detected_at` | 문자열 · 필수 · ISO 8601 UTC. `occurred_at`은 발생 시각(한 건 규칙은 근거 이벤트의 `@timestamp`, 건수 규칙은 기준에 닿은 이벤트의 `@timestamp`)이고 `detected_at`은 엔진이 탐지한 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-07a |
 | `priority` | P1 · P2 · P3. 탐지 규칙 테이블에 적은 값을 그대로 쓴다. 로그 소스로 정하지 않고 점수로 다시 계산하지 않는다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07a |
 | `priority` | P1 · P2 · P3. 탐지 규칙 테이블에 적은 값을 그대로 쓴다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07c |
 | `response` | 권장 대응의 이름. 알림 처리 작업은 메시지의 값을 그대로 쓰고 비어도 된다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · 스토리 명세 [알림 테이블의 약속](#알림-테이블의-약속) | G-07a |
@@ -104,7 +104,7 @@
 | 보이는 사람 | NEW는 모든 요원, ACK는 담당 요원(`assignee_id`)만, CLOSED는 담당 요원과 상관없이 모두다 | 스토리 명세 [누구에게 보이는가](#누구에게-보이는가) · 기본 설계서 [화면 목록](02_DevSpec.md#화면-목록) | G-07c |
 | 두지 않는 것 | 다른 요원이 담당인 알림을 보는 거르기(전체 보기) · `GET /alerts`의 쿼리 `scope` · 확인 뒤 미종결 알림의 색 구분 | 기본 설계서 [화면 목록](02_DevSpec.md#화면-목록) · [API 목록](02_DevSpec.md#api-목록) | G-07c |
 | 알림의 순서 | 위험 등급이 높은 것부터, 같은 등급 안에서는 발생 시각(`occurred_at`)이 늦은 것부터다(G-07 담당 확인). 정탐 확률은 순서에 쓰지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 알림 명세 [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-07c |
-| `ml_probability` | 알림 행의 열이자 응답 필드. 0 이상 1 이하 실수. 계산 전이거나 ML 서비스가 멈춰 있으면 비어 있다(null). 채우는 것은 G-36이다 | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-07c |
+| `ml_probability` | 알림 행의 열이자 응답 필드. 0 이상 1 이하 실수. 계산 전이거나 ML 서비스가 멈춰 있거나 건수 규칙의 알림이면 비어 있다(null). 채우는 것은 G-36이다 | 기본 설계서 [낱말의 세부](02_DevSpec.md#낱말의-세부) · 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-07c |
 | `assignee_id` | 담당 요원의 사용자 식별자. 알림 행의 열이자 알림 응답의 필드다. NEW에서는 비어 있다 | 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-07c |
 | `rule_name` | 알림 응답의 필드. 알림 행에는 없다. 알림 서비스가 `rule_id`로 탐지 규칙 테이블의 `name`을 읽어 붙이고, 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152) | 알림 명세 [알림 응답 모양](02-3_Alert.md#알림-응답-모양) | G-07c · G-07e |
 | 목록 응답 상한 | 한 번에 100건 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-07c |
@@ -182,7 +182,7 @@
 - 한 건 규칙의 `detection_id`는 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다.
 - 임계치 규칙(R-101 · R-102)의 `detection_id`는 `rule_id` · 그룹 키 값 · 시간 창의 시작으로 계산한다.
 - 이름이나 형식을 바꾸려면 이 스토리의 담당이 바꾸고 `02-3_Alert.md`와 관련 문서를 같이 고친다.
-- 임계치 규칙에서 `occurred_at`에 어느 시각을 쓰는지는 G-25 담당이 정한다(`02-3_Alert.md`). 열은 `TIMESTAMPTZ`라 알림 처리 작업은 받은 값을 그대로 담는다.
+- 임계치 규칙의 `occurred_at`은 기준에 닿은 이벤트의 `@timestamp`다(ADR-165). 알림 처리 작업은 받은 값을 그대로 담는다.
 
 ### 목록 · 요약 · 스트림
 목록:
@@ -241,7 +241,7 @@
 |---|---|
 | 알림 처리 작업이 쓰는 열 | 알림 필드(알림 명세 [필드](02-3_Alert.md#필드-alert-fields))의 값(아래 "알림 처리 작업이 쓰는 열")이다. 상태는 만들 때 NEW로만 쓴다 |
 | 알림 서비스가 쓰는 열 | 상태(NEW · ACK · CLOSED) · 판정 · 담당 요원(`assignee_id`) · 고친 시각. 알림 처리 작업이 쓰는 열은 고치지 않는다 |
-| ML 서비스가 쓰는 열 | 정탐 확률 하나(`ml_probability` — 0 이상 1 이하 실수). 알림 처리 작업이 만든 행에 뒤에 쓴다. 비어 있을 수 있다(null — 계산 전 · ML 서비스가 멈춤) |
+| ML 서비스가 쓰는 열 | 정탐 확률 하나(`ml_probability` — 0 이상 1 이하 실수). 알림 처리 작업이 만든 행에 뒤에 쓴다. 비어 있을 수 있다(null — 계산 전 · ML 서비스가 멈춤 · 건수 규칙의 알림) |
 | 서로 건드리지 않는 것 | 세 쪽은 자기 열만 고친다(아래 "서로 건드리지 않는 것") |
 | 상태 변경 이력 | 따로 둔 테이블에 한 줄씩 — 알림 번호 · 이전 상태 · 다음 상태 · 메모 · 바꾼 사람 · 시각. 알림 처리 작업은 알림을 만들 때 한 줄을 쓴다(바꾼 사람은 시스템) |
 | 테이블을 만드는 쪽 | 한쪽에서만 만든다(스키마 파일 하나 — [스키마 파일](#스키마-파일)) |

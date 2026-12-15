@@ -10,7 +10,7 @@
 정본은 스토리 명세 `docs/spec/G-13_CollectWaf.md`다. 이 태스크에 닿는 것:
 
 - 관제 대상 EC2는 매일 지우고, 에이전트는 설치 스크립트로 설치해 systemd 서비스로 돈다(G-04a-T-007)
-- 설정에 AWS WAF의 로그 그룹 이름과 raw 토픽 `logs.raw.waf`를 짝으로 넣는다. 로그 그룹 이름은 G-12 담당에게 확인한다
+- 설정에 AWS WAF의 로그 그룹 `aws-waf-logs-zerolog-soc`와 raw 토픽 `logs.raw.waf`를 짝으로 넣는다(G-12)
 - `collect_batch_max_bytes`는 1048576에서 시작해 이 스토리 담당이 재서 정한다(ADR-113). 브로커 · 토픽의 `message.max.bytes`보다 작아야 한다
 - 클라우드 첫 주에 AWS 관리형 규칙의 표시가 붙은 실제 기록을 모아 G-17 담당에게 넘긴다
 - 에이전트의 로그는 `journalctl`로 본다

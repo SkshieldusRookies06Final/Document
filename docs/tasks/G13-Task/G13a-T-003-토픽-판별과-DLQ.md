@@ -13,7 +13,7 @@
 - 다른 로그 소스의 본문은 정규화 전 DLQ로 간다. JSON이면 `MISSING_REQUIRED`, JSON이 아니면 `PARSE_ERROR`다
 - `@timestamp`나 `host`를 만들 수 없으면 `MISSING_REQUIRED`다
 - DLQ의 메시지 키는 로그 소스 값(aws_waf)이다. 정규화 토픽에는 넣지 않는다
-- 정규화 전 DLQ의 이름은 G-01 담당이 정한다
+- 정규화 전 DLQ의 이름은 `logs.dlq.pre-normalize`로 할 예정이다(G-01 담당 황인찬, 02-2 반영 전)
 
 ## [목표]
 헤더 · 키와 상관없이 토픽대로 로그 소스를 정하고, 잘못 들어온 본문은 사유와 함께 DLQ에 남긴다.

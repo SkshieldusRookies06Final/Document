@@ -298,7 +298,7 @@
 - 조회가 실패한 것은 캐시하지 않는다. "없음"으로 캐시하면 PostgreSQL이 돌아온 뒤에도 만료 시간 동안 값이 비어 있다.
 - 만료 시간은 자산 1시간 · GeoIP 24시간 · 차단 IP `collect_blocklist_cache_seconds`([정해진 값](#정해진-값))다. Redis는 매일 비므로 자산 · GeoIP는 하루 안에서만 뜻이 있다.
 - 차단 여부는 차단 IP 목록에서 끝나는 시각이 지나지 않은 행이 있는지로 본다(해제 뒤에도 행은 남는다 — G-31).
-- 차단 직후 `collect_blocklist_cache_seconds` 동안은 그 출발지의 "없음"이 캐시에 남아 표시가 붙지 않는다. 그동안의 재접근은 차단한 주소의 재접근 규칙(G-17)이 놓친다. 그래서 차단 뒤 재접근으로 이 규칙을 확인하는 인수조건(G-31 `test_response_blocked_address_then_alerts_r005`)은 `collect_blocklist_cache_seconds`보다 오래 기다린 뒤 요청한다. 해제 직후 "차단"이 남는 동안은 AWS WAF가 이미 허용해 결과가 deny가 아니므로 이 규칙이 울리지 않는다.
+- 차단 직후 `collect_blocklist_cache_seconds` 동안은 그 출발지의 "없음"이 캐시에 남아 표시가 붙지 않는다. 그동안의 재접근은 차단한 주소의 재접근 규칙(G-17)이 놓친다. 그래서 차단 뒤 재접근으로 이 규칙을 확인하는 인수조건(G-31 `test_response_blocked_address_then_alerts_r010`)은 `collect_blocklist_cache_seconds`보다 오래 기다린 뒤 요청한다. 해제 직후 "차단"이 남는 동안은 AWS WAF가 이미 허용해 결과가 deny가 아니므로 이 규칙이 울리지 않는다.
 - 차단할 때 알림 서비스가 캐시를 지우지 않는다. Redis는 정규화의 캐시이고 이것 말고는 쓰지 않는다(기본 설계서).
 
 **찾지 못하거나 조회가 실패할 때.**
@@ -335,7 +335,7 @@
 | `collect_count_log_seconds` | 60(로그 소스별 보낸 수와 못 보낸 수를 로그로 남기는 주기. 정의는 이 스토리. [테스트](#테스트)는 쓰지 않는다) |
 | `collect_batch_max_bytes` | 1048576(한 요청의 크기 상한. 정의는 G-13. [테스트](#테스트)는 쓰지 않는다) |
 | `collect_blocklist_label` | `soc:blocklist`(차단 IP 표시의 값. 정의는 G-13. `test_normalize_enriches_asset_geo_blocklist`가 쓴다) |
-| `collect_blocklist_cache_seconds` | 10(차단 IP 여부를 캐시에 두는 시간. 차단 직후 이 시간 동안은 표시가 붙지 않는다. 정의는 이 스토리. G-31의 `test_response_blocked_address_then_alerts_r005`가 이보다 오래 기다린다) |
+| `collect_blocklist_cache_seconds` | 10(차단 IP 여부를 캐시에 두는 시간. 차단 직후 이 시간 동안은 표시가 붙지 않는다. 정의는 이 스토리. G-31의 `test_response_blocked_address_then_alerts_r010`가 이보다 오래 기다린다) |
 
 ## 엔드포인트
 해당 없음 — 엔드포인트가 없는 스토리다.

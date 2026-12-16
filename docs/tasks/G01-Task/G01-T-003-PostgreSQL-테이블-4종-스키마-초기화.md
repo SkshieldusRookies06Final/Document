@@ -22,8 +22,8 @@ text
 
 ```text
 data/postgres-init/
-├── 01_init_zerolog_schema.sql
-└── 02_latest_zerolog_dump.sql
+├── 01_detect_rules.sql
+└── 02_enrichment.sql
 ```
 
 DB 접속 정보는 `.env` 파일로 관리하고 Docker Compose의 `env_file`을 통해 컨테이너에 전달한다.

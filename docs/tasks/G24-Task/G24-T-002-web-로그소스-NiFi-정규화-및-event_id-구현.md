@@ -33,20 +33,26 @@ Kafka의 logs.raw.juice 토픽에 들어온 Juice Shop 웹 접속 로그를 NiFi
 2.2 Web 로그 정규화
 
 web 로그 소스의 정규화 규칙을 정의하고 구현한다.
+정규화 결과는 필수 필드 8개와 선택 필드 2개(`action`, `src_ip`)로 구성한다.
 
-정규화 결과에는 다음 8개 필드를 포함한다.
+| 필드 | 구분 | 내용 |
+|---|---|---|
+| event_id | 필수 | SHA-256 16진수 문자열 |
+| @timestamp | 필수 | 로그 발생 시각 (Fluent Bit 읽은 시각) |
+| event_count | 필수 | 이벤트 건수 |
+| ingested_at | 필수 | 정규화 토픽 투입 직전 UTC 시각 |
+| source_type | 필수 | `web` |
+| host | 필수 | 로그 발생 호스트 |
+| message | 필수 | 로그 메시지 |
+| raw | 필수 | 원본 로그 줄 |
+| action | 선택 | 이벤트 행위 (`login`, `failure` 등) |
+| src_ip | 선택 | 요청을 보낸 클라이언트 IP 주소 |
 
-필드 | 내용
-event_id | SHA-256 16진수 문자열
-@timestamp | 로그 발생 시각
-event_count | 이벤트 건수
-ingested_at | 정규화 토픽 투입 직전 UTC 시각
-source_type | web
-host | 로그 발생 호스트
-message | 로그 메시지
-raw | 원본 로그 줄
+- 필수 필드 8개는 항상 포함한다.
+- 선택 필드(`action`, `src_ip`)는 원본 로그에서 추출할 수 있을 때만 포함하며, 추출할 수 없으면 `null`이나 빈 문자열로 채우지 않고 필드 자체를 생략한다.
+- 위 표에 정의되지 않은 필드는 보내지 않는다.
+- 선택 필드는 `event_id` 해시 계산 입력에 포함하지 않는다.
 
-표에 없는 필드는 보내지 않는다.
 
 2.3 이벤트 식별자 생성
 
@@ -86,12 +92,16 @@ source_type
 
 3. 로그인 실패 이벤트 처리
 
-로그인 요청의 실패 응답을 action의 failure로 변환하는 규칙을 정의한다.
+HTTP Method, Request Path, Response Status를 조합하여 로그인 실패 여부를 판별하고 `action` 필드에 반영한다.
 
-- 로그인 요청을 구분하는 조건을 명시한다.
-- 실패 응답 코드의 판별 조건을 명시한다.
-- 일반적인 HTTP 오류와 로그인 실패를 구분한다.
-- R-101(G-25a)에서 사용할 수 있도록 정규화 결과를 제공한다.
+- **로그인 요청 판별 조건:** HTTP Method가 `POST`이고, Request Path가 `/rest/user/login`인 요청
+- **로그인 실패 (`action: "failure"`):** 위 로그인 요청 조건을 만족하면서 Response Status가 `401`인 경우
+- **로그인 성공 (`action: "login"`):** 위 로그인 요청 조건을 만족하면서 Response Status가 `200`인 경우
+- **일반 HTTP 오류와 구분:**
+  - `/rest/user/login`이 아닌 다른 경로의 `401` 응답은 로그인 실패로 분류하지 않는다.
+  - 일반적인 `4xx`·`5xx` 응답 및 로그인 요청의 `403` 응답은 별도 정책 확정 전까지 로그인 실패로 자동 분류하지 않는다.
+  - Method, Path, Status를 파싱할 수 없는 경우 `action`을 추정하여 채우지 않는다.
+- **R-101(G-25a) 연계 데이터 계약:** 탐지 규칙이 바로 소비할 수 있도록 `action` (`failure`), `src_ip`, `@timestamp`, `event_id`를 정규화 스키마 규격대로 제공한다.
 
 4. 검증 방법
 
@@ -118,6 +128,19 @@ source_type
 
 통과 기준: 동일한 Raw 레코드에 대해 동일한 event_id가 생성된다.
 
+
+테스트 C: 로그인 실패 및 선택 필드(`action`, `src_ip`) 정규화
+
+1. `POST /rest/user/login` + `401` 로그와 `200` 로그를 각각 `logs.raw.juice`에 발행한다.
+2. 다른 경로(예: `GET /rest/products`)의 `401` 로그와 `src_ip`가 없는 로그를 함께 발행한다.
+3. NiFi 정규화 결과(`logs.normalized`)의 필드를 확인한다.
+
+통과 기준:
+- `POST /rest/user/login` + `401` → `action="failure"` 포함
+- `POST /rest/user/login` + `200` → `action="login"` 포함
+- 타 경로 `401` → `action="failure"` 미분류
+- `src_ip` 미존재 로그 → `src_ip` 키 생략(`null`/빈 문자열 미생성), 필수 8개 + 선택 2개 외 필드 없음
+
 5. 산출물
 
 - NiFi web 로그 소비 및 정규화 흐름
@@ -130,7 +153,7 @@ source_type
 6. 완료 조건
 
 - test_collect_web_same_line_twice_is_two_events 통과
-- 이벤트 스키마의 필수 필드 8개 준수
+- 이벤트 스키마 필수 필드 8개 및 선택 필드 2개(action, src_ip) 규격 준수
 - 동일 로그 재전송 시 식별자 일관성 확인
 - 구현 및 테스트 결과를 PR에 포함한다.
 

@@ -12,6 +12,7 @@
 - 알림 서비스(Spring)가 맡는다. DB 계정은 `alert_service`다. 서비스 뼈대 · 게이트웨이 경로 · `X-User-Id` 확인은 G07c-T-001이 만든다
 - 응답 200은 알림 응답 모양(`02-3_Alert.md`)에 `evidence` · `history`를 더한 것이다(스토리 명세 "상세 응답 모양")
 - `evidence`는 `group` · `source_type` · `from` · `to`다. `from`과 `to`는 `occurred_at`에서 `alert_evidence_window_minutes`(30)를 빼고 더한 시각이다
+- `evidence.group`은 알림의 `group`에서 값이 빈 키(null · 빈 문자열 · 공백뿐인 글)를 뺀 것이다. 다 빠지면 빈 객체다. G-08이 빈 값 조건을 400으로 거절하기 때문이다
 - `history`는 `alert_history`의 그 알림 줄 전부다. `changed_at`이 이른 것부터 싣는다. `ix_alert_history_alert` 색인을 쓴다
 - 상세는 상태 · 담당 요원 · 상태 변경 이력을 바꾸지 않는다
 - 다른 요원이 담당 요원인 ACK 알림도 200으로 준다. 종결한 알림도 그대로 준다

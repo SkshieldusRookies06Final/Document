@@ -11,7 +11,7 @@
 - 검수할 때 볼 것:
   - 범위와 범위 밖이 G-22(연속 실패 잠금)와 겹치지 않는가.
   - 다른 스토리와 같이 쓰는 약속 — 429 `TOO_MANY_ATTEMPTS`(오류 코드 표) · 테이블 `signup_attempts` · `auth_audit` · 헤더 `X-User-Id` · `X-Client-Ip` — 을 다른 스토리 담당이 받아들이는가(ADR-127).
-  - 정하지 못한 것 세 줄의 정하는 사람이 맞는가.
+  - 정하지 못한 것 두 줄의 정하는 사람이 맞는가.
 
 참고 초안은 `docs/drafts/02-10_Auth.md`다. 옛 내용이 남아 있으니 그대로 옮기지 않는다. 다르면 이 문서가 맞다.
 
@@ -117,7 +117,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 | 환경 파일 | 서비스마다 `env_file`을 붙인다. 모든 서비스가 공통 파일 `.env`(이미지 · 주소)와 `.env.secrets`(비밀 값)를 읽는다. 실제 값 파일은 저장소에 올리지 않고 `.env.example`만 올린다. `JWT_SECRET` · `AUTH_DB_PASSWORD` · 사원인증키 원문 `EMPLOYEE_KEY`는 `.env.secrets`에 있다(ADR 26) |
 | 화면의 요청 | 클라우드와 같게 화면과 API를 같은 주소에서 내보낸다. 화면은 같은 주소의 `/api/...`를 부르고 CORS는 쓰지 않는다. 로컬에서는 게이트웨이가 `/api`가 아닌 요청을 web 컨테이너로 넘기고, 이 경로도 라우팅 설정 파일에 둔다 |
 | 라우팅 설정 | G-02가 게이트웨이의 라우팅 설정 파일을 만들고 인증 경로를 넣는다(G02a-T-004). 다른 서비스의 경로는 그 스토리가 한 줄씩 더한다 |
-| 코드 저장소 | 저장소 하나에 서비스별 폴더를 둔다 — `services/auth` · `services/gateway` · `web` · `infra`. Spring 서비스는 Gradle 멀티 모듈이다 |
+| 코드 저장소 | 저장소는 파트마다 넷이다(ADR-153). `services/auth` · `services/gateway` · `infra/docker-compose.yml` · `tests/acceptance` · `data/postgres-init`은 `backend`, `web`은 `frontend` 저장소에 있다(ADR-154). Spring 서비스는 Gradle 멀티 모듈이다(ADR-155) |
 | 인수조건 시험 | `tests/acceptance`에 둔다. 시험 컨테이너는 컴포즈의 `test` 프로필 서비스로 올리고, 컴포즈 안쪽 네트워크에서 HTTP로 부른다([테스트](#테스트)). `test` 서비스는 G-02가 만든다(G02a-T-004 · ADR 23) |
 | 제어용 이미지 | `CONTROL_PLANE_IMAGE`의 기능은 파이프라인과 내부 표준 로그(CEF)가 끝난 뒤 팀 전체가 정한다. 그때까지 게이트웨이와 인증 서비스는 따로 돈다 |
 
@@ -140,7 +140,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 | 스키마 `public` | USAGE(CREATE는 거둔다) | 테이블을 새로 만들지 못하게 한다(ADR 25) |
 | 데이터베이스 | CONNECT | 접속한다 |
 
-- G-22(연속 실패 잠금)가 `users`에 칸이나 권한을 더 써야 하면 G-22가 `03_auth_schema.sh`에 더한다.
+- G-22(연속 실패 잠금)는 `users`의 칸 둘과 테이블 `login_unknown_attempts`를 `03_auth_schema.sh`에 더한다(G-22 [규칙](G-22_Accounts.md#규칙)).
 - G-02를 합치기 전부터 쓰던 PostgreSQL 볼륨에서는 초기화 폴더가 다시 돌지 않는다. 그 볼륨에서는 `03_auth_schema.sh`를 손으로 한 번 돌리거나 볼륨을 지우고 다시 올린다.
 
 ### 테이블 정의
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 - 201 응답의 `created_at`은 `users.created_at`이다.
 - 사원인증키를 넣는 작업은 `INSERT ... ON CONFLICT (id) DO UPDATE`로 행 하나를 맞춘다.
 - `client_ip`는 `text`다. 로컬에서는 `X-Forwarded-For`를 아무 값으로나 넣을 수 있어, `inet`이면 형식이 틀린 값에서 저장이 실패한다.
-- `auth_audit.username`은 403 · 429 · 로그인 실패(401)일 때 형식을 보지 않은 값이다. 그래서 인증 서비스가 앞 64자로 잘라 넣는다.
+- `auth_audit.username`은 403 · 429 · 로그인 실패(401 · 423)일 때 형식을 보지 않은 값이다. 그래서 인증 서비스가 앞 64자로 잘라 넣는다.
 - 계정 `auth_service`가 없을 때만 만들고, 있으면 비밀번호만 맞춘다. PostgreSQL에는 `CREATE ROLE IF NOT EXISTS`가 없어 `pg_roles`를 먼저 본다. 그래서 파일을 다시 돌려도 결과가 같다.
 - PostgreSQL 17은 `public` 스키마의 CREATE를 모든 계정(`PUBLIC`)에 주지 않는다. 그래도 파일은 `REVOKE CREATE ON SCHEMA public FROM PUBLIC`을 둔다. 다시 돌려도 결과가 같고, 기본값에 기대지 않는다. 관리 계정 `zerolog`는 그대로 만든다(ADR 25).
 - 이 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다.
@@ -295,7 +295,7 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 - 아이디가 없거나 비밀번호의 BCrypt 비교가 틀리면 401 `AUTH_FAILED`다. 두 경우의 응답 본문은 글자까지 같다(RQ-23).
 - 없는 아이디일 때도 미리 만든 가짜 해시와 비교해, 응답 시간으로 아이디가 있는지 드러나지 않게 한다.
 - 맞으면 토큰을 발급하고 200이다.
-- 연속 실패 잠금(423 `ACCOUNT_LOCKED`)은 G-22가 이 흐름에 더한다.
+- 연속 실패 잠금(423 `ACCOUNT_LOCKED`)은 G-22가 이 흐름에 더한다. 없는 아이디도 같은 횟수에 423이 된다.
 
 ### 토큰
 - JWT이고 HS256으로 서명한다. 인증 서비스가 비밀 키 `JWT_SECRET`으로 서명하고, 게이트웨이가 같은 키로 확인한다.
@@ -342,7 +342,7 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 | `SIGNUP_BAD_KEY` | 틀린 키(403) |
 | `SIGNUP_BLOCKED` | 가입 시도 제한(429) |
 | `LOGIN_OK` | 로그인 성공(200) |
-| `LOGIN_FAIL` | 로그인 실패(401) |
+| `LOGIN_FAIL` | 로그인 실패(401). 잠긴 계정의 423도 이것이다(G-22) |
 
 - 400 `INVALID_PARAM`은 남기지 않는다.
 - 비밀번호와 사원인증키는 남기지 않는다.
@@ -431,4 +431,3 @@ SCR-001(가입 · 로그인)이다. 한 화면에 로그인과 가입 두 탭을
 ## 정하지 못한 것
 - **화면을 보는 행** — 가입 · 로그인 화면(SCR-001)을 보는 인수조건 행이 없다. 화면은 리뷰의 시연으로 본다. 행을 둘지 계획 회의에서 정한다.
 - **클라우드에 넣는 사람과 방법** — `JWT_SECRET`(인증 서비스와 게이트웨이에만) · `AUTH_DB_PASSWORD` · `EMPLOYEE_KEY`의 시크릿, `03_auth_schema.sh` 실행, 복원 뒤의 계정 `auth_service`를 G-03 · G-11 담당과 정한다. 복원하면 계정이 따라오지 않아 이 파일을 다시 돌린다.
-- **G-22와 합칠지** — 연속 실패 잠금(G-22)을 이 명세에 합칠지 계획 회의에서 정한다(G-22 정하지 못한 것).

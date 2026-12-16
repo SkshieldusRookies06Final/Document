@@ -48,7 +48,7 @@
 | 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패를 보낸다. 사유 코드는 `INDEX_REJECTED`(적재) · `RULE_ERROR`(탐지) · `ALERT_SAVE_FAILED`(알림 저장). 키는 로그 소스 값 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-01 |
 | Elasticsearch의 색인 | 정규화 이벤트를 하루에 색인 하나(한국 날짜)에 둔다. 이벤트 식별자를 문서 ID로 써서 같은 이벤트는 덮어쓴다. 보관 7일 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · [저장](02_DevSpec.md#저장-store) | G-01 |
 | `event_id` | 문자열 · 필수. 원본 바이트에서 계산한 해시. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
-| 탐지 규칙 테이블 | 칸 아홉(팀 결정 D-01 여덟 + TH-21 `updated_at`, 선택 `description`): `id`(PK·텍스트) · `name`(텍스트) · `engine`(허용 값 제약 텍스트) · `source_types`(텍스트 배열) · `condition`(`JSONB`) · `on_missing`(허용 값 제약 텍스트) · `priority`(허용 값 제약 텍스트) · `group_by`(텍스트) · `updated_at`(타임스탬프·트리거 자동 기록) · (선택)`description`(텍스트). 탐지 작업이 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · [테이블 정의](#테이블-정의) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [PostgreSQL에서 읽기만 하는 것](02_DevSpec.md#postgresql에서-읽기만-하는-것) | G-01 |
+| 탐지 규칙 테이블 | 칸 이름 여덟(팀 결정 D-01): `id` · `name` · `engine` · `source_types` · `condition` · `on_missing` · `priority` · `group_by`. 칸의 타입은 미정(G-06 담당). 탐지 작업이 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [PostgreSQL에서 읽기만 하는 것](02_DevSpec.md#postgresql에서-읽기만-하는-것) | G-01 |
 | 자산 · GeoIP 테이블 | 자산: 관제 대상 자원의 이름과 중요도. 중요도는 글자 값이다(`asset_criticality`가 string). GeoIP: GeoLite2 국가 CSV를 넣고 출발지 주소가 든 대역으로 국가를 찾는다. 둘 다 NiFi 정규화가 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-01 |
 | 차단 IP 목록 테이블 | 자동 해제 뒤에도 행은 남기고 끝나는 시각으로 가린다. NiFi 정규화가 읽는다. 테이블 넷 모두 PostgreSQL에 두고 지우지 않으며 매일의 백업 · 복원에 들어간다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-01 |
 
@@ -89,7 +89,7 @@
 
 | 다시 돌려 볼 것 | 검증용 컴포즈의 결과 |
 |---|---|
-| Kafka 4.3.2 · NiFi 2.13.0 · Elasticsearch 7.10.0-oss · Spark 3.5.1 · Redis 8.2 · PostgreSQL 17이 함께 뜨고 서로 붙는다 | 확인(`37_로컬_재검증_결과.md` 1절) |
+| Kafka 4.3.2 · NiFi 2.13.0 · Elasticsearch 7.10.0-oss · Spark 3.5.1 · Redis 6.2.14 · PostgreSQL 10.13이 함께 뜨고 서로 붙는다 | 확인(`37_로컬_재검증_결과.md` 1절) |
 | 보내는 쪽이 Kafka 바깥 리스너(TLS)로 raw 토픽에 직접 넣고 `acks=all`의 확인을 받는다 | 확인(`37_로컬_재검증_결과.md` 2절) |
 | NiFi 정규화가 raw 토픽 셋을 읽고, 읽은 토픽으로 로그 소스를 정한다. 다른 로그 소스의 본문은 정규화 전 DLQ로 보낸다 | 확인(`38_v0.26_변경기록_1206.md` 3절) |
 | 토픽 자동 생성을 끈 상태에서 기동 절차가 토픽을 만든다(`02-2_Topics.md`) | 확인(`37_로컬_재검증_결과.md` 2절 · `38_v0.26_변경기록_1206.md` 3절 — DLQ 하나 · 토픽 여섯인 구성으로 돌렸다) |
@@ -119,10 +119,10 @@
 
 | 테이블 | 정해진 것 | 미정 — 정하는 사람 | 읽는 쪽 · 쓰는 쪽 |
 |---|---|---|---|
-| 탐지 규칙 | 칸 이름 여덟(팀 결정 D-01): `id` · `name` · `engine` · `source_types` · `condition` · `on_missing` · `priority` · `group_by`. 뜻과 값은 `G-06_DetectEngine.md` [이 기능이 하는 일](G-06_DetectEngine.md#이-기능이-하는-일) | 칸의 타입 — G-06 담당 | 탐지 작업이 읽는다(G-06) |
-| 자산 | 관제 대상 자원(서버 · 계정 등)의 이름과 중요도를 담는다(RQ-7). 중요도는 글자 값이다(ADR-108 — Elasticsearch의 `asset_criticality`가 keyword). 값은 초기 데이터로 넣고 등록 화면은 없다 | 중요도 값의 종류 · 칸 이름 · 칸 타입 — G-04 담당(ADR-102) | NiFi 정규화가 읽는다(G-04). 초기 데이터는 host_value · asset_name · asset_criticality 가 넣는다 |
+| 탐지 규칙 | 칸 아홉(팀 결정 D-01 여덟 + TH-21 `updated_at`, 선택 `description`)과 타입은 `G-06` 결정 기록(`01_detect_rules.sql`)에 정해져 있다: `id`(PK·텍스트) · `name`(텍스트) · `engine`(제약 텍스트) · `source_types`(텍스트 배열) · `condition`(`JSONB`) · `on_missing`(제약 텍스트) · `priority`(제약 텍스트) · `group_by`(텍스트) · `updated_at`(타임스탬프·트리거 자동 기록) · (선택)`description`(텍스트). 뜻과 값은 `G-06_DetectEngine.md` [이 기능이 하는 일](G-06_DetectEngine.md#이-기능이-하는-일) | 없음 (확정 완료) | 탐지 작업이 읽는다(G-06) |
+| 자산 | 관제 대상 자원(서버 · 계정 등)의 이름과 중요도를 담는다(RQ-7). 중요도는 글자 값이다(ADR-108 — Elasticsearch의 `asset_criticality`가 keyword). 값은 초기 데이터로 넣고 등록 화면은 없다 | 중요도 값의 종류 · 칸 이름 · 칸 타입 — G-04 담당(ADR-102) | NiFi 정규화가 읽는다(G-04). 초기 데이터는 G-04가 넣는다 |
 | GeoIP | GeoLite2 국가 CSV를 넣고, 출발지 주소가 든 대역으로 국가를 찾는다(RQ-7) | 칸 · 색인 — G-04 담당. CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 G-04 정하지 못한 것 | NiFi 정규화가 읽는다(G-04) |
-| 차단 IP 목록 | 자동 해제 뒤에도 행은 남기고 끝나는 시각으로 가린다(G-31 · G-10) | [테이블 정의](#테이블-정의)에 정한 칸(주소 · 사유 · 차단/만료 시각 등). 필수 범위에서 누가 채우는지는 G-13 정하지 못한 것 | NiFi 정규화가 읽는다(G-04 · G-13). 대응이 쓴다(G-31 — 고도화) |
+| 차단 IP 목록 | 칸과 타입은 아래 [테이블 정의](#테이블-정의)(`02_enrichment.sql`의 `blocked_ips`)에 정해져 있다. 자동 해제 뒤에도 행은 남기고 끝나는 시각(`ends_at > now()`)으로 가린다(G-31 · G-10) | 칸 정의 완료 — 필수 범위에서 초기 데이터 적재 담당만 G-13에서 정한다 | NiFi 정규화가 읽는다(G-04 · G-13). 대응이 쓴다(G-31 — 고도화) |
 
 ### 정해진 값
 인수조건이 가리키는 이름이다. 재지 않은 값이라 만들면서 바꿀 수 있다. 바꾸면 팀에 알린다.
@@ -138,7 +138,7 @@
 <!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
 ### PostgreSQL 스키마 — 초기화 파일과 차례
 - PostgreSQL의 테이블 전부와 서비스마다의 DB 계정을 이 절에서 정한다. 2026-12-11 팀이 G-07 담당에게 맡겼다.
-- 이 절의 결정과 이유는 공통 결정 기록(`../adr/00_공통_결정기록.md`) ADR-138 ~ ADR-144다.
+- 이 절의 결정과 이유는 공통 결정 기록(`../adr/00_공통_결정기록.md`) ADR-138 ~ ADR-144다. 용도의 저장 값은 ADR-166, 내보내기 계정은 ADR-169가 정한다.
 - 파일은 저장소의 `data/postgres-init/`에 둔다. PostgreSQL 컨테이너는 볼륨이 비어 있을 때 이 폴더의 파일을 이름 차례로 한 번 돌린다.
 - `.sql` 파일은 `ON_ERROR_STOP`으로 돈다. 파일 하나가 실패하면 컨테이너가 멈춘다.
 - `.sh` 파일에는 실행 권한을 준다(`git update-index --chmod=+x`). 실행 권한이 없으면 entrypoint가 source로 읽는다. 그러면 파일 안의 `exit`가 초기화 전체를 끝낸다.
@@ -148,11 +148,11 @@
 |---|---|---|---|
 | `01_detect_rules.sql` | 탐지 규칙 `detect_rules` · 수정 시각 트리거 | G-06 결정 기록 | G-01(칸은 G-06 · G-16 · G-17 · G-25가 계획 회의에서) |
 | `02_enrichment.sql` | 자산 `assets` · GeoIP `geoip` · 차단 IP 목록 `blocked_ips` | 아래 [테이블 정의](#테이블-정의) | G-01 |
-| `03_auth_schema.sh` | 사용자 `users` · 사원인증키 `employee_key` · 가입 시도 `signup_attempts` · 감사 기록 `auth_audit` · 계정 `auth_service` | G-02 [테이블 정의](G-02_Login.md#테이블-정의) | G-02 · G-22 |
+| `03_auth_schema.sh` | 사용자 `users` · 사원인증키 `employee_key` · 가입 시도 `signup_attempts` · 감사 기록 `auth_audit` · 없는 아이디의 로그인 실패 `login_unknown_attempts` · 계정 `auth_service` | G-02 [테이블 정의](G-02_Login.md#테이블-정의) · G-22 [없는 아이디의 실패 수](G-22_Accounts.md#없는-아이디의-실패-수) | G-02 · G-22 |
 | `04_alerts.sql` | 알림 `alerts` · 상태 변경 이력 `alert_history`. G07a-T-001이 S1에 넣는다(10 · 06이 기댄다) | G-07 [알림 테이블 (`alerts`)](G-07_AlertFeed.md#알림-테이블-alerts) | G-07(알림 그룹핑의 열은 G-20) |
 | `05_ground_truth.sql` | 검증 데이터 `ground_truth` | 아래 [테이블 정의](#테이블-정의) | G-14 |
 | `06_responses.sql` | 대응 기록 `responses` · 차단 계정 목록 `blocked_accounts` | 아래 [테이블 정의](#테이블-정의) | G-31 |
-| `10_service_accounts.sh` | 서비스 계정 여섯과 권한 | 아래 [서비스마다의 DB 계정](#서비스마다의-db-계정) | G-01 |
+| `10_service_accounts.sh` | 서비스 계정 일곱과 권한 | 아래 [서비스마다의 DB 계정](#서비스마다의-db-계정) | G-01 |
 | `90_restore.sh` | 전날 덤프의 데이터를 넣는다. 덤프가 없으면 건너뛴다 | 아래 [매일의 복원과 차례](#매일의-복원과-차례) | G-10 |
 | `95_seed_rules.sql` | 처음 넣을 탐지 규칙 | G-06 | G-06 · G-16 · G-17 · G-25 |
 | `96_` 이후 | 자산의 초기 데이터 · GeoIP CSV 넣기 | G-04 | G-04 |
@@ -230,7 +230,7 @@ CREATE INDEX IF NOT EXISTS ix_blocked_ips_ip_ends ON blocked_ips (ip, ends_at);
 - 차단 중인 주소는 `ends_at > now()`인 행이다. 해제해도 행은 지우지 않는다(G-31 · G-10).
 - `response_id`는 외래 키가 아니다. 대응 기록 테이블은 06에서 만들어 02보다 늦다.
 
-사용자의 연속 실패 수(G-22) — `03_auth_schema.sh`에 더한다:
+사용자의 연속 실패 수(G-22) — `03_auth_schema.sh`에 더한다. 없는 아이디의 실패 수 테이블은 G-22 [없는 아이디의 실패 수](G-22_Accounts.md#없는-아이디의-실패-수)에 있다:
 
 ```sql
 ALTER TABLE users ADD COLUMN IF NOT EXISTS fail_count   integer      NOT NULL DEFAULT 0;
@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS ground_truth (
 CREATE INDEX IF NOT EXISTS ix_ground_truth_range ON ground_truth (started_at, ended_at);
 ```
 
-- 용도의 저장 값은 평가용 `eval` · 개발용 `dev` · 시연용 `demo`다.
+- 용도의 저장 값은 평가용 `eval` · 개발용 `dev` · 시연용 `demo`다(ADR-166).
 - 400을 내는 검사는 서비스가 먼저 한다. 제약은 서비스를 거치지 않고 넣은 줄을 막는다.
 
 대응 기록 · 차단 계정 목록(`06_responses.sql`):
@@ -298,13 +298,14 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 
 | 계정 | 쓰는 쪽 | 비밀번호 변수 | 권한 |
 |---|---|---|---|
-| `auth_service` | 인증 서비스 | `AUTH_DB_PASSWORD` | G-02 [G-01과 맞춘 것](G-02_Login.md#g-01과-맞춘-것-2026-12-11-회의)의 권한 표 · 위 G-22 줄 |
+| `auth_service` | 인증 서비스 | `AUTH_DB_PASSWORD` | G-02 [G-01과 맞춘 것](G-02_Login.md#g-01과-맞춘-것-2026-12-11-회의)의 권한 표 · 위 G-22 줄 · `login_unknown_attempts` SELECT · INSERT · UPDATE(G-22) |
 | `detect_job` | 탐지 작업 | `DETECT_DB_PASSWORD` | `detect_rules` SELECT |
 | `nifi_enrich` | NiFi 정규화 | `NIFI_DB_PASSWORD` | `assets` · `geoip` · `blocked_ips` SELECT |
 | `alert_writer` | 알림 처리 작업 | `ALERT_WRITER_DB_PASSWORD` | `alerts` INSERT · SELECT(`id`, `detection_id`) · `alert_history` INSERT · 두 시퀀스 USAGE |
 | `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `detect_rules` SELECT(`id`, `name`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
 | `ml_service` | ML 서비스 | `ML_DB_PASSWORD` | `alerts` SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`) |
 | `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `alerts` · `alert_history` · `detect_rules` SELECT · `ground_truth` SELECT · INSERT · 시퀀스 USAGE |
+| `ml_export` | 학습 데이터 내보내기(G-36 — 사람이 돌린다) | `ML_EXPORT_DB_PASSWORD` | `alerts` · `ground_truth` SELECT |
 
 - 알림 테이블을 세 쪽이 자기 열만 고치는 것(기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다))을 열 단위 UPDATE 권한으로 막는다.
 - `alert_writer`의 SELECT(`detection_id`)는 `ON CONFLICT … DO NOTHING`이 충돌을 보려고 읽는 열이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
@@ -317,6 +318,7 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 **PostgreSQL 17(`postgres:17-alpine` — 17.12)에서 확인한 것.** 10.13에서도 같았다. 위 파일 아홉으로 빈 컨테이너를 띄워 본 결과다(`03`은 G-02 표의 줄을 줄여 넣은 판).
 
 - 계정마다 되는 일과 막히는 일 46가지가 표대로였다. 두 요원이 같이 확인하면 `WHERE status = 'NEW'`로 한 쪽만 바뀌는 것도 봤다.
+- `ml_export`(ADR-169)와 용도의 새 값(ADR-166)은 이 확인 뒤에 바꿔 아직 돌려 보지 않았다.
 - 01 · 02 · 04 · 05 · 06 · 95와 10을 다시 돌려도 결과가 같았다. 10을 다시 돌리면 비밀번호가 바뀌고, 비밀번호가 비면 멈췄다.
 - 데이터만 담은 덤프를 빈 볼륨에 복원하면 건수 · 알림 상태 · 규칙의 `updated_at` · 다음 알림 번호가 이어졌다. 95는 복원된 규칙을 건드리지 않았다(`INSERT 0 0`).
 
@@ -345,7 +347,7 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 
 - "검색 화면"은 R1에서는 Kibana나 Elasticsearch 조회로 본다. 관제 화면의 이벤트 검색(G-08)은 R2다.
 - 무엇으로 확인하는지는 이 스토리 담당이 S1에 정해 Then에 적는다(정하지 못한 것).
-- 테이블 넷은 [테이블 정의](#테이블-정의)에 정해진 칸 이름과 타입대로 생성되었는지 본다.
+- 테이블 넷은 칸 타입이 미정이라 테이블이 있는지만 본다.
 
 ## 태스크
 태스크 표는 스토리 파일에 있다(ADR-123) — `../stories/G-01.md`. 태스크는 스토리 파일의 스토리 번호를 가리킨다.

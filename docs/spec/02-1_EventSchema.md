@@ -86,7 +86,7 @@
 
 - CloudTrail 원본의 `userIdentity.type` 값을 그대로 담는다(예: Root · IAMUser · AssumedRole).
 - 다른 로그 소스에서는 비운다.
-- 루트 계정 사용 규칙(R-003)이 쓰는 값이다.
+- 루트 계정 사용 규칙(R-002)이 쓰는 값이다.
 
 **`src_country`.**
 

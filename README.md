@@ -223,7 +223,7 @@
 | `docs/spec/G-24_WebLog.md` | G-24 Juice Shop 서버의 접속 로그를 Fluent Bit가 초 단위로 보낸다 | 수집 · 정규화 파트 | R2 · 필수 | 3 | G-04 · G-13 · G-12 |
 | `docs/spec/G-25_Threshold.md` | G-25 건수를 세는 규칙이 돈다(스토리 G-25a · G-25b) | 스트림 · 탐지 파트 | R3 · 필수 | 7 | G-06 · G-24 |
 | `docs/spec/G-26_Resilience.md` | G-26 노드가 내려가거나 하나를 다시 배포해도 나머지는 돈다 | 인프라 파트 | R4 · 필수 | 5 | G-03 · G-05 · G-10 |
-| `docs/spec/G-27_ReportStats.md` | G-27 요원이 기간별 통계와 정탐 비율을 본다(스토리 G-27a · G-27b · G-27c) | 백엔드 파트 · 프론트 파트 | R4 · 필수 | 11 | G-19 · G-08 |
+| `docs/spec/G-27_ReportStats.md` | G-27 요원이 기간별 통계와 정탐 비율을 본다(스토리 G-27a · G-27b · G-27c) | 백엔드 파트 · 프론트 파트 | R4 · 필수 | 11 | G-19 · G-08 · G-14 |
 | `docs/spec/G-28_ReportDraft.md` | G-28 요원이 LLM이 쓴 보고서 초안을 받아 확인한다 | 백엔드 파트 · 프론트 파트 | R4 · 필수 | 3 | G-27 |
 | `docs/spec/G-29_Monitor.md` | G-29 운영 상태가 한 화면에 보인다 | 인프라 파트 | R4 · 고도화 | 1 | G-03 |
 | `docs/spec/G-30_Perf.md` | G-30 얼마나 받아내는지 숫자로 안다(스토리 G-30a · G-30b) | 인프라 파트 · 스트림 · 탐지 파트 | R4 · 필수 | 2 | G-05 · G-16 · G-17 · G-07 |

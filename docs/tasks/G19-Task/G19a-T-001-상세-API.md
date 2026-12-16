@@ -15,7 +15,7 @@
 - `evidence.group`은 알림의 `group`에서 값이 빈 키(null · 빈 문자열 · 공백뿐인 글)를 뺀 것이다. 다 빠지면 빈 객체다. G-08이 빈 값 조건을 400으로 거절하기 때문이다
 - `history`는 `alert_history`의 그 알림 줄 전부다. `changed_at`이 이른 것부터 싣는다. `ix_alert_history_alert` 색인을 쓴다
 - 상세는 상태 · 담당 요원 · 상태 변경 이력을 바꾸지 않는다
-- 다른 요원이 담당 요원인 ACK 알림도 200으로 준다. 종결한 알림도 그대로 준다
+- 상태가 ACK이고 담당 요원이 `X-User-Id`가 아니면 404 `NOT_FOUND`다(ADR-118 ④). NEW · 종결한 알림은 누구에게나 준다
 - 없는 번호는 404 `NOT_FOUND`, PostgreSQL에 닿지 못하면 503 `STORE_UNAVAILABLE`이다
 - 상세가 상태를 바꾸지 않는 것은 이 태스크가 만든다. `test_alert_open_closed_keeps_state`는 화면이 확인을 부르지 않는 것까지 보므로 G19a-T-002가 닫는다
 - 시험 준비로 상태 변경 이력 줄을 직접 넣어야 한다. G07a-T-003의 "알림 직접 넣기" 도우미(`tests/acceptance/alert/`)에 이력 넣기를 더한다
@@ -26,6 +26,7 @@
 ## [수용 기준]
 - [ ] `test_alert_detail_has_evidence_query_and_history`
 - [ ] `test_alert_unknown_id_is_404`
+- [ ] `test_alert_detail_of_others_ack_is_404`
 - [ ] `test_alert_detail_includes_probability`
 - [ ] 그 테스트가 만드는 쪽을 깨면 실패하는 것을 한 번 봤다
 - [ ] 내 단위 테스트 통과
@@ -42,5 +43,6 @@
 (빌드는 저장소가 만들어진 뒤 적는다. 인수조건은 `docker compose --profile test run --rm test pytest -k <이름>`으로 돌린다. 돌릴 테스트:)
 test_alert_detail_has_evidence_query_and_history
 test_alert_unknown_id_is_404
+test_alert_detail_of_others_ack_is_404
 test_alert_detail_includes_probability
 ```

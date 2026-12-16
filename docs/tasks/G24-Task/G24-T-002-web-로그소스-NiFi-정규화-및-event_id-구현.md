@@ -9,7 +9,7 @@ G24-T-002 web 로그소스 NiFi 정규화 및 event_id 구현
 
 - 파트: 수집 · 정규화 파트
 - 담당: 황인찬
-- 선행: G-04a · G-05a · T-015
+- 선행: G-04a · G-05a · G24-T-001
 - 브랜치: feature/G24-T-002-web-normalization
 - 닫는 인수조건:
   - test_collect_web_same_line_twice_is_two_events
@@ -45,7 +45,7 @@ web 로그 소스의 정규화 규칙을 정의하고 구현한다.
 | host | 필수 | 로그 발생 호스트 |
 | message | 필수 | 로그 메시지 |
 | raw | 필수 | 원본 로그 줄 |
-| action | 선택 | 이벤트 행위 (`login`, `failure` 등) |
+| action | 선택 | 이벤트 행위 (allow, deny, success, failure) |
 | src_ip | 선택 | 요청을 보낸 클라이언트 IP 주소 |
 
 - 필수 필드 8개는 항상 포함한다.
@@ -96,7 +96,7 @@ HTTP Method, Request Path, Response Status를 조합하여 로그인 실패 여�
 
 - **로그인 요청 판별 조건:** HTTP Method가 `POST`이고, Request Path가 `/rest/user/login`인 요청
 - **로그인 실패 (`action: "failure"`):** 위 로그인 요청 조건을 만족하면서 Response Status가 `401`인 경우
-- **로그인 성공 (`action: "login"`):** 위 로그인 요청 조건을 만족하면서 Response Status가 `200`인 경우
+- **로그인 성공 (`action: "success"`):** 위 로그인 요청 조건을 만족하면서 Response Status가 `200`인 경우
 - **일반 HTTP 오류와 구분:**
   - `/rest/user/login`이 아닌 다른 경로의 `401` 응답은 로그인 실패로 분류하지 않는다.
   - 일반적인 `4xx`·`5xx` 응답 및 로그인 요청의 `403` 응답은 별도 정책 확정 전까지 로그인 실패로 자동 분류하지 않는다.
@@ -137,7 +137,7 @@ HTTP Method, Request Path, Response Status를 조합하여 로그인 실패 여�
 
 통과 기준:
 - `POST /rest/user/login` + `401` → `action="failure"` 포함
-- `POST /rest/user/login` + `200` → `action="login"` 포함
+- `POST /rest/user/login` + `200` → `action="success"` 포함
 - 타 경로 `401` → `action="failure"` 미분류
 - `src_ip` 미존재 로그 → `src_ip` 키 생략(`null`/빈 문자열 미생성), 필수 8개 + 선택 2개 외 필드 없음
 

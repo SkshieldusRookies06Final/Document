@@ -13,10 +13,10 @@
 - `verdict`는 `TRUE_POSITIVE` · `FALSE_POSITIVE` · `BENIGN` 가운데 하나다(`02-3_Alert.md`)
 - `memo`가 없거나 공백뿐이면 비어 있는 것으로 본다
 - 판정이나 메모가 없거나 판정이 허용 값이 아니면 400 `INVALID_PARAM`이다. 상태는 바뀌지 않는다
-- `UPDATE alerts SET status = 'CLOSED', verdict = ?, updated_at = now() WHERE id = ? AND status = 'ACK'` 하나로 바꾼다
+- `UPDATE alerts SET status = 'CLOSED', verdict = ?, updated_at = now() WHERE id = ? AND status = 'ACK' AND assignee_id = ?`(마지막 값은 `X-User-Id`) 하나로 바꾼다
 - 같은 트랜잭션에서 `alert_history`에 한 줄(ACK → CLOSED · 메모 · 바꾼 사람은 요청한 요원)을 쓴다
 - 바뀐 행에 따른 응답은 확인과 같다(1이면 200과 바뀐 뒤의 상세, 0이면 409 또는 404)
-- 담당 요원이 아닌 요원이 불러도 막지 않는다
+- 담당 요원이 아닌 요원이 부르면 바뀐 행이 0이라 409다. 그 거절의 시험은 G19d-T-001이 묶는다
 - 상태와 열의 관계는 `ck_alerts_status_columns`가 한 번 더 본다
 
 ## [목표]

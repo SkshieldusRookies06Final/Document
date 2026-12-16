@@ -16,7 +16,7 @@
 | 미종결 알림에 건수 더하기 | G-20 — `G-20_OpenAlert.md:95` | G-20(`test_detect_repeat_merges_into_open_alert` · `test_detect_update_keeps_first_source_after_restart` · `test_detect_acked_alert_still_merges` · `test_alert_update_changes_count_only`) |
 | 닫힌 행에는 건수를 더하지 않는다(더하기와 종결의 조건) | G-20 — `G-20_OpenAlert.md:127` | 종결과 더하기가 겹칠 때를 보는 행은 G-20에 있다 |
 | 처음 로그 소스 지키기 | G-20 — `G-20_OpenAlert.md:96` | G-20(`test_detect_update_keeps_first_source_after_restart`) |
-| 알림 처리 작업 체크포인트 | G-07 — `G-07_AlertFeed.md:295` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
+| 알림 처리 작업 체크포인트 | G-07 — `G-07_AlertFeed.md:296` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
 | 탐지 작업 체크포인트를 두는 곳 | G-06 — `G-06_DetectEngine.md:287` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
 | 바깥 리스너 TLS와 인증서 고정 | G-03 — `G-03_CloudSkeleton.md:130` | G-13(`test_collect_plain_connection_is_rejected`) |
 | 수집 엔드포인트 주소 제한 | G-03 — `G-03_CloudSkeleton.md:143` | G-13(`test_collect_rejects_unlisted_sender`) |
@@ -33,8 +33,8 @@
 | PostgreSQL 테이블 넷의 스키마(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록) | G-01 — `G-01_Skeleton.md:112` | G-01(`test_ops_compose_creates_tables_and_auth_service`) — 테이블이 있는지만 본다 — 칸을 쓰는 행은 G-06 · G-04 · G-31에 있다 |
 | 탐지 규칙 테이블의 칸(D-01의 여덟 이름) | G-06 — `G-06_DetectEngine.md:162` (같이: G-01) | G-06(`test_detect_new_rule_row_needs_no_code_change`) · G-16(`test_detect_invalid_rule_row_is_excluded`) |
 | 데이터 보강(자산 · 출발지 국가 · 차단 IP 목록) | G-04 — `G-04_CollectCloudTrail.md:107` | G-04(`test_normalize_enriches_asset_geo_blocklist`) |
-| 알림의 정탐 확률 열(ML 서비스만 쓴다) | G-36 — `G-36_MLProbability.md:96` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only`) |
-| 담당 요원(알림을 연 요원 · `assignee_id`) | G-19 — `G-19_AlertReview.md:140` (같이: G-07) | G-07(`test_alert_list_shows_acked_only_to_assignee`) · G-19(`test_alert_reopen_by_assignee_adds_no_history`) |
+| 알림의 정탐 확률 열(ML 서비스가 넘기고 알림 서비스가 저장한다) | G-36 — `G-36_MLProbability.md:96` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only`) |
+| 담당 요원(알림을 연 요원 · `assignee_id`) | G-19 — `G-19_AlertReview.md:140` (같이: G-07) | G-07(`test_alert_list_shows_acked_only_to_assignee`) · G-19(`test_alert_reopen_by_assignee_adds_no_history` · `test_alert_close_by_non_assignee_is_409`) |
 
 ## 주인이 없는 사실 (0행)
 
@@ -47,17 +47,17 @@
 
 | 이름 | 값 | 정의 스토리(표의 줄) | 쓰는 곳 | 인수조건 행이 쓰는 스토리 |
 |---|---|---|---|---|
-| `alert_evidence_window_minutes` | 30 — 근거를 여는 시간 구간의 반폭 | G-19(R3) — `G-19_AlertReview.md:188` | — | 없음 |
-| `alert_save_retry` | 3 | G-07(R2) — `G-07_AlertFeed.md:307` | 01_PRD.md · 02-2_Topics.md · G-20 | G-07 |
-| `alert_stream_heartbeat_seconds` | 15 — 알림이 없을 때 스트림에 빈 줄을 보내는 주기 | G-07(R2) — `G-07_AlertFeed.md:311` | — | 없음 |
-| `alert_stream_poll_seconds` | 1 — 알림 서비스가 새 알림을 찾는 주기 | G-07(R2) — `G-07_AlertFeed.md:310` | — | 없음 |
-| `alert_stream_reconnect_seconds` | 3 — 스트림이 끊긴 화면이 다시 연결하기까지 기다리는 시간 | G-07(R2) — `G-07_AlertFeed.md:312` | — | 없음 |
-| `alert_stream_target_seconds` | 3 — 화면 전달 목표 | G-07(R2) — `G-07_AlertFeed.md:309` | 02_DevSpec.md · GOALS.md | G-07 |
-| `alert_summary_window_minutes` | 60 — 요약의 "최근" 시간 창 | G-07(R2) — `G-07_AlertFeed.md:306` | — | G-07 |
-| `alert_writer_trigger_seconds` | 1 — 알림 처리 작업의 마이크로배치 주기 | G-07(R2) — `G-07_AlertFeed.md:308` | — | 없음 |
+| `alert_evidence_window_minutes` | 30 — 근거를 여는 시간 구간의 반폭 | G-19(R3) — `G-19_AlertReview.md:191` | — | 없음 |
+| `alert_save_retry` | 3 | G-07(R2) — `G-07_AlertFeed.md:308` | 01_PRD.md · 02-2_Topics.md · G-20 | G-07 |
+| `alert_stream_heartbeat_seconds` | 15 — 알림이 없을 때 스트림에 빈 줄을 보내는 주기 | G-07(R2) — `G-07_AlertFeed.md:312` | — | 없음 |
+| `alert_stream_poll_seconds` | 1 — 알림 서비스가 새 알림을 찾는 주기 | G-07(R2) — `G-07_AlertFeed.md:311` | — | 없음 |
+| `alert_stream_reconnect_seconds` | 3 — 스트림이 끊긴 화면이 다시 연결하기까지 기다리는 시간 | G-07(R2) — `G-07_AlertFeed.md:313` | — | 없음 |
+| `alert_stream_target_seconds` | 3 — 화면 전달 목표 | G-07(R2) — `G-07_AlertFeed.md:310` | 02_DevSpec.md · GOALS.md | G-07 |
+| `alert_summary_window_minutes` | 60 — 요약의 "최근" 시간 창 | G-07(R2) — `G-07_AlertFeed.md:307` | — | G-07 |
+| `alert_writer_trigger_seconds` | 1 — 알림 처리 작업의 마이크로배치 주기 | G-07(R2) — `G-07_AlertFeed.md:309` | — | 없음 |
 | `asset_criticality` | string / 선택 | G-04(R2) — `G-04_CollectCloudTrail.md:247` | 01_PRD.md · 02-1_EventSchema.md · 02_DevSpec.md · G-01 · G-05 · README.md | G-04 |
 | `asset_name` | string / 선택 | G-04(R2) — `G-04_CollectCloudTrail.md:246` | 01_PRD.md · 02-1_EventSchema.md · 02_DevSpec.md · G-05 · README.md | G-04 |
-| `auth_audit` | INSERT · SELECT | G-02(R1) — `G-02_Login.md:138` | G-01 · G-22 | 없음 |
+| `auth_audit` | INSERT · SELECT | G-02(R1) — `G-02_Login.md:138` | 02_DevSpec.md · DB_ERD.md · G-01 · G-22 | 없음 |
 | `auth_fail_limit` | 5 | G-22(R3) — `G-22_Accounts.md:71` | — | G-22 |
 | `auth_lock_minutes` | 15 | G-22(R3) — `G-22_Accounts.md:72` | — | G-22 |
 | `auth_password_max` | 64 | G-02(R1) — `G-02_Login.md:239` | — | 없음 |
@@ -85,7 +85,7 @@
 | `detect_r102_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:127` | G-15 | G-25 |
 | `detect_rules_db_unreachable` | 규칙 DB에 닿지 못할 때 내는 경보 이름. 그동안에는 직전에 읽은 규칙 | G-06(R2) — `G-06_DetectEngine.md:303` | — | 없음 |
 | `detection_id` | SHA-256 16진수 64자 | G-07(R2) — `G-07_AlertFeed.md:180` | 01_PRD.md · 02-1_EventSchema.md · 02-2_Topics.md · 02-3_Alert.md · 02_DevSpec.md · G-01 · G-06 · G-10 · G-20 · G-21 · G-23 · G-25 · G-36 · README.md | G-06 · G-07 |
-| `employee_key` | SELECT · INSERT · UPDATE / 기동할 때 키 행 하나를 | G-02(R1) — `G-02_Login.md:136` | G-01 | G-02 |
+| `employee_key` | SELECT · INSERT · UPDATE / 기동할 때 키 행 하나를 | G-02(R1) — `G-02_Login.md:136` | 02_DevSpec.md · DB_ERD.md · G-01 | G-02 |
 | `gotestwaf_max_rps` | 2 | G-18(R3) — `G-18_GoTestWaf.md:211` | — | G-18 |
 | `gotestwaf_random_delay_ms` | 미정 — 담당이 정한다 | G-18(R3) — `G-18_GoTestWaf.md:209` | — | G-18 |
 | `gotestwaf_send_delay_ms` | 미정 — 담당이 정한다 | G-18(R3) — `G-18_GoTestWaf.md:208` | — | G-18 |
@@ -108,14 +108,14 @@
 | `replay_control_account_prefix` | 98 | G-15(R3) — `G-15_Replay.md:266` | — | G-15 |
 | `replay_control_actor_prefix` | replay-ctrl- | G-15(R3) — `G-15_Replay.md:264` | — | G-15 |
 | `replay_resume_limit` | 1시간. 저장한 파일로 다시 시작할 수 있는 시간. 리플레이를 시작한 시 | G-15(R3) — `G-15_Replay.md:267` | — | G-15 |
-| `report_bucket_minutes` | 60 — 요청으로 바꾸지 않는다 | G-27(R4) — `G-27_ReportStats.md:134` | — | G-27 |
+| `report_bucket_minutes` | 60 — 요청으로 바꾸지 않는다 | G-27(R4) — `G-27_ReportStats.md:135` | — | G-27 |
 | `report_llm_timeout_seconds` | 30 — LLM 응답을 기다리는 상한 | G-28(R4) — `G-28_ReportDraft.md:95` | — | 없음 |
-| `report_max_range_days` | 7 | G-27(R4) — `G-27_ReportStats.md:133` | G-28 · GOALS.md | G-27 |
-| `response_block_hours` | 24 | G-31(R4) — `G-31_BlockAddress.md:170` | 01_PRD.md · 02_DevSpec.md · G-10 | G-31 |
+| `report_max_range_days` | 7 | G-27(R4) — `G-27_ReportStats.md:134` | G-28 · GOALS.md | G-27 |
+| `response_block_hours` | 24 | G-31(R4) — `G-31_BlockAddress.md:171` | 01_PRD.md · 02_DevSpec.md · G-10 | G-31 |
 | `search_max_range_days` | 7 | G-08(R2) — `G-08_Search.md:150` | 02_DevSpec.md · G-19 | G-08 |
 | `search_page_max` | 20 — 한 쪽의 건수. 요청으로 바꾸지 않는다. 목록 응답 상한 | G-08(R2) — `G-08_Search.md:151` | GOALS.md | G-08 |
 | `search_result_window` | 10000 — 쪽을 넘겨 닿을 수 있는 건수의 상한 | G-08(R2) — `G-08_Search.md:152` | — | G-08 |
-| `signup_attempts` | SELECT · INSERT · UPDATE / 틀린 횟수를 세고 0으로 | G-02(R1) — `G-02_Login.md:137` | G-01 | 없음 |
+| `signup_attempts` | SELECT · INSERT · UPDATE / 틀린 횟수를 세고 0으로 | G-02(R1) — `G-02_Login.md:137` | 02_DevSpec.md · DB_ERD.md · G-01 | 없음 |
 | `signup_block_minutes` | 15 | G-02(R1) — `G-02_Login.md:243` | 02_DevSpec.md | 없음 |
 | `signup_fail_limit` | 5 | G-02(R1) — `G-02_Login.md:242` | 02_DevSpec.md | G-02 |
 | `skeleton_visible_seconds` | 60 | G-01(R1) — `G-01_Skeleton.md:132` | G-03 · GOALS.md | G-01 · G-03 |

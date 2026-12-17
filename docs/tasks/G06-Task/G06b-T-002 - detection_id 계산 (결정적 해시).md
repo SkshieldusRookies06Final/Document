@@ -2,7 +2,7 @@
 
 **담당:** 손인선 · **목표:** G-06b · **에픽:** RQ-11 단일 이벤트 탐지 엔진 · **브랜치:** `feature/G-06b-detect-engine`(스토리 브랜치) · **스프린트:** S? · 1일 · **선행:** B-T-001(matched_rules 조립)
 
-**커밋하는 곳:** 스토리 브랜치에 바로 커밋한다 — 태스크 브랜치 · 태스크 PR은 만들지 않는다(ADR-158) · **커밋:** 제목 `[T-002] detection_id 계산`, 본문 끝 `스토리: G-06b` · `refs #일감번호`(Redmine 태스크 일감) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
+**커밋하는 곳:** 스토리 브랜치에 바로 커밋한다 — 태스크 브랜치 · 태스크 PR은 만들지 않는다(ADR-158) · **커밋:** 제목 `[G06b-T-002] detection_id 계산`, 본문 끝 `스토리: G-06b` · `refs #일감번호`(Redmine 태스크 일감) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
 
 ## [배경]
 (`docs/spec/G-06_DetectEngine.md` · `02-3_Alert.md` "detection_id" + ADR detection_id 바이트 형식 결정)
@@ -29,6 +29,6 @@
 
 ## [확인 명령]
 ```
-# 레포 루트에서 spark/로 들어가 실행한다(Windows · Linux 공통)
+# 레포 루트에서 spark/로 들어가 실행한다(WSL2 · Linux)
 cd spark && sbt "detectJob / testOnly *DetectionIdSpec"
 ```

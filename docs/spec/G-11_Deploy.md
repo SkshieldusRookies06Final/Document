@@ -83,7 +83,7 @@
 ### 언제 배포하고 언제 검사하나 (`../../깃허브_운영_규칙.md`)
 브랜치는 Git-flow다.
 
-- 자동 배포는 `main`에 들어갈 때만 돈다. `main`에는 매주 통합본(`release/S00`)과 급한 수정(`hotfix/*`)만 들어온다.
+- 자동 배포는 `main`에 들어갈 때만 돈다. `main`에는 매주 통합본(`develop/S00`)과 급한 수정(`hotfix/*`)만 들어온다.
 - `develop`에 들어가는 것은 배포하지 않는다.
 - 자동 검사는 모든 PR에서 돈다.
 - fork에서 온 PR에는 비밀 값이 넘어오지 않는다. 그래서 검사는 비밀 값 없이 돌게 짠다.
@@ -97,7 +97,7 @@
 해당 없음 — 엔드포인트가 없는 스토리다.
 
 ## 규칙
-- **브랜치 및 트리거:** 모든 PR에서 비밀 값 없이 단위·정적 검사 워크플로우가 실행되며, 검사가 실패하면 `main` 병합 및 배포 단계 진입을 차단한다. 자동 배포는 `main` 브랜치 병합(`release/*`, `hotfix/*`) 시 변경된 서비스 폴더 경로 조건(`paths`)에 따라 해당 서비스만 빌드·푸시한다.
+- **브랜치 및 트리거:** 모든 PR에서 비밀 값 없이 단위·정적 검사 워크플로우가 실행되며, 검사가 실패하면 `main` 병합 및 배포 단계 진입을 차단한다. 자동 배포는 `main` 브랜치 병합(`develop/*`, `hotfix/*`) 시 변경된 서비스 폴더 경로 조건(`paths`)에 따라 해당 서비스만 빌드·푸시한다.
 - **클러스터 운영 시간 연동:** GitHub Actions는 OIDC IAM Role로 인증하며, 평일 `09:30~17:30` 외 클러스터가 종료된 시간대에는 ECR 이미지(`git-<short-sha>`) 푸시까지만 완료하고 EKS 배포 스텝은 정상 건너뜀(`Skipped`) 처리한다.
 - **무중단 배포 (G-11b):** 서비스 Deployment는 `RollingUpdate(maxUnavailable: 0, maxSurge: 1)`, AWS Load Balancer Controller `Pod Readiness Gate`, `preStop` 슬립(`10초`)을 적용한다. 이벤트 검색 서비스(`GET /events`) 배포 중 `deploy_probe_interval_seconds`(1초) 간격으로 조회 요청을 보낼 때 실패 응답(`5xx` 또는 연결 오류)은 `0건`이어야 한다.
 - **배포 상한 시간:** `kubectl rollout status` 대기 상한은 `deploy_rollout_timeout_seconds`(300초)로 제한한다.

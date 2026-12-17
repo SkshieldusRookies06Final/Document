@@ -3,9 +3,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-11a · 에픽: RQ-43 자동 배포 · 브랜치: 인프라-G11a-T-001-GitHub-Actions-OIDC-경로별-CI-CD-구축 · 스프린트: S2 · 선행: G-03 · G-08a
+담당: 황인찬 · 목표: G-11a · 에픽: RQ-43 자동 배포 · 브랜치: `feature/G-11a-deploy` · 스프린트: S2 · 선행: G-03 · G-08a
 
-만드는 곳 → PR 보내는 곳: feature/G-11a → feature/G-11a
+만드는 곳 → PR 보내는 곳: `feature/G-11a-deploy` → `develop`
 커밋: 제목 [G11a-T-001] GitHub Actions OIDC 경로별 CI/CD 구축, 본문 끝 스토리: G-11a
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 

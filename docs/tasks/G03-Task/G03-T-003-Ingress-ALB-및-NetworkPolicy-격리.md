@@ -1,8 +1,8 @@
 # G03-T-003 — Ingress ALB 및 NetworkPolicy 격리
 
-**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `인프라-G03-T-003-Ingress-ALB-및-NetworkPolicy-격리` · **스프린트:** S1 (1일) · **선행:** G03-T-002 · G-02d
+**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `feature/G-03-cloud-skeleton` · **스프린트:** S1 (1일) · **선행:** G03-T-002 · G-02d
 
-**만드는 곳 → PR 보내는 곳:** `feature/G-03` → 같은 곳 · **커밋:** 제목 `[G03-T-003] 관제 화면 ALB Ingress HTTPS 노출 및 VPC CNI NetworkPolicy 격리`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
+**만드는 곳 → PR 보내는 곳:** `feature/G-03-cloud-skeleton` → `develop` · **커밋:** 제목 `[G03-T-003] 관제 화면 ALB Ingress HTTPS 노출 및 VPC CNI NetworkPolicy 격리`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
 
 ## [배경]
 - **관제 화면 ALB 및 서비스 격리:** 관제 화면과 게이트웨이만 ALB Ingress(ACM에 사전 등록한 자체 서명 인증서 적용, HTTPS 종단)로 노출한다. 인증 서비스 등 백엔드 서비스 넷은 `ClusterIP`와 VPC CNI `NetworkPolicy`로 게이트웨이 파드의 인바운드만 허용한다.

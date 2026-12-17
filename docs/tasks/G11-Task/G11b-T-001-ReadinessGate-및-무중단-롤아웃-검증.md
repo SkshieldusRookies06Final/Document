@@ -2,9 +2,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-11b · 에픽: RQ-42 무중단 배포 · 브랜치: 인프라-G11b-T-001-ReadinessGate-및-무중단-롤아웃-검증 · 스프린트: S2 · 선행: G-11a
+담당: 황인찬 · 목표: G-11b · 에픽: RQ-42 무중단 배포 · 브랜치: `feature/G-11b-deploy` · 스프린트: S2 · 선행: G-11a
 
-만드는 곳 → PR 보내는 곳: feature/G-11b → feature/G-11b
+만드는 곳 → PR 보내는 곳: `feature/G-11b-deploy` → `develop`
 커밋: 제목 [G11b-T-001] ReadinessGate 및 무중단 롤아웃 검증, 본문 끝 스토리: G-11b
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 

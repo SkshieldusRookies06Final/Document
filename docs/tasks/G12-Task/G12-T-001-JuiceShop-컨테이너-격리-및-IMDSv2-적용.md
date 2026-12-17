@@ -3,9 +3,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: 인프라-G12-T-001-JuiceShop-컨테이너-격리-및-IMDSv2-적용 · 스프린트: S2 · 선행: G-03
+담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: `feature/G-12-target-vpc` · 스프린트: S2 · 선행: G-03
 
-만드는 곳 → PR 보내는 곳: feature/G-12 → feature/G-12
+만드는 곳 → PR 보내는 곳: `feature/G-12-target-vpc` → `develop`
 커밋: 제목 [G12-T-001] Juice Shop 컨테이너 격리 및 IMDSv2 적용, 본문 끝 스토리: G-12
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 

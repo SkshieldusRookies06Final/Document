@@ -10,7 +10,8 @@ G24-T-002 web 로그소스 NiFi 정규화 및 event_id 구현
 - 파트: 수집 · 정규화 파트
 - 담당: 황인찬
 - 선행: G-04a · G-05a · G24-T-001
-- 브랜치: feature/G24-T-002-web-normalization
+- 브랜치: `feature/G-24-web-log`
+- 만드는 곳 → PR 보내는 곳: `feature/G-24-web-log` → `develop`
 - 닫는 인수조건:
   - test_collect_web_same_line_twice_is_two_events
 

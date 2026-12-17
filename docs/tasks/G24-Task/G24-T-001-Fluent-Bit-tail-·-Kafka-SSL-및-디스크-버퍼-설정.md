@@ -22,7 +22,8 @@ G24-T-001 Fluent Bit tail · Kafka SSL 및 디스크 버퍼 설정
 
 \- 선행: G-12 · G-13a
 
-\- 브랜치: feature/G24-T-001-fluentbit-kafka
+\- 브랜치: `feature/G-24-web-log`
+- 만드는 곳 → PR 보내는 곳: `feature/G-24-web-log` → `develop`
 
 \- 닫는 인수조건:
 

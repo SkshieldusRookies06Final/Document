@@ -32,7 +32,7 @@ G30a-T-001 단계별 부하 발송 및 event\_id 유실·지연 측정기
 
 닫는 인수조건 | test\_load\_sustained\_rate\_has\_no\_loss
 
-브랜치 | feature/G30a-T-001-load-measurement
+브랜치 | `feature/G-30a-perf` 
 
 
 
@@ -409,42 +409,4 @@ Then
 \- 구현 및 시험 결과를 PR에 첨부한다.
 
 
-
-2\. G30b 7일 범위 이벤트 검색 p95 응답 측정
-
-
-
-파일: docs/tasks/G30-Task/G30b-T-001-k6-7일범위-이벤트검색-p95-응답측정.md
-
-
-
-작성
-
-
-
-G30b-T-001 k6 7일 범위 이벤트 검색 p95 응답 측정
-
-
-
-목표: G-30b
-
-
-
-| 항목 | 내용 |
-
-|---|---|
-
-| 태스크 ID | G30a-T-001 |
-
-| 스토리 | G-30a |
-
-| 담당 파트 | 인프라 · 스트림 · 탐지 파트 |
-
-| 담당자 | 황인찬 |
-
-| 선행 작업 | G-05a · G-16a · G-16b · G-17a · G-17b · G-07a |
-
-| 닫는 인수조건 | test\_load\_sustained\_rate\_has\_no\_loss |
-
-| 브랜치 | feature/G30a-T-001-load-sustained-rate |
 

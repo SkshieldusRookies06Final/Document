@@ -3,9 +3,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-26 · 에픽: RQ-39 서비스 독립성(장애 격리) · 브랜치: 인프라-G26-T-001-PodAntiAffinity-및-스팟부족-온디맨드-전환 · 스프린트: S4 · 선행: G-03 · G-10
+담당: 황인찬 · 목표: G-26 · 에픽: RQ-39 서비스 독립성(장애 격리) · 브랜치: `feature/G-26-resilience` · 스프린트: S4 · 선행: G-03 · G-10
 
-만드는 곳 → PR 보내는 곳: feature/G-26 → feature/G-26
+만드는 곳 → PR 보내는 곳: `feature/G-26-resilience` → `develop`
 커밋: 제목 [G26-T-001] PodAntiAffinity 및 스팟 부족 온디맨드 전환, 본문 끝 스토리: G-26
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 

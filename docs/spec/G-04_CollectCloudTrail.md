@@ -362,6 +362,7 @@
 | `user` | `userIdentity`에서 차례로 처음 값이 있는 것: `arn` → `invokedBy` → `userName` → `principalId` → `accountId` | 다 없으면 null |
 | `http_method` · `url_path` · `url_query` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
 
+- 정규화 이벤트에는 필드 24개를 항상 싣는다. 값이 없거나 넣지 않는 필드는 null이다.
 - `user`는 기록의 모양마다 값이 있는 칸이 다르다. IAM 사용자 · 역할 · 루트는 `arn`, AWS 서비스가 스스로 한 일은 `invokedBy`(예: `ec2.amazonaws.com`)에 남는다.
 - 다른 계정에서 한 일은 `principalId`에 남는다. 콘솔 로그인에 실패한 IAM 사용자 기록은 `arn`이 없어 `userName`에 남는다. 없는 사용자면 `HIDDEN_DUE_TO_SECURITY_REASONS`다.
 - 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. 행위 계정으로 묶는 CloudTrail 규칙은 `user` 값으로 알림을 묶는다(G-16).

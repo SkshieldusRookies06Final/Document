@@ -14,10 +14,19 @@
 - **스토리 브랜치 밖의 태스크 하나** — 태스크는 스토리 브랜치(`feature/G-00a-이름`)에 바로 커밋한다(ADR-158 · ADR-160). G07a-T-001은 "G-01이 닫히기 전에 `develop`에 있어야 한다"는 까닭으로 `develop`에서 `chore/G07a-T-001-alert-table`을 만들어 `develop`으로 PR을 낸다고 적혀 있다. G-07 담당이 이 예외를 그대로 둘지 정한다.
 - **G-19의 이름이 깨진 태스크 파일 둘** — `G19a-T-001-#Uc0c1#Uc138-API.md` · `G19a-T-002-#Uc0c1#Uc138-#Ud654#Uba74.md`가 `G19a-T-001-상세-API.md` · `G19a-T-002-상세-화면.md`와 함께 있고 내용이 한 줄 다르다. G-19 담당이 어느 쪽을 남길지 정한다.
 
+### 스키마 다섯 (2026-12-17 — ADR-173)
+테이블 14개를 스키마 다섯으로 나눈다(기본 설계서 [테이블의 주인](spec/02_DevSpec.md#테이블의-주인)). 아래 문서의 SQL과 권한은 아직 `public` 하나를 전제로 한다. 각 담당이 맞춘다.
+
+- **G-01의 초기화 파일과 계정** — 파일 표에 `00_schemas.sql`을 더하고 01 · 02 · 05 · 06의 테이블 이름에 스키마를 붙인다. 계정 표에 들어갈 수 있는 스키마와 기본 스키마를 더한다. "`public` 스키마의 CREATE를 거둔다"도 맞춘다. 바꾼 파일로 "PostgreSQL 17에서 확인한 것"을 다시 돌린다. G-01 담당이 맞춘다.
+- **G-01의 초기화 파일이 있는 저장소** — `infra`의 G-01 브랜치(`Z-Login/modern-nifi/data/postgres-init/`)에 01 ~ 06과 10이 있다. DB 초기화는 `backend`에 둔다(ADR-153). 인증 테이블 파일도 `infra`의 `03_auth_schema.sql`과 명세의 `03_auth_schema.sh`로 갈려 있다. G-01 담당과 G-02 담당이 하나로 정한다.
+- **G-10의 백업과 복원** — 스크립트가 테이블 정의까지 담는 `pg_dump`를 쓴다. 초기화 파일이 만든 DB에는 복원되지 않는다. 데이터만 담는 방식(ADR-139)으로 맞추고, 알림 건수를 세는 SQL은 `alert.alerts`로 쓴다. 건수 조회가 실패하면 0건으로 적지 말고 백업을 멈춘다. 명세의 `.sql.gz` · G10-T-003의 SQL도 맞춘다. G-10 담당이 맞춘다.
+- **G-02 · G-22의 테이블과 권한** — SQL과 권한 표를 `auth` 스키마로 바꾼다. 결정 25의 선택지 ②(`auth_service`가 쓸 스키마를 따로 만든다)를 고르지 않은 까닭이 ADR-173과 맞지 않는다. G02a-T-001도 맞춘다. G-02 담당이 맞춘다.
+- **G-07의 스키마 파일** — `04_alerts.sql`의 테이블 이름에 `alert`를 붙이고 `alert_service`가 읽는 규칙 테이블을 `detect.detect_rules`로 적는다. G07a-T-001도 맞춘다. G-07 담당이 맞춘다.
+- **다른 스키마를 읽는 곳** — G-04 · G-13의 차단 IP 목록은 `alert.blocked_ips`, G-14 · G-28의 규칙은 `detect.detect_rules`, G-36의 내보내기는 `alert.alerts` · `report.ground_truth`다. G-04의 초기 데이터(96 · 97)는 `enrich.assets` · `enrich.geoip`에 넣는다. 각 담당이 맞춘다.
+
 ### 테이블의 주인과 내부 API (2026-12-16 — ADR-172)
 서비스는 자기 역할의 테이블만 직접 쓴다(기본 설계서 [테이블의 주인](spec/02_DevSpec.md#테이블의-주인)). 아래 문서는 아직 ADR-143대로 직접 읽고 쓴다고 적는다. 각 담당이 맞춘다.
 
-- **G-01의 계정 표** — [서비스마다의 DB 계정](spec/G-01_Skeleton.md#서비스마다의-db-계정)에서 `ml_service` 행과 `ML_DB_PASSWORD`를 뺀다. `report_service`는 `ground_truth` SELECT · INSERT · 시퀀스 USAGE와 `detect_rules` SELECT(`id`, `name`)만 남긴다. `alert_service`의 UPDATE에 `ml_probability`를 더한다. 표 아래의 "세 쪽이 자기 열만"과 "보고·검증 서비스는 … 직접 읽는다" 두 줄도 고친다. 권한을 바꾼 뒤 "확인한 것 46가지"를 다시 돌린다. 초기화 파일 표의 "서비스 계정 일곱"은 `ml_service`를 빼면 맞다. G-01 담당이 맞춘다.
 - **G-03의 서비스 사이 접근** — NetworkPolicy가 게이트웨이에서 오는 요청만 받게 해 알림 서비스의 내부 API도 막힌다. 여는 방법을 G-07 담당과 정하고 명세 · `stories/G-03.md`에 적는다. `test_ops_service_reachable_only_from_gateway`가 그대로 맞는지도 본다. G-03 담당이 정한다.
 - **G-14의 규칙 확인** — `detect_rules`를 읽는 것은 예외로 그대로다. 권한이 `id` · `name` 두 열로 준다. 명세 · 결정 기록 · G14a-T-001 · G14b-T-002가 G-01 307행을 가리키는 곳을 G-14 담당이 맞춘다.
 - **G-21의 알림 읽기** — 명세 · `stories/G-21a.md` · `stories/G-21c.md` · G21a-T-001 · G21c-T-002의 "`report_service`로 직접 읽는다"를 기간별 알림 내부 API로 바꾼다. 내부 API가 주는 값으로 모자라지 않는지 답한다. G-21 담당이 맞춘다.

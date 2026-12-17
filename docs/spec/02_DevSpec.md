@@ -1093,23 +1093,32 @@ PostgreSQL에 두는 것:
 ### 테이블의 주인
 이 절과 닿는 스토리: G-01 · G-02 · G-04 · G-06 · G-07 · G-14 · G-19 · G-21 · G-22 · G-27 · G-28 · G-31 · G-36
 
-PostgreSQL은 하나이고 테이블마다 주인인 역할이 하나다. 서비스는 자기 역할의 테이블만 직접 쓴다(ADR-172).
+PostgreSQL 서버와 DB는 하나이고, 테이블을 역할마다 스키마 하나씩 다섯으로 나눈다(ADR-173). 서비스는 자기 역할의 테이블만 직접 쓴다(ADR-172).
 
-| 역할 | 주인 | 테이블 |
-|---|---|---|
-| 인증 | 인증 서비스 | `users` · `employee_key` · `signup_attempts` · `auth_audit` · `login_unknown_attempts` |
-| 알림·대응 | 알림 서비스 · 알림 처리 작업 | `alerts` · `alert_history` · `responses` · `blocked_accounts` · `blocked_ips` |
-| 보고·검증 | 보고·검증 서비스 | `ground_truth` |
-| 탐지 규칙 | 탐지 작업 | `detect_rules` |
-| 로그 보강 | NiFi 정규화 | `assets` · `geoip` |
+| 스키마 | 역할 | 주인 | 쓰는 DB 계정 | 테이블 |
+|---|---|---|---|---|
+| `auth` | 인증 | 인증 서비스 | `auth_service` | `users` · `employee_key` · `signup_attempts` · `auth_audit` · `login_unknown_attempts` |
+| `alert` | 알림·대응 | 알림 서비스 · 알림 처리 작업 | `alert_service` · `alert_writer` | `alerts` · `alert_history` · `responses` · `blocked_accounts` · `blocked_ips` |
+| `report` | 보고·검증 | 보고·검증 서비스 | `report_service` | `ground_truth` |
+| `detect` | 탐지 규칙 | 탐지 작업 | `detect_job` | `detect_rules` |
+| `enrich` | 로그 보강 | NiFi 정규화 | `nifi_enrich` | `assets` · `geoip` |
+
+스키마와 계정의 규칙:
+
+- 계정은 자기 스키마와 아래 예외의 스키마에만 들어갈 수 있다(USAGE). 스키마 안에서는 테이블과 열마다 권한을 준다. 권한 표는 `G-01_Skeleton.md` [서비스마다의 DB 계정](G-01_Skeleton.md#서비스마다의-db-계정)에 있다.
+- 계정마다 기본 스키마(`search_path`)를 자기 스키마로 둔다. 자기 테이블은 SQL에 이름만 적는다. `ml_export`는 자기 스키마가 없다.
+- 다른 스키마의 테이블은 `detect.detect_rules`처럼 스키마 이름을 붙인다. 관리 계정 `zerolog`로 돌리는 SQL(초기화 · 초기 데이터 · 백업 건수 세기)도 같다.
+- `public` 스키마에는 테이블을 두지 않는다.
+- 문서에 스키마 없이 적은 테이블 이름은 위 표의 스키마에 있는 테이블이다.
+- 서버가 하나라 PostgreSQL이 멈추면 다섯 스키마를 모두 쓰지 못한다.
 
 다른 역할의 테이블을 직접 읽는 예외는 셋이고 모두 읽기만 한다:
 
 | 읽는 쪽 | 읽는 것 | 쓰는 곳 |
 |---|---|---|
-| 알림 서비스 · 보고·검증 서비스 | `detect_rules`의 `id` · `name` | 규칙 이름 붙이기 · 규칙이 있는지 보기 |
-| NiFi 정규화 | `blocked_ips` | 차단 IP 표시(데이터 보강) |
-| `ml_export`(사람이 돌린다) | `alerts` · `ground_truth` | 학습 데이터 내보내기(ADR-169) |
+| 알림 서비스 · 보고·검증 서비스 | `detect.detect_rules`의 `id` · `name` | 규칙 이름 붙이기 · 규칙이 있는지 보기 |
+| NiFi 정규화 | `alert.blocked_ips` | 차단 IP 표시(데이터 보강) |
+| `ml_export`(사람이 돌린다) | `alert.alerts` · `report.ground_truth` | 학습 데이터 내보내기(ADR-169) |
 
 - 예외로 읽는 열을 바꿀 때는 읽는 쪽의 담당에게 먼저 알린다. 예외를 더하려면 공통 결정 기록에 적는다.
 - `detect_rules` · `assets` · `geoip`의 값은 팀원이 관리 계정으로 넣는다.
@@ -1117,7 +1126,8 @@ PostgreSQL은 하나이고 테이블마다 주인인 역할이 하나다. 서비
 ### 테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록
 이 절과 닿는 스토리: G-01 · G-04 · G-06 · G-10 · G-13 · G-16 · G-17 · G-25 · G-31
 
-- 넷 모두 PostgreSQL에 둔다. 스키마는 `G-01_Skeleton.md`가 만든다(WBS 3.1.3).
+- 넷 모두 PostgreSQL에 둔다. 테이블 정의는 `G-01_Skeleton.md`가 만든다(WBS 3.1.3).
+- 넷이 놓이는 스키마는 하나가 아니다. 탐지 규칙은 `detect`, 자산과 GeoIP는 `enrich`, 차단 IP 목록은 `alert`다([테이블의 주인](#테이블의-주인)).
 - 알림 테이블은 `G-07_AlertFeed.md`가 만든다. G-01의 초기화 파일이 기대므로 S1에 만든다(G-07 결정 25).
 - 넷 모두 매일의 백업 · 복원에 들어간다.
 - 초기 데이터를 넣는 작업은 다시 돌아도 결과가 같아야 한다.

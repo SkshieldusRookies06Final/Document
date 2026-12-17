@@ -1,5 +1,3 @@
-
-
 1\. G30a 부하 시험 및 유실·지연 측정기
 
 
@@ -432,25 +430,21 @@ G30b-T-001 k6 7일 범위 이벤트 검색 p95 응답 측정
 
 
 
-항목 | 내용
+| 항목 | 내용 |
 
-태스크 ID | G30b-T-001
+|---|---|
 
-스토리 | G-30b
+| 태스크 ID | G30a-T-001 |
 
-담당 파트 | 인프라 · 스트림 · 탐지 파트
+| 스토리 | G-30a |
 
-담당자 | 황인찬
+| 담당 파트 | 인프라 · 스트림 · 탐지 파트 |
 
-선행 작업 | G-08a
+| 담당자 | 황인찬 |
 
-닫는 인수조건 | test\_search\_response\_p95\_within\_target
+| 선행 작업 | G-05a · G-16a · G-16b · G-17a · G-17b · G-07a |
 
-브랜치 | feature/G30b-T-001-search-p95
+| 닫는 인수조건 | test\_load\_sustained\_rate\_has\_no\_loss |
 
-
-
-
-
-
+| 브랜치 | feature/G30a-T-001-load-sustained-rate |
 

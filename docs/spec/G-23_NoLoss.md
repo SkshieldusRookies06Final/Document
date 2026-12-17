@@ -188,16 +188,16 @@ raw 토픽이 없는 것은 보내기 전에 가린다.
 
 | 이름 | 값 |
 |---|---|
-| `collect_send_timeout_seconds` | 미정 — 담당이 정한다. 정의는 G-04 |
+| `collect_send_timeout_seconds` | 30(정의는 G-04) |
 | `collect_retry_max_seconds` | 60(정의는 G-04. 설정을 고치면 풀리는 오류를 재전송하는 간격과 없는 토픽을 다시 확인하는 간격으로 이 스토리도 쓴다) |
-| `collect_alarm_minutes` | 미정 — 담당이 정한다. 정의는 G-04 |
+| `collect_alarm_minutes` | 5(정의는 G-04) |
 | `collect_position_save_seconds` | 미정 — 담당이 정한다 |
-| `collect_lookback_seconds` | 미정 — 담당이 정한다. 오프셋의 형식이 되돌아보는 구간. 정의는 G-04 |
+| `collect_lookback_seconds` | 900(오프셋의 형식이 되돌아보는 구간. 정의는 G-04) |
 | `collect_poll_seconds` | 5(로그 그룹을 조회하는 주기. 정의는 G-04) |
 
 - [테스트](#테스트)가 아직 쓰지 않는 이름은 셋이다. 행은 계획 회의에서 더한다.
   - `collect_send_timeout_seconds`(이 이름을 쓰는 행은 G-04에 있다) · `collect_alarm_minutes` · `collect_position_save_seconds`
-- `collect_position_save_seconds` · `collect_lookback_seconds`의 값은 미정이다. 담당이 정한다.
+- `collect_position_save_seconds`의 값은 미정이다. 담당이 정한다.
 - 재전송의 간격(1 → 60초, 두 배씩)은 로컬 검증 27번에서 정본 값대로 확인했다.
   - 잰 간격: 1.05 · 2.03 · 4.02 · 8.01 · 16.08 · 31.98 · 59.93초.
 

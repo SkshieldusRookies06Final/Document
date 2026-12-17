@@ -382,7 +382,7 @@
 - 실패한 콘솔 로그인 기록의 모양은 AWS 문서의 예시로 정했다. 클라우드 첫 주에 실제 실패 기록 한 건으로 확인한다.
 - R-102의 조건은 `event_name`이 ConsoleLogin이고 `action`이 failure인 것이다(G-25b).
 
-**cloudtrail의 `message`(사람이 읽는 한 줄).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
+**cloudtrail의 `message`(사람이 읽는 한 줄).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 이벤트 내용을 한 줄로 알아보는 칸이다(색인 타입 text — G-05).
 
 - 형식은 `{eventName} · {user} · {sourceIPAddress} · {action}`이다. 결과가 failure이고 원본에 `errorCode`가 있으면 결과 뒤에 괄호로 붙인다 — `failure(AccessDenied)`.
 - `sourceIPAddress` 칸에는 원본 값을 바꾸지 않고 넣는다. AWS 서비스 이름도 남는다(`src_ip`와 같은 값 — ADR-131).

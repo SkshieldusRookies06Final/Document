@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 784" width="1150" height="784" role="img" aria-label="탐지 · 알림 · 대응 · 검증 데이터 ERD">
+<title>탐지 · 알림 · 대응 · 검증 데이터 ERD</title>
+<style>text{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}.h,.c,.cp,.t{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace}.h{font-size:14px;font-weight:700;fill:#fff}.k{font-size:12px;fill:#fff}.c,.cp{font-size:12.5px;fill:#1F2937}.cp{font-weight:700}.t{font-size:11px;fill:#6B7280}.b{font-size:10px;font-weight:700}.n{font-size:9px;fill:#9CA3AF}.u{font-size:11px;fill:#23735A}.g{font-size:14px;font-weight:700;fill:#374151}.l{font-size:12px;fill:#4B5563}</style>
+<rect width="1150" height="784" fill="#fff"/>
+<path d="M40 28h34" stroke="#374151" stroke-width="1.6"/><text x="82" y="32" class="l">외래 키</text><path d="M150 28h34" stroke="#374151" stroke-width="1.6" stroke-dasharray="5 4"/><text x="192" y="32" class="l">값으로만 잇는 관계</text><text x="330" y="32" class="u">→ users</text><text x="378" y="32" class="l">users.username의 값(외래 키 없음)</text><text x="592" y="32" class="l">NULL 비어도 되는 열</text>
+<g><rect x="40" y="56" width="290" height="280" rx="6" fill="#fff" stroke="#6D4AA8" stroke-width="1.3"/>
+<path d="M40 92V62a6 6 0 0 1 6-6H324a6 6 0 0 1 6 6V92Z" fill="#6D4AA8"/>
+<text x="52" y="79" class="h">detect_rules</text><text x="318" y="79" class="k" text-anchor="end">탐지 규칙</text>
+<text x="52" y="110" class="b" fill="#6D4AA8">PK</text>
+<text x="78" y="110" class="cp">id</text><text x="194" y="110" class="t">text</text>
+<path d="M41 118H329" stroke="#EEF0F3"/>
+<text x="78" y="134" class="c">name</text><text x="194" y="134" class="t">text</text>
+<path d="M41 142H329" stroke="#EEF0F3"/>
+<text x="78" y="158" class="c">engine</text><text x="194" y="158" class="t">text</text>
+<path d="M41 166H329" stroke="#EEF0F3"/>
+<text x="78" y="182" class="c">source_types</text><text x="194" y="182" class="t">text[]</text>
+<path d="M41 190H329" stroke="#EEF0F3"/>
+<text x="78" y="206" class="c">condition</text><text x="194" y="206" class="t">jsonb</text>
+<path d="M41 214H329" stroke="#EEF0F3"/>
+<text x="78" y="230" class="c">on_missing</text><text x="194" y="230" class="t">text</text>
+<text x="320" y="230" class="n" text-anchor="end">NULL</text>
+<path d="M41 238H329" stroke="#EEF0F3"/>
+<text x="78" y="254" class="c">priority</text><text x="194" y="254" class="t">text</text>
+<path d="M41 262H329" stroke="#EEF0F3"/>
+<text x="78" y="278" class="c">group_by</text><text x="194" y="278" class="t">text</text>
+<path d="M41 286H329" stroke="#EEF0F3"/>
+<text x="78" y="302" class="c">description</text><text x="194" y="302" class="t">text</text>
+<text x="320" y="302" class="n" text-anchor="end">NULL</text>
+<path d="M41 310H329" stroke="#EEF0F3"/>
+<text x="78" y="326" class="c">updated_at</text><text x="194" y="326" class="t">timestamptz</text>
+</g>
+<g><rect x="40" y="406" width="290" height="328" rx="6" fill="#fff" stroke="#4B5563" stroke-width="1.3"/>
+<path d="M40 442V412a6 6 0 0 1 6-6H324a6 6 0 0 1 6 6V442Z" fill="#4B5563"/>
+<text x="52" y="429" class="h">ground_truth</text><text x="318" y="429" class="k" text-anchor="end">검증 데이터</text>
+<text x="52" y="460" class="b" fill="#4B5563">PK</text>
+<text x="78" y="460" class="cp">id</text><text x="194" y="460" class="t">bigserial</text>
+<path d="M41 468H329" stroke="#EEF0F3"/>
+<text x="78" y="484" class="c">started_at</text><text x="194" y="484" class="t">timestamptz</text>
+<path d="M41 492H329" stroke="#EEF0F3"/>
+<text x="78" y="508" class="c">ended_at</text><text x="194" y="508" class="t">timestamptz</text>
+<path d="M41 516H329" stroke="#EEF0F3"/>
+<text x="78" y="532" class="c">tool</text><text x="194" y="532" class="t">text</text>
+<path d="M41 540H329" stroke="#EEF0F3"/>
+<text x="78" y="556" class="c">purpose</text><text x="194" y="556" class="t">text</text>
+<path d="M41 564H329" stroke="#EEF0F3"/>
+<text x="78" y="580" class="c">technique</text><text x="194" y="580" class="t">text</text>
+<path d="M41 588H329" stroke="#EEF0F3"/>
+<text x="78" y="604" class="c">target</text><text x="194" y="604" class="t">text</text>
+<path d="M41 612H329" stroke="#EEF0F3"/>
+<text x="78" y="628" class="c">expected_rules</text><text x="194" y="628" class="t">text[]</text>
+<path d="M41 636H329" stroke="#EEF0F3"/>
+<text x="78" y="652" class="c">source_dataset</text><text x="194" y="652" class="t">text</text>
+<text x="320" y="652" class="n" text-anchor="end">NULL</text>
+<path d="M41 660H329" stroke="#EEF0F3"/>
+<text x="78" y="676" class="c">written_by</text><text x="194" y="676" class="t">text</text>
+<text x="228" y="676" class="u">→ users</text>
+<path d="M41 684H329" stroke="#EEF0F3"/>
+<text x="78" y="700" class="c">written_at</text><text x="194" y="700" class="t">timestamptz</text>
+<path d="M41 708H329" stroke="#EEF0F3"/>
+<text x="78" y="724" class="c">is_late</text><text x="194" y="724" class="t">boolean</text>
+</g>
+<g><rect x="430" y="56" width="290" height="448" rx="6" fill="#fff" stroke="#1F5FA8" stroke-width="1.3"/>
+<path d="M430 92V62a6 6 0 0 1 6-6H714a6 6 0 0 1 6 6V92Z" fill="#1F5FA8"/>
+<text x="442" y="79" class="h">alerts</text><text x="708" y="79" class="k" text-anchor="end">알림</text>
+<text x="442" y="110" class="b" fill="#1F5FA8">PK</text>
+<text x="468" y="110" class="cp">id</text><text x="584" y="110" class="t">bigserial</text>
+<path d="M431 118H719" stroke="#EEF0F3"/>
+<text x="442" y="134" class="b" fill="#1F5FA8">UK</text>
+<text x="468" y="134" class="c">detection_id</text><text x="584" y="134" class="t">char(64)</text>
+<path d="M431 142H719" stroke="#EEF0F3"/>
+<text x="468" y="158" class="c">rule_id</text><text x="584" y="158" class="t">text</text>
+<path d="M431 166H719" stroke="#EEF0F3"/>
+<text x="468" y="182" class="c">engine</text><text x="584" y="182" class="t">text</text>
+<path d="M431 190H719" stroke="#EEF0F3"/>
+<text x="468" y="206" class="c">source_type</text><text x="584" y="206" class="t">text</text>
+<path d="M431 214H719" stroke="#EEF0F3"/>
+<text x="468" y="230" class="c">priority</text><text x="584" y="230" class="t">text</text>
+<path d="M431 238H719" stroke="#EEF0F3"/>
+<text x="468" y="254" class="c">group_key</text><text x="584" y="254" class="t">jsonb</text>
+<path d="M431 262H719" stroke="#EEF0F3"/>
+<text x="468" y="278" class="c">matched_rules</text><text x="584" y="278" class="t">jsonb</text>
+<path d="M431 286H719" stroke="#EEF0F3"/>
+<text x="468" y="302" class="c">occurred_at</text><text x="584" y="302" class="t">timestamptz</text>
+<path d="M431 310H719" stroke="#EEF0F3"/>
+<text x="468" y="326" class="c">detected_at</text><text x="584" y="326" class="t">timestamptz</text>
+<path d="M431 334H719" stroke="#EEF0F3"/>
+<text x="468" y="350" class="c">response</text><text x="584" y="350" class="t">text</text>
+<text x="710" y="350" class="n" text-anchor="end">NULL</text>
+<path d="M431 358H719" stroke="#EEF0F3"/>
+<text x="468" y="374" class="c">created_at</text><text x="584" y="374" class="t">timestamptz</text>
+<path d="M431 382H719" stroke="#EEF0F3"/>
+<text x="468" y="398" class="c">status</text><text x="584" y="398" class="t">text</text>
+<path d="M431 406H719" stroke="#EEF0F3"/>
+<text x="468" y="422" class="c">verdict</text><text x="584" y="422" class="t">text</text>
+<text x="710" y="422" class="n" text-anchor="end">NULL</text>
+<path d="M431 430H719" stroke="#EEF0F3"/>
+<text x="468" y="446" class="c">assignee_id</text><text x="584" y="446" class="t">text</text>
+<text x="618" y="446" class="u">→ users</text>
+<text x="710" y="446" class="n" text-anchor="end">NULL</text>
+<path d="M431 454H719" stroke="#EEF0F3"/>
+<text x="468" y="470" class="c">updated_at</text><text x="584" y="470" class="t">timestamptz</text>
+<path d="M431 478H719" stroke="#EEF0F3"/>
+<text x="468" y="494" class="c">ml_probability</text><text x="584" y="494" class="t">double precision</text>
+<text x="710" y="494" class="n" text-anchor="end">NULL</text>
+</g>
+<g><rect x="430" y="556" width="290" height="160" rx="6" fill="#fff" stroke="#B4531A" stroke-width="1.3"/>
+<path d="M430 592V562a6 6 0 0 1 6-6H714a6 6 0 0 1 6 6V592Z" fill="#B4531A"/>
+<text x="442" y="579" class="h">blocked_accounts</text><text x="708" y="579" class="k" text-anchor="end">차단 계정 목록</text>
+<text x="442" y="610" class="b" fill="#B4531A">PK</text>
+<text x="468" y="610" class="cp">id</text><text x="584" y="610" class="t">bigserial</text>
+<path d="M431 618H719" stroke="#EEF0F3"/>
+<text x="468" y="634" class="c">actor</text><text x="584" y="634" class="t">text</text>
+<path d="M431 642H719" stroke="#EEF0F3"/>
+<text x="442" y="658" class="b" fill="#B4531A">FK</text>
+<text x="468" y="658" class="c">alert_id</text><text x="584" y="658" class="t">bigint</text>
+<path d="M431 666H719" stroke="#EEF0F3"/>
+<text x="442" y="682" class="b" fill="#B4531A">FK</text>
+<text x="468" y="682" class="c">response_id</text><text x="584" y="682" class="t">bigint</text>
+<path d="M431 690H719" stroke="#EEF0F3"/>
+<text x="468" y="706" class="c">recorded_at</text><text x="584" y="706" class="t">timestamptz</text>
+</g>
+<g><rect x="820" y="56" width="290" height="208" rx="6" fill="#fff" stroke="#1F5FA8" stroke-width="1.3"/>
+<path d="M820 92V62a6 6 0 0 1 6-6H1104a6 6 0 0 1 6 6V92Z" fill="#1F5FA8"/>
+<text x="832" y="79" class="h">alert_history</text><text x="1098" y="79" class="k" text-anchor="end">상태 변경 이력</text>
+<text x="832" y="110" class="b" fill="#1F5FA8">PK</text>
+<text x="858" y="110" class="cp">id</text><text x="974" y="110" class="t">bigserial</text>
+<path d="M821 118H1109" stroke="#EEF0F3"/>
+<text x="832" y="134" class="b" fill="#1F5FA8">FK</text>
+<text x="858" y="134" class="c">alert_id</text><text x="974" y="134" class="t">bigint</text>
+<path d="M821 142H1109" stroke="#EEF0F3"/>
+<text x="858" y="158" class="c">from_status</text><text x="974" y="158" class="t">text</text>
+<text x="1100" y="158" class="n" text-anchor="end">NULL</text>
+<path d="M821 166H1109" stroke="#EEF0F3"/>
+<text x="858" y="182" class="c">to_status</text><text x="974" y="182" class="t">text</text>
+<path d="M821 190H1109" stroke="#EEF0F3"/>
+<text x="858" y="206" class="c">memo</text><text x="974" y="206" class="t">text</text>
+<text x="1100" y="206" class="n" text-anchor="end">NULL</text>
+<path d="M821 214H1109" stroke="#EEF0F3"/>
+<text x="858" y="230" class="c">changed_by</text><text x="974" y="230" class="t">text</text>
+<text x="1008" y="230" class="u">→ users</text>
+<path d="M821 238H1109" stroke="#EEF0F3"/>
+<text x="858" y="254" class="c">changed_at</text><text x="974" y="254" class="t">timestamptz</text>
+</g>
+<g><rect x="820" y="316" width="290" height="232" rx="6" fill="#fff" stroke="#B4531A" stroke-width="1.3"/>
+<path d="M820 352V322a6 6 0 0 1 6-6H1104a6 6 0 0 1 6 6V352Z" fill="#B4531A"/>
+<text x="832" y="339" class="h">responses</text><text x="1098" y="339" class="k" text-anchor="end">대응 기록</text>
+<text x="832" y="370" class="b" fill="#B4531A">PK</text>
+<text x="858" y="370" class="cp">id</text><text x="974" y="370" class="t">bigserial</text>
+<path d="M821 378H1109" stroke="#EEF0F3"/>
+<text x="832" y="394" class="b" fill="#B4531A">FK</text>
+<text x="858" y="394" class="c">alert_id</text><text x="974" y="394" class="t">bigint</text>
+<path d="M821 402H1109" stroke="#EEF0F3"/>
+<text x="858" y="418" class="c">action</text><text x="974" y="418" class="t">text</text>
+<path d="M821 426H1109" stroke="#EEF0F3"/>
+<text x="858" y="442" class="c">target</text><text x="974" y="442" class="t">text</text>
+<path d="M821 450H1109" stroke="#EEF0F3"/>
+<text x="858" y="466" class="c">status</text><text x="974" y="466" class="t">text</text>
+<path d="M821 474H1109" stroke="#EEF0F3"/>
+<text x="858" y="490" class="c">error</text><text x="974" y="490" class="t">text</text>
+<text x="1100" y="490" class="n" text-anchor="end">NULL</text>
+<path d="M821 498H1109" stroke="#EEF0F3"/>
+<text x="858" y="514" class="c">executed_by</text><text x="974" y="514" class="t">text</text>
+<text x="1008" y="514" class="u">→ users</text>
+<path d="M821 522H1109" stroke="#EEF0F3"/>
+<text x="858" y="538" class="c">executed_at</text><text x="974" y="538" class="t">timestamptz</text>
+</g>
+<g><rect x="820" y="600" width="290" height="160" rx="6" fill="#fff" stroke="#B4531A" stroke-width="1.3"/>
+<path d="M820 636V606a6 6 0 0 1 6-6H1104a6 6 0 0 1 6 6V636Z" fill="#B4531A"/>
+<text x="832" y="623" class="h">blocked_ips</text><text x="1098" y="623" class="k" text-anchor="end">차단 IP 목록</text>
+<text x="832" y="654" class="b" fill="#B4531A">PK</text>
+<text x="858" y="654" class="cp">id</text><text x="974" y="654" class="t">bigserial</text>
+<path d="M821 662H1109" stroke="#EEF0F3"/>
+<text x="858" y="678" class="c">ip</text><text x="974" y="678" class="t">inet</text>
+<path d="M821 686H1109" stroke="#EEF0F3"/>
+<text x="858" y="702" class="c">blocked_at</text><text x="974" y="702" class="t">timestamptz</text>
+<path d="M821 710H1109" stroke="#EEF0F3"/>
+<text x="858" y="726" class="c">ends_at</text><text x="974" y="726" class="t">timestamptz</text>
+<path d="M821 734H1109" stroke="#EEF0F3"/>
+<text x="858" y="750" class="c">response_id</text><text x="974" y="750" class="t">bigint</text>
+<text x="1100" y="750" class="n" text-anchor="end">NULL</text>
+</g>
+<path d="M380 114V146" fill="none" stroke="#fff" stroke-width="0"/><path d="M330 106H380V154H430" fill="none" stroke="#6D4AA8" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M419 154L430 148M419 154L430 160" stroke="#6D4AA8" stroke-width="1.6" fill="none"/>
+<path d="M339 100V112" stroke="#6D4AA8" stroke-width="1.6"/>
+<path d="M16 114V616" fill="none" stroke="#fff" stroke-width="0"/><path d="M40 106H16V624H40" fill="none" stroke="#6D4AA8" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M29 624L40 618M29 624L40 630" stroke="#6D4AA8" stroke-width="1.6" fill="none"/>
+<path d="M29 106L40 100M29 106L40 112" stroke="#6D4AA8" stroke-width="1.6" fill="none"/>
+<path d="M752 114V122" fill="none" stroke="#fff" stroke-width="0"/><path d="M720 106H752V130H820" fill="none" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M809 130L820 124M809 130L820 136" stroke="#1F5FA8" stroke-width="1.6" fill="none"/>
+<path d="M729 100V112" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M752 114V382" fill="none" stroke="#fff" stroke-width="0"/><path d="M720 106H752V390H820" fill="none" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M809 390L820 384M809 390L820 396" stroke="#1F5FA8" stroke-width="1.6" fill="none"/>
+<path d="M729 100V112" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M752 114V646" fill="none" stroke="#fff" stroke-width="0"/><path d="M720 106H752V654H720" fill="none" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M731 654L720 648M731 654L720 660" stroke="#1F5FA8" stroke-width="1.6" fill="none"/>
+<path d="M729 100V112" stroke="#1F5FA8" stroke-width="1.6"/>
+<path d="M788 374V670" fill="none" stroke="#fff" stroke-width="7"/><path d="M820 366H788V678H720" fill="none" stroke="#B4531A" stroke-width="1.6"/>
+<path d="M731 678L720 672M731 678L720 684" stroke="#B4531A" stroke-width="1.6" fill="none"/>
+<path d="M811 360V372" stroke="#B4531A" stroke-width="1.6"/>
+<path d="M1134 374V738" fill="none" stroke="#fff" stroke-width="7"/><path d="M1110 366H1134V746H1110" fill="none" stroke="#B4531A" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M1121 746L1110 740M1121 746L1110 752" stroke="#B4531A" stroke-width="1.6" fill="none"/>
+<path d="M1119 360V372" stroke="#B4531A" stroke-width="1.6"/>
+<path d="M16 371H400V274H430" fill="none" stroke="#6D4AA8" stroke-width="1.6" stroke-dasharray="5 4"/><path d="M419 274L430 268M419 274L430 280" stroke="#6D4AA8" stroke-width="1.6" fill="none"/>
+</svg>

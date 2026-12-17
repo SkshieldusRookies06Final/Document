@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 572" width="1150" height="572" role="img" aria-label="로그인 · 데이터 보강 ERD">
+<title>로그인 · 데이터 보강 ERD</title>
+<style>text{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}.h,.c,.cp,.t{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace}.h{font-size:14px;font-weight:700;fill:#fff}.k{font-size:12px;fill:#fff}.c,.cp{font-size:12.5px;fill:#1F2937}.cp{font-weight:700}.t{font-size:11px;fill:#6B7280}.b{font-size:10px;font-weight:700}.n{font-size:9px;fill:#9CA3AF}.u{font-size:11px;fill:#23735A}.g{font-size:14px;font-weight:700;fill:#374151}.l{font-size:12px;fill:#4B5563}</style>
+<rect width="1150" height="572" fill="#fff"/>
+<text x="40" y="34" class="g">로그인과 가입</text>
+<g><rect x="40" y="50" width="290" height="184" rx="6" fill="#fff" stroke="#23735A" stroke-width="1.3"/>
+<path d="M40 86V56a6 6 0 0 1 6-6H324a6 6 0 0 1 6 6V86Z" fill="#23735A"/>
+<text x="52" y="73" class="h">users</text><text x="318" y="73" class="k" text-anchor="end">사용자</text>
+<text x="52" y="104" class="b" fill="#23735A">PK</text>
+<text x="78" y="104" class="cp">id</text><text x="194" y="104" class="t">bigserial</text>
+<path d="M41 112H329" stroke="#EEF0F3"/>
+<text x="52" y="128" class="b" fill="#23735A">UK</text>
+<text x="78" y="128" class="c">username</text><text x="194" y="128" class="t">varchar(20)</text>
+<path d="M41 136H329" stroke="#EEF0F3"/>
+<text x="78" y="152" class="c">password_hash</text><text x="194" y="152" class="t">varchar(60)</text>
+<path d="M41 160H329" stroke="#EEF0F3"/>
+<text x="78" y="176" class="c">created_at</text><text x="194" y="176" class="t">timestamptz</text>
+<path d="M41 184H329" stroke="#EEF0F3"/>
+<text x="78" y="200" class="c">fail_count</text><text x="194" y="200" class="t">integer</text>
+<path d="M41 208H329" stroke="#EEF0F3"/>
+<text x="78" y="224" class="c">locked_until</text><text x="194" y="224" class="t">timestamptz</text>
+<text x="320" y="224" class="n" text-anchor="end">NULL</text>
+</g>
+<g><rect x="40" y="262" width="290" height="112" rx="6" fill="#fff" stroke="#23735A" stroke-width="1.3"/>
+<path d="M40 298V268a6 6 0 0 1 6-6H324a6 6 0 0 1 6 6V298Z" fill="#23735A"/>
+<text x="52" y="285" class="h">login_unknown_attempts</text><text x="318" y="285" class="k" text-anchor="end">없는 아이디</text>
+<text x="52" y="316" class="b" fill="#23735A">PK</text>
+<text x="78" y="316" class="cp">username</text><text x="194" y="316" class="t">varchar(20)</text>
+<path d="M41 324H329" stroke="#EEF0F3"/>
+<text x="78" y="340" class="c">fail_count</text><text x="194" y="340" class="t">integer</text>
+<path d="M41 348H329" stroke="#EEF0F3"/>
+<text x="78" y="364" class="c">locked_until</text><text x="194" y="364" class="t">timestamptz</text>
+<text x="320" y="364" class="n" text-anchor="end">NULL</text>
+</g>
+<g><rect x="430" y="50" width="290" height="136" rx="6" fill="#fff" stroke="#23735A" stroke-width="1.3"/>
+<path d="M430 86V56a6 6 0 0 1 6-6H714a6 6 0 0 1 6 6V86Z" fill="#23735A"/>
+<text x="442" y="73" class="h">signup_attempts</text><text x="708" y="73" class="k" text-anchor="end">가입 시도</text>
+<text x="442" y="104" class="b" fill="#23735A">PK</text>
+<text x="468" y="104" class="cp">client_ip</text><text x="584" y="104" class="t">text</text>
+<path d="M431 112H719" stroke="#EEF0F3"/>
+<text x="468" y="128" class="c">fail_count</text><text x="584" y="128" class="t">integer</text>
+<path d="M431 136H719" stroke="#EEF0F3"/>
+<text x="468" y="152" class="c">last_failed_at</text><text x="584" y="152" class="t">timestamptz</text>
+<text x="710" y="152" class="n" text-anchor="end">NULL</text>
+<path d="M431 160H719" stroke="#EEF0F3"/>
+<text x="468" y="176" class="c">blocked_until</text><text x="584" y="176" class="t">timestamptz</text>
+<text x="710" y="176" class="n" text-anchor="end">NULL</text>
+</g>
+<g><rect x="430" y="214" width="290" height="112" rx="6" fill="#fff" stroke="#23735A" stroke-width="1.3"/>
+<path d="M430 250V220a6 6 0 0 1 6-6H714a6 6 0 0 1 6 6V250Z" fill="#23735A"/>
+<text x="442" y="237" class="h">employee_key</text><text x="708" y="237" class="k" text-anchor="end">사원인증키</text>
+<text x="442" y="268" class="b" fill="#23735A">PK</text>
+<text x="468" y="268" class="cp">id</text><text x="584" y="268" class="t">smallint</text>
+<path d="M431 276H719" stroke="#EEF0F3"/>
+<text x="468" y="292" class="c">key_hash</text><text x="584" y="292" class="t">char(64)</text>
+<path d="M431 300H719" stroke="#EEF0F3"/>
+<text x="468" y="316" class="c">updated_at</text><text x="584" y="316" class="t">timestamptz</text>
+</g>
+<g><rect x="820" y="50" width="290" height="160" rx="6" fill="#fff" stroke="#23735A" stroke-width="1.3"/>
+<path d="M820 86V56a6 6 0 0 1 6-6H1104a6 6 0 0 1 6 6V86Z" fill="#23735A"/>
+<text x="832" y="73" class="h">auth_audit</text><text x="1098" y="73" class="k" text-anchor="end">감사 기록</text>
+<text x="832" y="104" class="b" fill="#23735A">PK</text>
+<text x="858" y="104" class="cp">id</text><text x="974" y="104" class="t">bigserial</text>
+<path d="M821 112H1109" stroke="#EEF0F3"/>
+<text x="858" y="128" class="c">logged_at</text><text x="974" y="128" class="t">timestamptz</text>
+<path d="M821 136H1109" stroke="#EEF0F3"/>
+<text x="858" y="152" class="c">event</text><text x="974" y="152" class="t">varchar(20)</text>
+<path d="M821 160H1109" stroke="#EEF0F3"/>
+<text x="858" y="176" class="c">username</text><text x="974" y="176" class="t">varchar(64)</text>
+<text x="1100" y="176" class="n" text-anchor="end">NULL</text>
+<path d="M821 184H1109" stroke="#EEF0F3"/>
+<text x="858" y="200" class="c">client_ip</text><text x="974" y="200" class="t">text</text>
+</g>
+<text x="40" y="420" class="g">데이터 보강</text>
+<g><rect x="40" y="436" width="290" height="112" rx="6" fill="#fff" stroke="#8A6410" stroke-width="1.3"/>
+<path d="M40 472V442a6 6 0 0 1 6-6H324a6 6 0 0 1 6 6V472Z" fill="#8A6410"/>
+<text x="52" y="459" class="h">assets</text><text x="318" y="459" class="k" text-anchor="end">자산</text>
+<text x="52" y="490" class="b" fill="#8A6410">PK</text>
+<text x="78" y="490" class="cp">host_value</text><text x="212" y="490" class="t">text</text>
+<path d="M41 498H329" stroke="#EEF0F3"/>
+<text x="78" y="514" class="c">asset_name</text><text x="212" y="514" class="t">text</text>
+<path d="M41 522H329" stroke="#EEF0F3"/>
+<text x="78" y="538" class="c">asset_criticality</text><text x="212" y="538" class="t">text</text>
+</g>
+<g><rect x="430" y="436" width="290" height="88" rx="6" fill="#fff" stroke="#8A6410" stroke-width="1.3"/>
+<path d="M430 472V442a6 6 0 0 1 6-6H714a6 6 0 0 1 6 6V472Z" fill="#8A6410"/>
+<text x="442" y="459" class="h">geoip</text><text x="708" y="459" class="k" text-anchor="end">GeoIP</text>
+<text x="442" y="490" class="b" fill="#8A6410">PK</text>
+<text x="468" y="490" class="cp">network</text><text x="584" y="490" class="t">cidr</text>
+<path d="M431 498H719" stroke="#EEF0F3"/>
+<text x="468" y="514" class="c">country_code</text><text x="584" y="514" class="t">char(2)</text>
+</g>
+</svg>

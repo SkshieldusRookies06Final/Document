@@ -36,7 +36,7 @@
 
 | 무엇 | 내용 | 정본 | 쓰는 스토리 |
 |---|---|---|---|
-| 구성요소와 버전 | NiFi 2.13.0 · Kafka 4.3.2(KRaft · 주키퍼 없음) · Spark 3.5.1 · Redis 6.2.14 · Elasticsearch 7.10.0-oss · Kibana 7.10.1-oss · PostgreSQL 10.13. NiFi에는 수신 흐름(ListenHTTP)이 없다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-01 |
+| 구성요소와 버전 | NiFi 2.13.0 · Kafka 4.3.2(KRaft · 주키퍼 없음) · Spark 3.5.1 · Redis 8.2 · Elasticsearch 7.10.0-oss · Kibana 7.10.1-oss · PostgreSQL 17. NiFi에는 수신 흐름(ListenHTTP)이 없다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-01 |
 | 개발 환경 | 로컬 컴포즈로 전 구간을 띄운다. 구성요소와 버전은 클라우드와 같고 복제 수만 1이다. AWS(CloudWatch Logs · S3)는 LocalStack 4.14.0으로 흉내 낸다(그 뒤 판은 인증 토큰 없이 기동을 거부한다) | 기본 설계서 [실행 환경](02_DevSpec.md#실행-환경-env) · [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
 | 로컬의 접점 | 로컬에는 로드밸런서와 Ingress가 없다. 게이트웨이와 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
 | 토픽 일곱 | `logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice` · `logs.normalized` · `alerts.new` · 정규화 전 DLQ · 정규화 후 DLQ. 이 일곱뿐이다. 두 DLQ의 이름은 미정이다(이 스토리 담당이 정한다) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
@@ -119,10 +119,10 @@
 
 | 테이블 | 정해진 것 | 미정 — 정하는 사람 | 읽는 쪽 · 쓰는 쪽 |
 |---|---|---|---|
-| 탐지 규칙 | 칸 이름 여덟(팀 결정 D-01): `id` · `name` · `engine` · `source_types` · `condition` · `on_missing` · `priority` · `group_by`. 뜻과 값은 `G-06_DetectEngine.md` [이 기능이 하는 일](G-06_DetectEngine.md#이-기능이-하는-일) | 칸의 타입 — G-06 담당 | 탐지 작업이 읽는다(G-06) |
+| 탐지 규칙 | 칸 아홉(팀 결정 D-01 여덟 + TH-21 `updated_at`, 선택 `description`)과 타입은 `G-06` 결정 기록(`01_detect_rules.sql`)에 정해져 있다: `id`(PK·텍스트) · `name`(텍스트) · `engine`(제약 텍스트) · `source_types`(텍스트 배열) · `condition`(`JSONB`) · `on_missing`(제약 텍스트) · `priority`(제약 텍스트) · `group_by`(텍스트) · `updated_at`(타임스탬프·트리거 자동 기록) · (선택)`description`(텍스트). 뜻과 값은 `G-06_DetectEngine.md` [이 기능이 하는 일](G-06_DetectEngine.md#이-기능이-하는-일) | 없음 (확정 완료) | 탐지 작업이 읽는다(G-06) |
 | 자산 | 관제 대상 자원(서버 · 계정 등)의 이름과 중요도를 담는다(RQ-7). 중요도는 글자 값이다(ADR-108 — Elasticsearch의 `asset_criticality`가 keyword). 값은 초기 데이터로 넣고 등록 화면은 없다 | 중요도 값의 종류 · 칸 이름 · 칸 타입 — G-04 담당(ADR-102) | NiFi 정규화가 읽는다(G-04). 초기 데이터는 G-04가 넣는다 |
 | GeoIP | GeoLite2 국가 CSV를 넣고, 출발지 주소가 든 대역으로 국가를 찾는다(RQ-7) | 칸 · 색인 — G-04 담당. CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 G-04 정하지 못한 것 | NiFi 정규화가 읽는다(G-04) |
-| 차단 IP 목록 | 자동 해제 뒤에도 행은 남기고 끝나는 시각으로 가린다(G-31 · G-10) | 칸 — G-31 담당. 필수 범위에서는 시연 당일 사람이 웹 ACL의 차단 목록과 같이 넣는다(G-13) | NiFi 정규화가 읽는다(G-04 · G-13). 대응이 쓴다(G-31 — 고도화) |
+| 차단 IP 목록 | 칸과 타입은 아래 [테이블 정의](#테이블-정의)(`02_enrichment.sql`의 `blocked_ips`)에 정해져 있다. 자동 해제 뒤에도 행은 남기고 끝나는 시각(`ends_at > now()`)으로 가린다(G-31 · G-10) | 칸 정의 완료 — 필수 범위에서 초기 데이터 적재 담당만 G-13에서 정한다 | NiFi 정규화가 읽는다(G-04 · G-13). 대응이 쓴다(G-31 — 고도화) |
 
 ### 정해진 값
 인수조건이 가리키는 이름이다. 재지 않은 값이라 만들면서 바꿀 수 있다. 바꾸면 팀에 알린다.
@@ -302,18 +302,17 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 | `detect_job` | 탐지 작업 | `DETECT_DB_PASSWORD` | `detect_rules` SELECT |
 | `nifi_enrich` | NiFi 정규화 | `NIFI_DB_PASSWORD` | `assets` · `geoip` · `blocked_ips` SELECT |
 | `alert_writer` | 알림 처리 작업 | `ALERT_WRITER_DB_PASSWORD` | `alerts` INSERT · SELECT(`id`, `detection_id`) · `alert_history` INSERT · 두 시퀀스 USAGE |
-| `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`) · `detect_rules` SELECT(`id`, `name`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
-| `ml_service` | ML 서비스 | `ML_DB_PASSWORD` | `alerts` SELECT(`id`, `detection_id`) · UPDATE(`ml_probability`) |
-| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `alerts` · `alert_history` · `detect_rules` SELECT · `ground_truth` SELECT · INSERT · 시퀀스 USAGE |
+| `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`, `ml_probability`) · `detect_rules` SELECT(`id`, `name`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
+| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `ground_truth` SELECT · INSERT · 시퀀스 USAGE · `detect_rules` SELECT(`id`, `name`) |
 | `ml_export` | 학습 데이터 내보내기(G-36 — 사람이 돌린다) | `ML_EXPORT_DB_PASSWORD` | `alerts` · `ground_truth` SELECT |
 
-- 알림 테이블을 세 쪽이 자기 열만 고치는 것(기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다))을 열 단위 UPDATE 권한으로 막는다.
-- `alert_writer`의 SELECT(`detection_id`)는 `ON CONFLICT … DO NOTHING`이 충돌을 보려고 읽는 열이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
-- 어느 서비스 계정도 지우기(DELETE)와 상태 변경 이력 고치기(UPDATE)를 하지 못한다.
-- 보고·검증 서비스는 알림과 상태 변경 이력을 이 계정으로 직접 읽는다. 알림 서비스의 API를 부르지 않는다.
-- 보고·검증 서비스의 `detect_rules` 읽기는 검증 데이터의 기대하는 규칙이 있는지 보려는 것이다(G-14 [DB 계정이 닿는 테이블](G-14_GroundTruthLog.md#db-계정이-닿는-테이블)).
+- 알림 테이블은 서비스별로 필요한 열에만 UPDATE 권한을 부여한다. 각 서비스는 허용된 열만 수정할 수 있다(기본 설계서 알림 테이블에서 만난다).
+- alert_writer의 SELECT(detection_id)는 ON CONFLICT … DO NOTHING이 충돌을 확인하는 데 필요한 권한이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
+- 어느 서비스 계정도 DELETE 권한을 갖지 않으며, 상태 변경 이력(alert_history)은 INSERT만 허용하고 UPDATE할 수 없다.
+- 보고·검증 서비스는 ground_truth를 직접 조회·추가하고, detect_rules에서는 id, name만 조회한다. 알림과 상태 변경 이력은 이 계정의 접근 대상에서 제외한다.
+- 보고·검증 서비스의 detect_rules 읽기는 검증 데이터의 기대하는 규칙이 있는지 확인하기 위한 것이다(G-14 DB 계정이 닿는 테이블).
 - 이벤트 검색 서비스와 게이트웨이에는 PostgreSQL 계정이 없다. 이벤트 검색이 알림 상태로 거르는 방법(G-08)에 PostgreSQL이 필요하면 G-08이 이 표에 한 줄을 더한다.
-- 알림 그룹핑(G-20)을 넣으면 `alert_writer`에 그 열의 UPDATE를 더한다.
+- 알림 그룹핑(G-20)을 넣으면 alert_writer에 해당 열의 UPDATE 권한을 추가한다.
 
 **PostgreSQL 17(`postgres:17-alpine` — 17.12)에서 확인한 것.** 10.13에서도 같았다. 위 파일 아홉으로 빈 컨테이너를 띄워 본 결과다(`03`은 G-02 표의 줄을 줄여 넣은 판).
 
@@ -359,7 +358,7 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 - **NiFi 화면** — 들어가는 길(포트 포워딩 · 내부 Ingress)과 로그인 방식이 미정이다. NiFi 2.x 화면은 기본이 HTTPS와 로그인이다.
 - **NiFi 흐름의 저장 위치** — 흐름은 Flow Registry(Git)로 버전을 관리한다. 저장소 안의 위치가 미정이다. 로컬 검증은 흐름을 REST API 스크립트로 다시 만들었다.
 - **테이블 넷의 칸** — 탐지 규칙의 칸 타입은 G-06 담당, 자산과 GeoIP의 칸은 G-04 담당, 차단 IP 목록의 칸은 G-31 담당이 정한다([PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216)). 서비스마다 닿는 테이블과 DB 계정은 이 스토리 담당이 정한다.
-  알림 테이블은 G-07이 `db/init/20_alerts.sql`에 따로 둔다. 테이블 넷의 파일을 같은 `db/init/` 폴더에 둘지와 파일 차례는 G-07 담당과 12/16까지 정한다.
+  알림 테이블은 G-07이 `data/postgres-init/04_alerts.sql`에 따로 둔다. 테이블 넷의 파일을 같은 `data/postgres-init/` 폴더에 둘지와 파일 차례는 G-07 담당과 정한다.
 - **DLQ 토픽 둘의 이름** — 이 스토리 담당이 정한다(토픽을 처음 만드는 스토리다 · ADR-118). 정하면 `02-2_Topics.md`에 적고 G-03이 같은 이름으로 클라우드에 만든다. 그 전까지 다른 스토리는 "정규화 전 DLQ(이름 미정)" · "정규화 후 DLQ(이름 미정)"로 적는다.
 - **팀원 PC의 메모리** — 전 구간이 한 번에 안 뜨는 사람이 있으면 팀 결정 D-09의 "전원이 한 번씩"을 어떻게 채울지 계획 회의에서 정한다(로컬 검증에서 NiFi 최대 1.5GiB · 탐지 엔진 약 806MiB).
 

@@ -127,15 +127,25 @@ VPC와 서버를 세우는 것은 G-03이다. 아래는 이 스토리가 올라�
 해당 없음 — 엔드포인트가 없는 스토리다.
 
 ## 규칙
-<!-- 담당이 채운다. 언제 되고 언제 안 되는가. 지켜야 하는 정의를 대괄호 두 겹으로 가리키며 적는다. 숫자에는 이름을 붙인다(이름 하나에 값 하나). -->
+- **Juice Shop 컨테이너 격리:** 관제 대상 EC2(`t3.small`) 위에서 Juice Shop을 Docker 컨테이너로 실행하며, 호스트의 수집 인증서·에이전트 설정·체크포인트 경로 마운트를 금지한다. Fluent Bit 수집용 웹 접속 로그 볼륨만 읽기 전용으로 공유한다.
+- **인스턴스 메타데이터 보호:** 관제 대상 EC2는 IMDSv2를 강제(`http_tokens = required`)하고 홉 한도를 `http_put_response_hop_limit = 1`로 설정하여 컨테이너 내부에서 호스트 IAM Role 자격증명 조회를 차단한다.
+- **ALB 및 웹 ACL 구성:** Terraform으로 관제 대상 VPC(`10.1.0.0/16`) 퍼블릭 서브넷 `a·d`에 걸치는 ALB와 AWS WAF 웹 ACL을 생성한다. ALB 보안 그룹은 관제 대상 EC2(GoTestWAF 실행) 및 팀 허용 IP CIDR만 인바운드를 허용한다.
+- **웹 ACL 규칙 모드:** 관리형 규칙 그룹 3종(`AWSManagedRulesCommonRuleSet`, `AWSManagedRulesSQLiRuleSet`, `AWSManagedRulesKnownBadInputsRuleSet`)은 모두 `Count` 모드로 설정하고, `collect_blocklist_rule_prefix`(`soc-blocklist`)로 시작하는 IPSet 기반 규칙만 `Block` 모드로 동작시킨다.
+- **WAF 로그 전송:** 웹 ACL 로그는 CloudWatch Logs 그룹 `aws-waf-logs-soc`(보관 기간 7일)로 전송하며, 정상 요청 전송 후 `waf_log_arrive_seconds`(180초) 이내에 해당 요청 로그가 기록되어야 한다.
 
 ## 예외
-<!-- 담당이 채운다. [규칙](#규칙)의 "안 되는 경우" 한 줄마다 한 행. -->
 | 상황 | 응답 (상태 코드 · 오류 코드) | 바뀌는 것 |
 |---|---|---|
+| `soc-blocklist` IPSet에 등록된 차단 IP에서 ALB로 요청 전송 | HTTP `403 Forbidden` (AWS WAF `Block`) | Juice Shop 도달 전 요청 차단 및 `BLOCK` 로그 기록 |
+| SQLi/XSS 등 공격 패턴이 포함된 요청 전송 (차단 IP 제외) | HTTP `200` 또는 앱 응답 (AWS WAF `Count`) | 요청 통과 및 규칙 매칭 라벨이 포함된 `COUNT` 로그 기록 |
+| Juice Shop 컨테이너 내부에서 `169.254.169.254` IMDS 조회 시도 | 연결 타임아웃 (`hop_limit = 1`) | 호스트 EC2 IAM 자격증명 탈취 차단 |
 
 ## 화면 상태
-<!-- 담당이 채운다. 화면이 있으면 로딩 · 정상 · 빈 결과 · 에러 각각 무엇이 보이는가. 없으면 "해당 없음". -->
+- **OWASP Juice Shop (관제 대상 애플리케이션):**
+  - **로딩:** 컨테이너 기동 및 ALB 대상 그룹 초기 헬스 체크 통과 전 `503` 응답.
+  - **정상:** `http://<JuiceShop-ALB-DNS>` 접속 시 Juice Shop 메인 상점 페이지 렌더링 및 `200 OK` 반환.
+  - **빈 결과:** 해당 없음.
+  - **에러:** `soc-blocklist`에 등록된 출발지 IP로 접근 시 WAF 기본 `403 Forbidden` 페이지 반환.
 
 ## 결정과 이유
 이 스토리의 결정과 이유는 [`../adr/G-12_TargetVpc.md`](../adr/G-12_TargetVpc.md)에 적는다.

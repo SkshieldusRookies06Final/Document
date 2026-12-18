@@ -13,7 +13,7 @@
 - 검수할 때 볼 것:
   - 범위가 G-03(수집 엔드포인트 · TLS · 주소 제한의 정의) · G-04(데이터 보강 · 재전송의 값) · G-23(오프셋)과 겹치지 않는가.
   - 차단 IP 표시를 붙이는 조건([차단 IP 표시](#차단-ip-표시))과 아직 미정인 것(정하지 못한 것)을 갈라 읽었는가.
-  - 정하지 못한 것 아홉 줄의 정하는 사람이 맞는가.
+  - 정하지 못한 것 열 줄의 정하는 사람이 맞는가.
 
 참고 초안은 `docs/drafts/02-4_Collect.md`다. 옛 내용이 남아 있으니 그대로 옮기지 않는다. 다르면 이 문서가 맞다.
 
@@ -107,6 +107,7 @@
 - aws_waf의 deny 기록 가운데 출발지가 차단 IP 목록에 있는 것에 차단 IP 표시를 붙인다(ADR-125). 차단 IP 목록을 찾는 데이터 보강은 G-04다.
 - TLS(Kafka 바깥 리스너)와 주소 제한(NLB 보안 그룹)은 이 스토리가 세 행으로 본다. `collect_port` · TLS · 인증서 고정 · 주소 제한의 정의는 G-03에 있다.
 - G-12가 먼저인 이유: 클라우드의 AWS WAF 로그 그룹과 웹 ACL은 G-12가 만든다.
+- `host`는 G-12가 만든 웹 ACL의 이름이고 지금 값은 `Login-acl`이다. G-04의 자산 표가 이 이름으로 자산을 찾으므로([데이터 보강](G-04_CollectCloudTrail.md#데이터-보강-rq-7)) 이름이 다르면 자산 필드가 조용히 비는다. 이름을 바꾸면 G-12와 G-04 자산 표를 같이 고친다.
 
 ### 차단 IP 표시
 규칙 R-010이 차단 IP 목록에 있는 출발지의 기록을 표시로 알아본다. 그래서 정규화가 표시를 붙인다(RQ-2 · RQ-7).
@@ -216,8 +217,8 @@ AWS WAF의 관리형 규칙 그룹은 세기(Count)로 두고 주소 차단 목�
 |---|---|
 | `collect_port` | 5140(브로커 0. 브로커 n은 5140 + n. 정의는 G-03) |
 | `collect_batch_max_bytes` | 1048576(초기값 — 재서 바꾼다. ADR-113) |
-| `collect_blocklist_rule_prefix` | soc-blocklist |
-| `collect_blocklist_label` | soc:blocklist |
+| `collect_blocklist_rule_prefix` | `soc-blocklist` |
+| `collect_blocklist_label` | `soc:blocklist` |
 
 - 재전송의 값은 `G-04_CollectCloudTrail.md`에, 오프셋을 S3에 남기는 값은 `G-23_NoLoss.md`에 있다.
 - 수집 엔드포인트는 브로커마다 하나다(5140 · 5141 · 5142). 로그 소스가 아니라 브로커를 가리킨다. 5140은 초기값이고 정의는 G-03 [이 기능이 하는 일](G-03_CloudSkeleton.md#이-기능이-하는-일)의 정해진 값 표다.
@@ -251,16 +252,20 @@ AWS WAF의 관리형 규칙 그룹은 세기(Count)로 두고 주소 차단 목�
 | 이벤트 필드 | AWS WAF 원본 |
 |---|---|
 | `@timestamp` | `timestamp`(밀리초)를 ISO 8601 UTC로 |
-| `host` | `webaclId`(ARN)에 있는 웹 ACL 이름 |
+| `host` | `webaclId`(ARN)에서 웹 ACL 이름 칸(`…:regional/webacl/{이름}/{ID}`). 지금 값은 `Login-acl`이다([범위의 세부](#이-기능이-하는-일)) |
 | `cloud_account` · `cloud_region` | `webaclId`(ARN)의 계정 · 리전 |
 | `action` | ALLOW는 allow, BLOCK은 deny. 그 밖의 값은 비운다 |
 | `event_name` | `terminatingRuleId` |
 | `src_ip` | `httpRequest.clientIp` |
 | `http_method` · `url_path` · `url_query` | `httpRequest.httpMethod` · `httpRequest.uri` · `httpRequest.args` |
 | `rule_labels` | `labels`의 `name` 목록(차단 IP 표시는 위 규칙대로 더한다) |
+| `user_agent` | `httpRequest.headers`에서 `name`이 `User-Agent`인 항목의 `value`(이름의 대소문자는 가리지 않는다. 여러 개면 첫 번째 항목. 없으면 null) |
+| `http_headers` | `httpRequest.headers`의 항목을 모두 `이름: 값` 한 줄로 적어 줄바꿈(`\n`)으로 이어 붙인 문자열. 이름은 소문자로 바꾸고 값은 원본 그대로이며 `Authorization`도 값을 그대로 담는다. 값 안의 `\r` · `\n`은 공백으로 바꾼다. 헤더가 없거나 비면 null이다(2026-12-18 G-13 담당 결정. G-17 담당이 G-13 담당에게 맡김) |
 | `message` | `{http_method} {url_path} · {src_ip} · {host} · {action}`(빈 값은 `-`) |
 
 `httpRequest.country`는 옮기지 않는다(국가는 G-04의 GeoIP). `user` · `user_type` · `dst_ip` · `dst_port`는 비운다.
+
+`user_agent` · `http_headers`는 G-17의 R-006 · 007 · 011 ~ 014 · 019 ~ 022가 헤더를 검사하기 때문에 더한다(2026-12-18 G-17 담당 김정현). 두 필드는 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)에 들어 있다(타입은 둘 다 문자열 · 선택).
 
 ## 예외
 | 상황 | 응답 (상태 코드 · 오류 코드) | 바뀌는 것 |
@@ -293,7 +298,7 @@ AWS WAF의 관리형 규칙 그룹은 세기(Count)로 두고 주소 차단 목�
 
 행을 읽을 때 알아 둘 것:
 
-- 확인과 재전송는 `test_collect_waf_no_ack_keeps_position`이 본다(요구사항 정의서 v1.2 RQ-2 · WBS 4.6.2).
+- 확인과 재전송은 `test_collect_waf_no_ack_keeps_position`이 본다(요구사항 정의서 v1.2 RQ-2 · WBS 4.6.2).
 - 로그 소스를 토픽으로 정하는 것은 `test_collect_topic_sets_source`와 `test_collect_wrong_topic_body_goes_to_dlq`가 본다.
 - 정규화 실패를 보는 행의 DLQ는 정규화 전 DLQ다.
 - 표시를 보는 행은 deny 셋이다(G-13c).
@@ -312,6 +317,7 @@ AWS WAF의 관리형 규칙 그룹은 세기(Count)로 두고 주소 차단 목�
 - **DLQ에 간 것을 다시 넣는 방법** — 다른 로그 소스의 본문이 들어와 정규화 전 DLQ에 간 것을 사람이 옳은 토픽에 다시 넣는 방법은 정하지 않았다.
 - **걸러지지 않는 경우** — 다른 로그 소스의 본문이 우연히 그 토픽 로그 소스의 필수 필드를 갖추면 걸러지지 않는다. 지금 세 로그 소스의 원본은 필수 필드가 서로 달라 여섯 조합이 모두 DLQ로 갔다. 로그 소스가 늘면 다시 본다.
 - **컨트롤러 버전에 따른 NLB 설정** — NLB 보안 그룹과 허용 주소를 넣는 설정이 컨트롤러 버전에 따라 다른 것은 G-03의 정하지 못한 것에 있다.
+- **로그에서 `Authorization` 가리기** — `http_headers`와 `raw`에는 `Authorization`의 값이 그대로 남는다. AWS WAF 로그 설정에서 이 헤더를 가릴지는 G-12 담당이 정한다. 가리면 R-021이 JWT를 볼 수 없어 G-17 담당과 같이 정한다.
 - **보는 행이 없는 규칙** — `collect_batch_max_bytes`. 값을 잰 뒤 행을 둘지 담당이 정한다.
 
 아래는 이미 정해진 것이다. 정하지 못한 것이 아니라 알아 둘 것이다.

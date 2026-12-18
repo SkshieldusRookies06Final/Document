@@ -56,7 +56,7 @@
 | `logs.normalized` | 정규화 토픽. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다. 값은 정규화 이벤트 하나다. 메시지 키는 출발지(없으면 로그를 낸 자원)이고, 파티션을 고르는 해시 키일 뿐 이벤트를 가르는 식별자가 아니다(식별자는 `event_id`) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-04a |
 | 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽. NiFi 정규화가 쓰고 사람이 본다. 값은 JSON 객체 하나이고 실패한 단계(`stage`) · 사유 코드(`reason`) · 원본(`original`)을 담는다(ADR-145). 메시지 키는 로그 소스 값이다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04a · G-04b |
 | 로그 소스 | 읽은 토픽으로 정한다. `logs.raw.trail`이면 `source_type`은 cloudtrail이다. 레코드 헤더와 메시지 키는 붙어 있어도 보지 않는다. `UNKNOWN_SOURCE`는 없다 | 이벤트 스키마 [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) · 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-04a |
-| 정규화 이벤트의 필드 | 24개이고 필수는 8개(`event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw`)다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a · G-04b |
+| 정규화 이벤트의 필드 | 26개이고 필수는 8개(`event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw`)다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a · G-04b |
 | `event_id` | 문자열 · 필수. SHA-256의 16진수 문자열이다. cloudtrail은 `source_type` + 줄바꿈 + `raw`로 계산하고, `raw`에는 받은 원본 한 건의 바이트를 그대로 둔다. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [만드는 법](02-1_EventSchema.md#만드는-법) | G-04a |
 | 같은 로그를 가르는 값 | cloudtrail은 원본 레코드마다 `eventID`가 달라, 내용이 비슷한 다른 기록도 다른 식별자를 갖는다 | 이벤트 스키마 [같은 로그를 가르는 값](02-1_EventSchema.md#같은-로그를-가르는-값) | G-04a |
 | `@timestamp` · `ingested_at` · `event_count` | `@timestamp`는 원본 로그가 일어난 시각, `ingested_at`은 정규화 토픽에 넣기 직전의 시각이고 둘 다 ISO 8601 UTC다. `event_count`는 항상 1이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a · G-04b |
@@ -360,9 +360,10 @@
 | `cloud_region` | `awsRegion` | null |
 | `dst_port` | 보안 그룹에 인바운드를 더하는 기록(`eventName`이 `AuthorizeSecurityGroupIngress`)의 `requestParameters.ipPermissions.items[]`마다 `fromPort` — 원본 순서로, 같은 값은 한 번만. 항목이 없으면 `requestParameters` 바로 아래의 `fromPort` 하나(옛 호출 방식) | 모든 프로토콜(`ipProtocol` `-1`) · ICMP · 포트가 없는 항목은 건너뛴다. 남는 것이 없으면 null |
 | `user` | `userIdentity`에서 차례로 처음 값이 있는 것: `arn` → `invokedBy` → `userName` → `principalId` → `accountId` | 다 없으면 null |
-| `http_method` · `url_path` · `url_query` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
+| `http_method` · `url_path` · `url_query` · `user_agent` · `http_headers` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
 
-- 정규화 이벤트에는 필드 24개를 항상 싣는다. 값이 없거나 넣지 않는 필드는 null이다.
+- 정규화 이벤트에는 필드 26개를 항상 싣는다. 값이 없거나 넣지 않는 필드는 null이다.
+- CloudTrail 원본에도 `userAgent`가 있지만 `user_agent`에 넣지 않는다. 이벤트 스키마에서 `user_agent`는 웹 요청의 User-Agent이고(ADR-174), CloudTrail 규칙(G-16)은 이 값을 보지 않는다. 원본 값은 `raw`에 남는다.
 - `user`는 기록의 모양마다 값이 있는 칸이 다르다. IAM 사용자 · 역할 · 루트는 `arn`, AWS 서비스가 스스로 한 일은 `invokedBy`(예: `ec2.amazonaws.com`)에 남는다.
 - 다른 계정에서 한 일은 `principalId`에 남는다. 콘솔 로그인에 실패한 IAM 사용자 기록은 `arn`이 없어 `userName`에 남는다. 없는 사용자면 `HIDDEN_DUE_TO_SECURITY_REASONS`다.
 - 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. 행위 계정으로 묶는 CloudTrail 규칙은 `user` 값으로 알림을 묶는다(G-16).

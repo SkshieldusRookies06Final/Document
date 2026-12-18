@@ -362,6 +362,7 @@
 | `user` | `userIdentity`에서 차례로 처음 값이 있는 것: `arn` → `invokedBy` → `userName` → `principalId` → `accountId` | 다 없으면 null |
 | `http_method` · `url_path` · `url_query` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
 
+- 정규화 이벤트에는 필드 24개를 항상 싣는다. 값이 없거나 넣지 않는 필드는 null이다.
 - `user`는 기록의 모양마다 값이 있는 칸이 다르다. IAM 사용자 · 역할 · 루트는 `arn`, AWS 서비스가 스스로 한 일은 `invokedBy`(예: `ec2.amazonaws.com`)에 남는다.
 - 다른 계정에서 한 일은 `principalId`에 남는다. 콘솔 로그인에 실패한 IAM 사용자 기록은 `arn`이 없어 `userName`에 남는다. 없는 사용자면 `HIDDEN_DUE_TO_SECURITY_REASONS`다.
 - 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. 행위 계정으로 묶는 CloudTrail 규칙은 `user` 값으로 알림을 묶는다(G-16).
@@ -382,7 +383,7 @@
 - 실패한 콘솔 로그인 기록의 모양은 AWS 문서의 예시로 정했다. 클라우드 첫 주에 실제 실패 기록 한 건으로 확인한다.
 - R-102의 조건은 `event_name`이 ConsoleLogin이고 `action`이 failure인 것이다(G-25b).
 
-**cloudtrail의 `message`(사람이 읽는 한 줄).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 검색에서 낱말로 찾는 칸이다(색인 타입 text — G-05).
+**cloudtrail의 `message`(사람이 읽는 한 줄).** 필수 필드다(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)). 이벤트 내용을 한 줄로 알아보는 칸이다(색인 타입 text — G-05).
 
 - 형식은 `{eventName} · {user} · {sourceIPAddress} · {action}`이다. 결과가 failure이고 원본에 `errorCode`가 있으면 결과 뒤에 괄호로 붙인다 — `failure(AccessDenied)`.
 - `sourceIPAddress` 칸에는 원본 값을 바꾸지 않고 넣는다. AWS 서비스 이름도 남는다(`src_ip`와 같은 값 — ADR-131).

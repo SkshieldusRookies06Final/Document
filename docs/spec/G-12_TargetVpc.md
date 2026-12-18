@@ -71,7 +71,7 @@ VPC와 서버를 세우는 것은 G-03이다. 아래는 이 스토리가 올라�
 
 ### Juice Shop 앞의 ALB와 웹 ACL (팀 결정)
 - Juice Shop 앞의 ALB와 AWS WAF는 관제 대상 VPC의 EC2 앞이라 클러스터 밖이다. AWS Load Balancer Controller가 아니라 Terraform이 만든다.
-- 웹 ACL은 주소 차단 목록 규칙만 차단(Block)하고 관리형 규칙 그룹은 세기(Count)로 둔다(PRD RQ-F-02).
+- 웹 ACL의 이름은 `Login-acl`이다. G-13이 `webaclId`에서 뽑은 이 이름을 `aws_waf`의 `host`로 쓰고, G-04 자산 표가 같은 이름으로 자산을 찾는다.
 - 세기로 두는 이유: 공격 요청이 통과하면서 표시가 붙어야 웹 공격 규칙(R-006 ~ R-024)이 울린다(G-17).
 - GoTestWAF는 같은 서버에서 이 ALB의 공개 주소로 요청을 보낸다(G-18).
 

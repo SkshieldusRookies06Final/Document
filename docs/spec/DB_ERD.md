@@ -1,7 +1,7 @@
 # DB 테이블 관계도 (ERD)
 
 ## 한눈에
-- **무엇** — PostgreSQL 17에 두는 테이블 14개의 열과 관계를 그린 그림이다.
+- **무엇** — PostgreSQL 17의 DB 하나에 스키마 다섯으로 나눠 두는 테이블 14개의 열과 관계를 그린 그림이다.
 - **정본** — 열 · 타입 · 제약의 정본은 스토리 명세의 SQL이다. 이 문서와 다르면 명세가 맞다([테이블과 정본](#테이블과-정본)).
 - **문서 상태** — 필수 범위의 테이블은 다 정해졌다. 고도화(G-20 · G-31)에서 열이 더해질 수 있다([정하지 못한 것](#정하지-못한-것)).
 - **검수할 때 볼 것** — 외래 키 4개와 값으로만 잇는 관계 8개가 맞는지, 맡은 테이블의 열이 명세의 SQL과 같은지 본다.
@@ -39,19 +39,22 @@
 ## 테이블과 정본
 파일은 모두 `data/postgres-init/`에 둔다. 차례는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)에 있다.
 
-| 파일 | 테이블 | 정본 |
-|---|---|---|
-| `01_detect_rules.sql` | `detect_rules` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
-| `02_enrichment.sql` | `assets` · `geoip` · `blocked_ips` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
-| `03_auth_schema.sh` | `users` · `employee_key` · `signup_attempts` · `auth_audit` | G-02 [테이블 정의](G-02_Login.md#테이블-정의) |
-| `03_auth_schema.sh` | `users`의 `fail_count` · `locked_until` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
-| `03_auth_schema.sh` | `login_unknown_attempts` | G-22 [없는 아이디의 실패 수](G-22_Accounts.md#없는-아이디의-실패-수) |
-| `04_alerts.sql` | `alerts` · `alert_history` | 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table) · G-07 [스키마 파일](G-07_AlertFeed.md#스키마-파일) |
-| `05_ground_truth.sql` | `ground_truth` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) · G-14 [`ground_truth` 테이블](G-14_GroundTruthLog.md#ground_truth-테이블) |
-| `06_responses.sql` | `responses` · `blocked_accounts` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
+| 파일 | 스키마 | 테이블 | 정본 |
+|---|---|---|---|
+| `00_schemas.sql` | 다섯 모두 | 없음(스키마만 만든다) | 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인) |
+| `01_detect_rules.sql` | `detect` | `detect_rules` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
+| `02_enrichment.sql` | `enrich` | `assets` · `geoip` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
+| `02_enrichment.sql` | `alert` | `blocked_ips` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
+| `03_auth_schema.sh` | `auth` | `users` · `employee_key` · `signup_attempts` · `auth_audit` | G-02 [테이블 정의](G-02_Login.md#테이블-정의) |
+| `03_auth_schema.sh` | `auth` | `users`의 `fail_count` · `locked_until` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
+| `03_auth_schema.sh` | `auth` | `login_unknown_attempts` | G-22 [없는 아이디의 실패 수](G-22_Accounts.md#없는-아이디의-실패-수) |
+| `04_alerts.sql` | `alert` | `alerts` · `alert_history` | 알림 명세 [알림 테이블](02-3_Alert.md#알림-테이블-alert-table) · G-07 [스키마 파일](G-07_AlertFeed.md#스키마-파일) |
+| `05_ground_truth.sql` | `report` | `ground_truth` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) · G-14 [`ground_truth` 테이블](G-14_GroundTruthLog.md#ground_truth-테이블) |
+| `06_responses.sql` | `alert` | `responses` · `blocked_accounts` | G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의) |
 
 - CHECK 제약과 색인은 그림에 다 싣지 않았다. 위 정본에서 본다.
-- 테이블마다의 역할과 주인은 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인)에 있다(ADR-172).
+- 그림의 테이블 이름에는 스키마를 적지 않았다. 스키마는 위 표에서 본다. 외래 키 4개는 모두 `alert` 스키마 안에 있다.
+- 테이블마다의 스키마 · 역할 · 주인은 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인)에 있다(ADR-172 · ADR-173).
 - 계정마다의 권한은 G-01 [서비스마다의 DB 계정](G-01_Skeleton.md#서비스마다의-db-계정)에 있다.
 - 명세의 SQL을 바꾸면 이 그림도 같은 커밋에서 맞춘다.
 

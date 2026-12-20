@@ -17,7 +17,7 @@
 | 닫힌 행에는 건수를 더하지 않는다(더하기와 종결의 조건) | G-20 — `G-20_OpenAlert.md:127` | 종결과 더하기가 겹칠 때를 보는 행은 G-20에 있다 |
 | 처음 로그 소스 지키기 | G-20 — `G-20_OpenAlert.md:96` | G-20(`test_detect_update_keeps_first_source_after_restart`) |
 | 알림 처리 작업이 읽은 위치 | G-07 — `G-07_AlertFeed.md:296` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
-| 탐지 작업 체크포인트를 두는 곳 | G-06 — `G-06_DetectEngine.md:346` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
+| 탐지 작업 체크포인트를 두는 곳 | G-06 — `G-06_DetectEngine.md:387` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
 | 바깥 리스너 TLS와 인증서 고정 | G-03 — `G-03_CloudSkeleton.md:130` | G-13(`test_collect_plain_connection_is_rejected`) |
 | 수집 엔드포인트 주소 제한 | G-03 — `G-03_CloudSkeleton.md:143` | G-13(`test_collect_rejects_unlisted_sender`) |
 | 토픽 일곱 만들기(클라우드) | G-03 — `G-03_CloudSkeleton.md:164` (같이: G-01) | G-03(`test_ops_fresh_apply_brings_up_all`) |
@@ -33,7 +33,7 @@
 | PostgreSQL 테이블 넷의 스키마(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록) | G-01 — `G-01_Skeleton.md:112` | G-01(`test_ops_compose_creates_tables_and_auth_service`) — 테이블이 있는지만 본다 — 칸을 쓰는 행은 G-06 · G-04 · G-31에 있다 |
 | 탐지 규칙 테이블의 칸(D-01의 여덟 이름) | G-06 — `G-06_DetectEngine.md:163` (같이: G-01) | G-06(`test_detect_new_rule_row_needs_no_code_change`) · G-16(`test_detect_invalid_rule_row_is_excluded`) |
 | 데이터 보강(자산 · 출발지 국가 · 차단 IP 목록) | G-04 — `G-04_CollectCloudTrail.md:107` | G-04(`test_normalize_enriches_asset_geo_blocklist`) |
-| 알림의 정탐 확률 열(ML 서비스가 넘기고 알림 서비스가 저장한다) | G-36 — `G-36_MLProbability.md:98` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only`) |
+| 알림의 정탐 확률 열(ML 서비스가 넘기고 알림 서비스가 저장한다) | G-36 — `G-36_MLProbability.md:97` (같이: G-07) | G-07(`test_alert_list_includes_probability_field`) · G-19(`test_alert_detail_includes_probability`) · G-36(`test_ml_probability_filled_after_alert_saved` · `test_ml_writes_probability_only` · `test_ml_bad_or_missing_row_is_skipped`) |
 | 담당 요원(알림을 연 요원 · `assignee_id`) | G-19 — `G-19_AlertReview.md:140` (같이: G-07) | G-07(`test_alert_list_shows_acked_only_to_assignee`) · G-19(`test_alert_reopen_by_assignee_adds_no_history` · `test_alert_close_by_non_assignee_is_409`) |
 
 ## 주인이 없는 사실 (0행)
@@ -41,7 +41,7 @@
 | 사실 | 주인 | 열려 있는 곳 | 메모 |
 |---|---|---|---|
 
-## 이름 붙인 값 (73행)
+## 이름 붙인 값 (74행)
 
 정의는 정해진 값 표가 있는 스토리다. 표가 여러 스토리에 있으면 "정의는 G-xx"라고 적힌 쪽이 주인이다.
 
@@ -82,7 +82,7 @@
 | `detect_r101_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:125` | — | G-25 |
 | `detect_r102_count` | 10 | G-25(R3) — `G-25_Threshold.md:128` | — | G-25 |
 | `detect_r102_window_seconds` | 300 | G-25(R3) — `G-25_Threshold.md:127` | G-15 | G-25 |
-| `detect_rules_db_unreachable` | 규칙 DB에 닿지 못할 때 내는 경보 이름. 그동안에는 직전에 읽은 규칙 | G-06(R2) — `G-06_DetectEngine.md:362` | — | 없음 |
+| `detect_rules_db_unreachable` | 규칙 DB에 닿지 못할 때 내는 경보 이름. 그동안에는 직전에 읽은 규칙 | G-06(R2) — `G-06_DetectEngine.md:403` | — | 없음 |
 | `detection_id` | SHA-256 16진수 64자 | G-07(R2) — `G-07_AlertFeed.md:180` | 01_PRD.md · 02-1_EventSchema.md · 02-2_Topics.md · 02-3_Alert.md · 02_DevSpec.md · G-01 · G-06 · G-10 · G-20 · G-21 · G-23 · G-25 · G-36 · README.md | G-06 · G-07 |
 | `employee_key` | SELECT · INSERT · UPDATE / 기동할 때 키 행 하나를 | G-02(R1) — `G-02_Login.md:136` | 02_DevSpec.md · DB_ERD.md · G-01 | G-02 |
 | `gotestwaf_max_rps` | 2 | G-18(R3) — `G-18_GoTestWaf.md:211` | — | G-18 |
@@ -93,14 +93,15 @@
 | `gt_late_entry_seconds` | 600 | G-14(R3) — `G-14_GroundTruthLog.md:173` | 02_DevSpec.md · G-21 · GOALS.md | G-14 |
 | `gt_margin_seconds` | 60초 | G-21(R3) — `G-21_Score.md:290` | G-14 · G-15 · G-18 · GOALS.md | G-21 |
 | `host_value` | `asset_name` / `asset_criticality` | G-04(R2) — `G-04_CollectCloudTrail.md:275` | 02_DevSpec.md | 없음 |
-| `ip_permission` | `{"cidrs": [대역, …], "ports": [포트, …]}` / | G-06(R2) — `G-06_DetectEngine.md:205` | — | 없음 |
+| `ip_permission` | `{"cidrs": [대역, …], "ports": [포트, …]}` / | G-06(R2) — `G-06_DetectEngine.md:217` | — | 없음 |
 | `load_alarm_minutes` | 5 | G-05(R2) — `G-05_Load.md:86` | — | 없음 |
 | `load_cleanup_time` | 13:00 | G-05(R2) — `G-05_Load.md:85` | G-08 | 없음 |
 | `load_index_pattern` | `events-yyyy.MM.dd` | G-05(R2) — `G-05_Load.md:87` | G-08 | G-05 |
 | `load_retention_days` | 7. 색인 이름의 날짜와 한국 시각의 오늘이 벌어진 날수로 센다 | G-05(R2) — `G-05_Load.md:84` | G-19 · GOALS.md | G-05 |
-| `ml_consumer_group` | ml-probability | G-36(R3) — `G-36_MLProbability.md:133` | — | 없음 |
-| `ml_row_retry_interval_seconds` | 1 | G-36(R3) — `G-36_MLProbability.md:134` | — | 없음 |
-| `ml_row_retry_max` | 10 | G-36(R3) — `G-36_MLProbability.md:135` | — | 없음 |
+| `ml_predict_timeout_seconds` | 3 — 정탐 확률 요청의 응답을 기다리는 한도. 다시 시도하지 않는다 | G-07(R2) — `G-07_AlertFeed.md:314` | G-36 | 없음 |
+| `ml_service_url` | `http://ml-service:8000` | G-36(R3) — `G-36_MLProbability.md:136` | — | 없음 |
+| `not_in` | 스칼라 목록 | G-06(R2) — `G-06_DetectEngine.md:214` | — | G-06 |
+| `not_regex` | 정규식 문자열 | G-06(R2) — `G-06_DetectEngine.md:215` | — | 없음 |
 | `occurred_at` | 발생 시각. ISO 8601 UTC | G-07(R2) — `G-07_AlertFeed.md:179` | 02-2_Topics.md · 02-3_Alert.md · 02_DevSpec.md · G-15 · G-19 · G-21 · G-25 · G-27 · G-28 · README.md | G-21 |
 | `ops_spot_wait_minutes` | 미정 — 담당이 정한다 | G-26(R4) — `G-26_Resilience.md:89` | — | G-26 |
 | `replay_account_prefix` | 99 | G-15(R3) — `G-15_Replay.md:265` | — | G-15 |

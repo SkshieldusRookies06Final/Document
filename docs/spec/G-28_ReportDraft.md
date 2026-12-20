@@ -42,6 +42,9 @@
 | OpenAI API 키 | 쿠버네티스 시크릿으로 두고 보고·검증 서비스만 쓴다 | 기본 설계서 [시크릿과 운영 구성요소](02_DevSpec.md#시크릿과-운영-구성요소) | G-28 |
 | TH-16 | 보고서 초안을 만들 때 로그 속 정보가 외부 LLM으로 나가는 위협. 기간별 통계와 알림 요약만 보낸다. 요원이 요청할 때(`POST /reports/draft`)만 보낸다 | 기본 설계서 [위협 모델](02_DevSpec.md#위협-모델) · [행마다 붙는 것](02_DevSpec.md#행마다-붙는-것) | G-28 |
 | 503 `LLM_UNAVAILABLE` | 보고서 초안을 위한 LLM 호출이 실패 | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-28 |
+| 503 `STORE_UNAVAILABLE` | 저장소에 닿지 못함 | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-28 |
+| 알림 뷰 `alert.report_alerts_v` | 보고·검증 서비스가 알림을 읽는 읽기 전용 뷰. 열은 `id` · `detection_id` · `rule_id` · `source_type` · `priority` · `group_key` · `matched_rules` · `occurred_at` · `detected_at` · `status` · `verdict`다 | 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인) | G-28 |
+| 이력 뷰 `alert.report_alert_history_v` | 상태 변경 이력을 읽는 읽기 전용 뷰. 열은 `alert_id` · `from_status` · `to_status` · `changed_by` · `changed_at`다. 두 뷰에 담당 요원 · 정탐 확률 · 메모는 없다. `report_service`에는 두 뷰의 SELECT만 있다 | 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인) | G-28 |
 | 401 `UNAUTHORIZED` | 토큰이 없거나 만료 | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-28 |
 | 오류 응답 형식 | `{ "code": "...", "message": "..." }` | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-28 |
 | 서비스 로그 | 원본 로그 내용과 비밀 값은 로그에 남기지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-28 |
@@ -73,7 +76,7 @@
 - 받은 초안은 저장하지 않는다.
 - LLM 호출이 실패하면 503 `LLM_UNAVAILABLE`을 돌려준다.
 - 그때도 요약과 시간 구간별 수(G-27)는 그대로 보인다(팀 결정 D-05).
-- 알림 서비스의 내부 API에 닿지 못하면 503 `STORE_UNAVAILABLE`을 돌려준다(ADR-172).
+- PostgreSQL(뷰 둘 · 탐지 규칙 테이블)에 닿지 못하면 503 `STORE_UNAVAILABLE`을 돌려준다. 알림 서비스가 멈춰도 초안은 낸다(ADR-175).
 
 **LLM에 보내는 것.**
 
@@ -139,10 +142,11 @@
 - 다섯 항목의 "시각"은 알림의 발생 시각(`occurred_at`)이다.
 - 기간에 드는 알림도 `occurred_at`으로 고른다. G-21 · G-27과 같은 기준이라 초안의 숫자가 통계와 맞는다.
 - 판정은 종결 전이면 비어 있다(null).
-- 알림은 알림 서비스의 내부 API(기간별 알림)로 받는다. 보고·검증 서비스는 알림 테이블을 직접 읽지 않는다(ADR-172). 받는 값은 `G-07_AlertFeed.md` [다른 서비스에 주는 내부 API](G-07_AlertFeed.md#다른-서비스에-주는-내부-api)에 있다.
-- 내부 API는 다섯 항목에 쓰는 값 말고도 `group_key` · `matched_rules` · `status`를 준다. 이 셋은 LLM에 보내지 않는다. `group_key`에는 행위 계정이나 출발지 IP가 있다.
-- 규칙 이름은 내부 API의 값에 없다. `rule_id`로 탐지 규칙 테이블(`detect_rules`)의 `name`을 직접 읽어 싣는다. 탐지 규칙의 `id` · `name` 읽기는 ADR-172의 읽기 전용 예외다. 그 번호의 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152).
-- 알림 서비스의 내부 API나 탐지 규칙 테이블에 닿지 못하면 503 `STORE_UNAVAILABLE`이다. LLM을 부르지 않는다. 알림 서비스가 멈추면 초안을 내지 못한다(ADR-172).
+- 알림과 상태 변경 이력은 `report_service` 계정으로 PostgreSQL의 읽기 전용 뷰 둘(`alert.report_alerts_v` · `alert.report_alert_history_v`)에서 읽는다(ADR-175 · 기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인)).
+- 알림 서비스의 API는 부르지 않는다. `alert.alerts` · `alert.alert_history` 테이블에는 권한이 없다.
+- 다섯 항목에 쓰는 열은 알림 뷰의 `rule_id` · `priority` · `occurred_at` · `verdict`다. 다른 열(`group_key` · `matched_rules` · `status` 등)은 LLM에 보내지 않는다. `group_key`에는 행위 계정이나 출발지 IP가 있다.
+- 규칙 이름은 뷰에 없다. `rule_id`로 탐지 규칙 테이블(`detect_rules`)의 `name`을 직접 읽어 싣는다. 탐지 규칙의 `id` · `name` 읽기는 ADR-172의 읽기 전용 예외다. 그 번호의 규칙 행이 없으면 `rule_id`를 싣는다(ADR-152).
+- PostgreSQL(뷰 둘 · 탐지 규칙 테이블)에 닿지 못하면 503 `STORE_UNAVAILABLE`이다. LLM을 부르지 않는다. 알림 서비스가 멈춰도 초안은 낸다(ADR-175).
 
 ### LLM을 기다리는 시간
 - 보고·검증 서비스는 LLM 응답을 `report_llm_timeout_seconds`까지 기다린다.
@@ -176,7 +180,7 @@
 | 토큰이 없다 · 서명이 틀렸다 · 지났다 | 401 `UNAUTHORIZED`(게이트웨이가 돌려준다) | 없음 |
 | `X-User-Id`가 없다(게이트웨이를 거치지 않은 요청) | 401 `UNAUTHORIZED` | 없음 |
 | LLM 호출이 실패한다 · `report_llm_timeout_seconds` 안에 답하지 않는다 | 503 `LLM_UNAVAILABLE` | 없음. 요약은 그대로 보인다 |
-| 알림 서비스의 내부 API나 탐지 규칙 테이블에 닿지 못한다 | 503 `STORE_UNAVAILABLE` | 없음. LLM을 부르지 않는다 |
+| PostgreSQL(뷰 둘 · 탐지 규칙 테이블)에 닿지 못한다 | 503 `STORE_UNAVAILABLE` | 없음. LLM을 부르지 않는다 |
 
 ## 화면 상태
 <!-- 담당이 채운다. 화면이 있으면 로딩 · 정상 · 빈 결과 · 에러 각각 무엇이 보이는가. 없으면 "해당 없음". -->
@@ -214,7 +218,7 @@
 - Then은 허용 목록을 본다. LLM에 보낸 본문에 기간별 통계와 [이 기능이 하는 일](#이-기능이-하는-일)의 다섯 항목 말고는 없어야 한다.
 - 그래서 원본 로그 · 출발지 IP · 행위 계정이 본문에 없다(ADR-118).
 
-`test_report_draft_alert_api_down_is_503`은 알림 서비스를 멈춰 내부 API에 닿지 못하게 한다. LLM 대역이 받은 요청이 없어야 한다.
+`test_report_draft_store_down_is_503`은 PostgreSQL을 멈춰 뷰 둘에 닿지 못하게 한다(G-07d `test_alert_store_down_is_503`과 같은 방식). LLM 대역이 받은 요청이 없어야 한다.
 
 ## 태스크
 태스크 표는 스토리 파일에 있다(ADR-123) — `../stories/G-28.md`. 태스크는 스토리 파일의 스토리 번호를 가리킨다.
@@ -222,7 +226,6 @@
 ## 정하지 못한 것
 <!-- 기본 설계서나 공통 인터페이스 명세에 답이 없어 못 정한 것 · [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)를 고쳐야 하는 것 · 다른 스토리와 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
 - **OpenAI API 호출 비용** — 클라우드 비용(400 USD)과 별개인지 확인하지 않았다.
-- **알림 서비스 내부 API(기간별 알림)의 경로와 응답 모양** — G-07 담당이 정한다(G-07 정하지 못한 것). G-28 착수 전까지. 그때까지 G28-T-003은 G-07 명세의 값으로 가짜 응답을 만든다.
 
 아래는 이미 정해진 것이다. 정하지 못한 것이 아니라 알아 둘 것이다.
 

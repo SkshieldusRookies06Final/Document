@@ -9,7 +9,7 @@
 ## [배경]
 정본은 스토리 명세 `docs/spec/G-07_AlertFeed.md`다. 이 태스크에 닿는 것:
 
-- 알림 서비스(Spring)는 PostgreSQL의 `alerts`를 읽는다. 토픽을 읽지 않는다. DB 계정은 `alert_service`다
+- 목록은 PostgreSQL의 `alerts`를 읽는다. 토픽을 읽지 않는다. DB 계정은 `alert_service`다
 - 순서: `priority` 오름차순(P1이 먼저) → `occurred_at`이 늦은 것 먼저 → `id`가 큰 것 먼저
 - 앞 100건(목록 응답 상한)만 준다. 쪽 넘기기는 두지 않는다
 - 응답 200은 `{ "items": [<알림 응답 모양>…], "total": N }`이다. `total`은 상한을 적용하기 전의 수다

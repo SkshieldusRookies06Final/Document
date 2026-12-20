@@ -10,10 +10,10 @@
 - **엔드포인트** — `GET /ground-truth/score`는 기간의 탐지 성능 평가 결과를 준다. 부를 수 있는 사람은 analyst이고 성공 응답은 200이다. 보고·검증 서비스가 맡고 게이트웨이의 `/api` 아래로 들어온다.
   - 역할에 따라 가르는 API는 없다 — 로그인한 요원은 모두 같은 일을 한다(`02_DevSpec.md` 688행). 그래서 이 태스크는 역할 검사를 만들지 않고, 토큰 확인은 게이트웨이(G02d-T-001)에 맡긴다.
   - 게이트웨이의 `/ground-truth*` 경로는 G14a-T-002가 더했다. `/ground-truth/score`도 그 경로로 닿으므로 **라우팅을 고치지 않는다.**
-- **읽는 곳** — 알림 서비스의 API를 부르지 않고 `report_service` 계정으로 PostgreSQL을 직접 읽는다(`G-01_Skeleton.md` 307 · 313행).
+- **읽는 곳** — 알림 서비스의 API를 부르지 않고 `report_service` 계정으로 PostgreSQL을 읽는다. 알림은 테이블이 아니라 읽기 전용 뷰로 읽는다(ADR-175 · 기본 설계서 [테이블의 주인](../../spec/02_DevSpec.md#테이블의-주인)).
   - `ground_truth` — G14a-T-001이 확인한 테이블. 칸은 `id` · `started_at` · `ended_at` · `tool` · `purpose` · `technique` · `target` · `expected_rules`(text 배열) · `source_dataset` · `written_by` · `written_at` · `is_late`. 색인은 `ix_ground_truth_range (started_at, ended_at)`.
-  - `alerts` — G07a-T-001이 만든 테이블(`data/postgres-init/04_alerts.sql`). 이 태스크가 쓰는 칸은 `occurred_at` · `group_key`(JSONB) · `matched_rules`(JSONB)다(`status` · `verdict`는 G-21c가 쓴다). 그룹 키만 열 이름이 `group_key`다(GROUP은 예약어).
-  - `alert_history` — 상태를 바꾼 이력(`from_status` · `to_status` · `memo` · `changed_by` · `changed_at`). `report_service`가 읽을 수 있지만(`G-01_Skeleton.md` 313행) 이 태스크는 쓰지 않는다 — 판정은 `alerts.verdict` · `alerts.status`의 지금 값으로 본다(G21c-T-001). 메모와 바꾼 사람을 볼 때 이 테이블을 쓴다.
+  - `alert.report_alerts_v` — 알림 뷰. `alert.alerts`를 바탕으로 알림·대응 역할(G-07 담당)이 만들고 정의를 지킨다([G-07 명세](../../spec/G-07_AlertFeed.md)). 열은 `id` · `detection_id` · `rule_id` · `source_type` · `priority` · `group_key` · `matched_rules` · `occurred_at` · `detected_at` · `status` · `verdict` 열한 개다. 이 태스크가 쓰는 열은 `occurred_at` · `group_key`(JSONB) · `matched_rules`(JSONB)다(`status` · `verdict`는 G-21c가 쓴다). 그룹 키만 열 이름이 `group_key`다(GROUP은 예약어).
+  - `alert.report_alert_history_v` — 이력 뷰(`alert_id` · `from_status` · `to_status` · `changed_by` · `changed_at` 다섯 열 — 메모는 없다). `report_service`가 읽을 수 있지만 이 태스크는 쓰지 않는다 — 판정은 알림 뷰의 `verdict` · `status` 지금 값으로 본다(G21c-T-001).
 - **무엇을 세는가**
 
 | 값 | 뜻 |
@@ -31,13 +31,13 @@
 | ② 대상 | 그 항목의 그룹 키 값이 그 줄의 `target`과 같다 | 만든다 |
 | ③ 시각 | 알림의 `occurred_at`이 그 줄의 구간(앞뒤 `gt_margin_seconds` 60초) 안에 있다 | G21b-T-001 |
 
-- ①과 ②는 **같은 항목**으로 맞춘다. 대표 규칙(`alerts.rule_id`)만 보면 위험 등급이 더 높은 다른 규칙과 함께 걸린 공격이 미탐으로 세어진다(ADR-130).
+- ①과 ②는 **같은 항목**으로 맞춘다. 대표 규칙(알림 뷰의 `rule_id`)만 보면 위험 등급이 더 높은 다른 규칙과 함께 걸린 공격이 미탐으로 세어진다(ADR-130).
 - 맞는 알림이 무엇으로 종결됐는지는 보지 않는다. 요원이 잘못 종결해도 정탐 수는 바뀌지 않는다(`test_gt_detected_ignores_verdict`).
 - 탐지 결과 한 건이 알림 한 건이므로 한 줄에 맞는 알림이 여럿일 수 있다. 하나라도 있으면 그 줄은 detected다.
 - 기간에 드는 줄은 그 줄의 `started_at`이 고른 기간 안에 있는 것이다. 기간은 시작을 넣고 끝을 넣지 않는다(자세한 기간 검사 · 경계 여유는 G21d-T-001).
 
 ## [목표]
-기간을 받아 `ground_truth`의 줄과 `alerts`의 알림을 규칙 ① · 대상 ②로 맞춰 `attacks` · `detected` · `missed` · `detection_rate`를 계산해 200으로 돌려주는 `GET /ground-truth/score`를 보고·검증 서비스에 세운다.
+기간을 받아 `ground_truth`의 줄과 알림 뷰 `alert.report_alerts_v`의 알림을 규칙 ① · 대상 ②로 맞춰 `attacks` · `detected` · `missed` · `detection_rate`를 계산해 200으로 돌려주는 `GET /ground-truth/score`를 보고·검증 서비스에 세운다.
 
 ## [수용 기준]
 - [ ] `test_gt_score_counts_detected` — `docs/stories/G-21a.md` 인수조건 표의 테스트
@@ -52,11 +52,11 @@
 - 수정 허용: `services/report/`(점수 API `GET /ground-truth/score`) · `tests/acceptance/report/` — 확정 레포 `SkshieldusRookies06Final/Backend`
 - **이 태스크가 닫는 응답 칸은 넷뿐이다** — `attacks` · `detected` · `missed` · `detection_rate`. 나머지 여덟 칸(`start` · `end` · `false_alerts` · `late_rows` · `undecided` · `duplicate_target_rows` · `baseline_alerts` · `technique_count`)은 G21a-T-002와 G-21c가 채운다.
 - **읽기 전용이다.** 이 API는 아무것도 저장하지 않는다. `INSERT` · `UPDATE` · `DELETE`를 쓰지 않고, `report_service` 계정의 권한도 읽기뿐이다.
-- **알림 서비스의 API를 부르지 않는다.** `alerts` · `alert_history`는 `report_service` 계정으로 직접 읽는다(`G-01_Skeleton.md` 307 · 313행). 알림 서비스를 고치거나 알림 담당에게 요청할 것은 없다.
-- **판정을 조건에 넣지 않는다.** `alerts.status` · `alerts.verdict`로 정탐을 거르지 않는다(`test_gt_detected_ignores_verdict`). 오탐 · 미판정을 세는 것은 G-21c다.
+- **알림 서비스의 API를 부르지 않는다.** 알림은 `report_service` 계정으로 알림 뷰 `alert.report_alerts_v`를 읽는다(ADR-175). `alert.alerts` 테이블을 직접 읽지 않는다 — 그 계정에는 테이블 권한이 없다. 뷰에 없는 열이 필요하면 G-07 담당에게 뷰 정의를 요청한다(이 태스크에서 뷰를 고치지 않는다).
+- **판정을 조건에 넣지 않는다.** 알림 뷰의 `status` · `verdict`로 정탐을 거르지 않는다(`test_gt_detected_ignores_verdict`). 오탐 · 미판정을 세는 것은 G-21c다.
 - `matched_rules`의 항목은 `rule_id` · `priority` · `group`을 가진 객체이고, `group`은 그룹 키 이름과 값 하나짜리 객체다. 값 하나를 꺼내 `target`과 **글자 그대로** 비교한다(대소문자 · 앞뒤 공백 · 정규화 없음). 그룹 키가 둘 이상인 항목을 만나면 그 규칙의 `group_by`가 하나라는 정본(G-06)과 어긋난 것이므로 스토리 담당에게 알린다.
-- 기간으로 좁힌 뒤 앱에서 맞춘다. `matched_rules` · `group_key`가 JSONB라 SQL에서 규칙 · 대상 조건을 풀지 않는다. 줄은 `ix_ground_truth_range`, 알림은 `occurred_at`으로 좁힌다 — `ix_alerts_list`는 `status` · `priority`가 앞이라 이 조회에 잘 듣지 않는다. 넓은 기간이 느리면 알림 담당과 색인을 의논한다(알림 테이블의 열이나 색인을 이 태스크에서 고치지 않는다).
-- 시험은 DB에 직접 넣어 만든다 — 검증 데이터는 `ground_truth`에 INSERT하고, 알림은 `alerts`에 INSERT한다(`status`는 `NEW`). G14a-T-002의 적기 API를 거치지 않는다. 기대하는 규칙은 테이블에 있는 번호(`R-002` 등)를 쓴다.
+- 기간으로 좁힌 뒤 앱에서 맞춘다. `matched_rules` · `group_key`가 JSONB라 SQL에서 규칙 · 대상 조건을 풀지 않는다. 줄은 `ix_ground_truth_range`, 알림은 뷰의 `occurred_at`으로 좁힌다(뷰를 읽어도 `alert.alerts`의 색인이 쓰인다) — `ix_alerts_list`는 `status` · `priority`가 앞이라 이 조회에 잘 듣지 않는다. 넓은 기간이 느리면 알림 담당과 색인을 의논한다(알림 테이블의 열이나 색인을 이 태스크에서 고치지 않는다).
+- 시험은 DB에 직접 넣어 만든다 — 검증 데이터는 `ground_truth`에 INSERT하고, 알림은 시험 준비 계정으로 `alert.alerts` 테이블에 INSERT한다(`status`는 `NEW` — 뷰에는 넣을 수 없다). 서비스는 그것을 `report_service` 계정으로 뷰에서 읽는다. G14a-T-002의 적기 API를 거치지 않는다. 기대하는 규칙은 테이블에 있는 번호(`R-002` 등)를 쓴다.
 - `purpose` 값은 `eval` · `dev` · `demo`다. G-01 명세의 CHECK도 같은 값이다(ADR-166).
 - 400 검사(기간 없음 · 거꾸로 · 미래 · 형식 · 시간대)와 `detection_rate`가 `null`인 경우는 G21d-T-001이 맡는다. 401 `UNAUTHORIZED`는 게이트웨이가 돌려준다(G02d-T-001).
 - 큰 명세(스키마 · 토픽 · 알림 필드 · 권한)는 고치지 않는다. 고쳐야 하면 스토리 명세의 정하지 못한 것에 적는다

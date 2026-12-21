@@ -1,8 +1,8 @@
 # G03-T-002 — LBC 설치 및 NLB 브로커 1대1 TLS 연동
 
-**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `feature/G-03-cloud-skeleton` · **스프린트:** S1 (2일) · **선행:** G03-T-001
+**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `feature/G-03-onks-eks` · **스프린트:** S1 (2일) · **선행:** G03-T-001
 
-**만드는 곳 → PR 보내는 곳:** `feature/G-03-cloud-skeleton` → `develop` · **커밋:** 제목 `[G03-T-002] LBC 3.6.3 설치 및 NLB-Kafka 브로커 1:1 TLS 연동`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
+**만드는 곳 → PR 보내는 곳:** `feature/G-03-onks-eks` → `develop` · **커밋:** 제목 `[G03-T-002] LBC 3.6.3 설치 및 NLB-Kafka 브로커 1:1 TLS 연동`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
 
 ## [배경]
 - **수집 엔드포인트 NLB (1:1 매핑):** AWS Load Balancer Controller 3.6.3(Helm + IRSA)이 NLB 1대에 TCP 리스너 3개(`collect_port` 5140 → 브로커 0, 5141 → 브로커 1, 5142 → 브로커 2)와 전용 헬스 체크 포트를 생성한다. NLB 생성 완료 후 확보된 DNS 주소를 브로커의 `KAFKA_ADVERTISED_LISTENERS`와 관제 대상 EC2 설정에 주입한다.
@@ -19,7 +19,7 @@ AWS Load Balancer Controller 3.6.3과 NLB를 배포해 Kafka 브로커 3대의 T
 - [ ] 자동 검사 통과
 
 ## [제약]
-- 수정 허용: `k8s/kafka/` · `k8s/nifi/` · `k8s/storage/` · `scripts/bootstrap/` · `docs/tasks/G03-Task/`
+- 수정 허용: `Z-Login/On-ks/k8s/kafka/` · `Z-Login/On-ks/k8s/nifi/` · `Z-Login/On-ks/k8s/storage/` · `Z-Login/On-ks/scripts/bootstrap/` · `docs/tasks/G03-Task/`
 - 큰 명세(스키마 · 토픽 · 알림 필드 · 권한)는 고치지 않는다. 고쳐야 하면 스토리 명세의 정하지 못한 것에 적는다
 - 인수조건은 고치지 않는다. 틀려 보이면 스토리 담당에게
 - 이틀 안에 끝나는 크기다. 넘을 것 같으면 쪼갠다

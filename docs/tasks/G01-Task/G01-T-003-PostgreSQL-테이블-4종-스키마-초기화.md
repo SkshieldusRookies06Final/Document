@@ -22,8 +22,15 @@ text
 
 ```text
 data/postgres-init/
+├── 00_schemas.sql
 ├── 01_detect_rules.sql
-└── 02_enrichment.sql
+├── 02_enrichment.sql
+├── 03_auth_schema.sql
+├── 04_alerts.sql
+├── 05_ground_truth.sql
+├── 06_responses.sql
+├── 10_service_accounts.sh
+└── 99_legacy_control_plane.sql
 ```
 
 DB 접속 정보는 `.env` 파일로 관리하고 Docker Compose의 `env_file`을 통해 컨테이너에 전달한다.
@@ -44,7 +51,7 @@ DB 접속 정보는 `.env` 파일로 관리하고 Docker Compose의 `env_file`�
 
 ## \[제약\]
 
-- 수정 허용: `data/postgres-init/` · `nerdctl-compose.yml` · `nerdctl-compose.dev.yml` · `.env.example` · `SSOT/db/postgres-init/` · `modern-dev/postgres-init/`
+- 수정 허용: `data/postgres-init/` · `SSOT/db/postgres-init/` · `Z-Login/modern-nifi/data/postgres-init/` · `nerdctl-compose.yml` · `nerdctl-compose.dev.yml` · `.env.example` (ADR-154 기준 `data/postgres-init/` 정본은 backend 레포)
 - SQL 초기화 파일은 번호 순서대로 실행한다.
 - 인증 서비스 DB 계정 생성은 G-02 테이블 SQL보다 앞서야 한다.
 - 운영 DB 덤프는 스키마 초기화와 실행 순서를 구분한다.
@@ -57,9 +64,9 @@ DB 접속 정보는 `.env` 파일로 관리하고 Docker Compose의 `env_file`�
 bash
 
 ```bash
-docker compose up -d postgres
-docker compose ps
-docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"
+nerdctl compose -f Z-Login/modern-nifi/data/nerdctl-compose.yml up -d postgres
+nerdctl compose -f Z-Login/modern-nifi/data/nerdctl-compose.yml ps
+nerdctl compose -f Z-Login/modern-nifi/data/nerdctl-compose.yml exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt *.*"
 ```
 
 

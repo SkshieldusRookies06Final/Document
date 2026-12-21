@@ -3,9 +3,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: `feature/G-12-target-vpc` · 스프린트: S2 · 선행: G-03 · G12-T-001
+담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: `feature/G-12-target-waf` · 스프린트: S2 · 선행: G-03 · G12-T-001
 
-만드는 곳 → PR 보내는 곳: `feature/G-12-target-vpc` → `develop`
+만드는 곳 → PR 보내는 곳: `feature/G-12-target-waf` → `develop`
 커밋: 제목 [G12-T-002] Target ALB 및 AWS WAF 웹 ACL Terraform, 본문 끝 스토리: G-12
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 
@@ -50,10 +50,6 @@ Terraform으로 관제 대상 VPC의 ALB와 AWS WAF 웹 ACL을 구성하고, 주
 [제약]
 
 - 수정 허용: `Z-Login/On-ks/terraform/target-waf/`
-  - infra/terraform/target-alb/
-  - infra/terraform/target-waf/
-  - infra/terraform/target-logging/
-  - tests/infra/
 - ALB와 AWS WAF는 Terraform으로 생성한다.
 - EKS Ingress 컨트롤러를 이용해 ALB를 생성하지 않는다.
 - 기존 관제 대상 VPC와 EC2는 재생성하지 않는다.
@@ -107,7 +103,7 @@ aws logs describe-log-groups \
   --log-group-name-prefix <WAF_LOG_GROUP>
 
 # ALB 정상 응답 확인
-curl -i https://<ALB_DNS_NAME>/
+curl -i http://<ALB_DNS_NAME>/  # HTTPS 전환 여부는 G-18 협의 후 확정
 
 # AWS WAF 로그 유입 확인
 aws logs filter-log-events \

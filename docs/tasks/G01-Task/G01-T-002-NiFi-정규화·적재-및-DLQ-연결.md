@@ -31,7 +31,7 @@ cloudtrail 견본 로그 한 건이 NiFi를 거쳐 Elasticsearch에 적재되도
 
 ## \[제약\]
 
-- 수정 허용: `modern-nifi/pipelines/` · `modern-nifi/nifi-ctl.sh` · `modern-nifi/verify-nifi.sh` · `modern-nifi/README.md` · `Zoose/spark-ml/` · `modern-nifi/schema/` · `modern-nifi/verify-nifi-docker.sh`
+- 수정 허용: `Z-Login/modern-nifi/pipelines/` · `Z-Login/modern-nifi/nifi-ctl.sh` · `Z-Login/modern-nifi/verify-nifi.sh` · `Z-Login/modern-nifi/README.md` · `Z-Login/modern-nifi/schema/` · `Z-Login/modern-nifi/verify-nifi-docker.sh`
 - NiFi 버전은 2.13.0을 사용한다.
 - 데이터 보강 자체는 구현하지 않는다(G-04 담당).
 - 탐지 및 알림 기능은 구현하지 않는다.

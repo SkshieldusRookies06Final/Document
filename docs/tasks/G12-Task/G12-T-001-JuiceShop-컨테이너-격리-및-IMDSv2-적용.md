@@ -3,9 +3,9 @@
 
 작성
 
-담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: `feature/G-12-target-vpc` · 스프린트: S2 · 선행: G-03
+담당: 황인찬 · 목표: G-12 · 에픽: RQ-2 AWS WAF 로그 수집 · 브랜치: `feature/G-12-target-waf` · 스프린트: S2 · 선행: G-03
 
-만드는 곳 → PR 보내는 곳: `feature/G-12-target-vpc` → `develop`
+만드는 곳 → PR 보내는 곳: `feature/G-12-target-waf` → `develop`
 커밋: 제목 [G12-T-001] Juice Shop 컨테이너 격리 및 IMDSv2 적용, 본문 끝 스토리: G-12
 PR을 합칠 때의 커밋 메시지 끝에 refs #일감번호 (Redmine)
 
@@ -45,11 +45,6 @@ G-12는 관제 대상 EC2에 Juice Shop을 컨테이너로 실행하고, 그 앞
 [제약]
 
 - 수정 허용: `Z-Login/On-ks/target/`, `Z-Login/On-ks/scripts/target/`
-  - infra/docker/
-  - infra/docker-compose/
-  - infra/terraform/ (Juice Shop 관련 보안 설정에 한함)
-  - infra/systemd/ (컨테이너 실행 설정에 한함)
-  - tests/infra/
 - 관제 대상 EC2 자체와 VPC는 생성하지 않는다.
 - 수집 에이전트, Fluent Bit 자체의 설치 및 설정은 변경하지 않는다.
 - Juice Shop 컨테이너에 호스트의 민감한 파일을 마운트하지 않는다.

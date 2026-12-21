@@ -1,8 +1,8 @@
 # G03-T-001 — VPC 2종 및 EKS Terraform 모듈
 
-**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `feature/G-03-cloud-skeleton` · **스프린트:** S1 (2일) · **선행:** G-01
+**담당:** 황인찬 · **목표:** G-03 · **에픽:** RQ-32 토픽 기반 파이프라인 · **브랜치:** `feature/G-03-onks-eks` · **스프린트:** S1 (2일) · **선행:** G-01
 
-**만드는 곳 → PR 보내는 곳:** `feature/G-03-cloud-skeleton` → `develop` · **커밋:** 제목 `[G03-T-001] VPC 2종 및 EKS 클러스터 Terraform 모듈 구성`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
+**만드는 곳 → PR 보내는 곳:** `feature/G-03-onks-eks` → `develop` · **커밋:** 제목 `[G03-T-001] VPC 2종 및 EKS 클러스터 Terraform 모듈 구성`, 본문 끝 `스토리: G-03` · PR을 합칠 때의 커밋 메시지 끝에 `refs #일감번호`(Redmine) — `깃허브_운영_규칙.md`(저장소 맨 위) 4 · 6절
 
 ## [배경]
 - **네트워크 및 EKS 구성:** Terraform(`terraform-1`)으로 관제 시스템 VPC(`10.0.0.0/16`)와 관제 대상 VPC(`10.1.0.0/16`)에 각각 IGW 1개씩 총 2개를 구성하고, EKS 1.35 클러스터와 관리형 스팟 노드 3대(AZ-d, 16GB RAM 이상)를 배포한다.
@@ -18,14 +18,14 @@
 - [ ] 자동 검사 통과
 
 ## [제약]
-- 수정 허용: `terraform/` · `scripts/infra/` · `docs/tasks/G03-Task/`
+- 수정 허용: `Z-Login/On-ks/terraform/` · `Z-Login/On-ks/scripts/infra/` · `Z-Login/On-ks/onks-ctl.sh` · `docs/tasks/G03-Task/`
 - 큰 명세(스키마 · 토픽 · 알림 필드 · 권한)는 고치지 않는다. 고쳐야 하면 스토리 명세의 정하지 못한 것에 적는다
 - 인수조건은 고치지 않는다. 틀려 보이면 스토리 담당에게
 - 이틀 안에 끝나는 크기다. 넘을 것 같으면 쪼갠다
 
 ## [확인 명령]
 ```bash
-terraform -chdir=terraform validate && \
+terraform -chdir=Z-Login/On-ks/terraform validate && \
 aws eks describe-cluster --name zerolog-cluster --region ap-northeast-2 --query "cluster.{version:version,status:status}" && \
 kubectl get nodes -o wide
 ```

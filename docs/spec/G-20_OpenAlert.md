@@ -47,7 +47,7 @@
 | T3 ACK→CLOSED | 요원의 종결(판정 정탐 · 오탐 · 정상 행위 가운데 하나 · 메모). 판정 확정 · 상태 변경 이력 한 줄을 한 트랜잭션으로 쓴다. 닫힌 뒤 같은 대상이 또 걸리면 새 알림이다 | 기본 설계서 [전이표](02_DevSpec.md#전이표) | G-20 |
 | `PATCH /alerts/{id}` | 알림 서비스. 확인(화면이 상세를 열 때)과 종결(ACK인 알림만)을 이 하나로 한다. 기본 경로는 `/api`, 인증은 `Authorization: Bearer <토큰>`이다 | 기본 설계서 [API 목록](02_DevSpec.md#api-목록) · [공통 기본값](02_DevSpec.md#공통-기본값) | G-20 |
 | 종결의 거절 | 판정이나 메모가 없다 → 400 `INVALID_PARAM`. NEW를 종결 · 종결한 알림을 바꾸기 → 409 `INVALID_TRANSITION`. 오류 본문은 `{ "code": "...", "message": "..." }` | 기본 설계서 [전이표](02_DevSpec.md#전이표) · [공통 기본값](02_DevSpec.md#공통-기본값) · [오류 코드](02_DevSpec.md#오류-코드-err) | G-20 |
-| `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업과 ML 서비스가 읽는다. 메시지 키는 대표 규칙의 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-20 |
+| `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽는다(ML 미소비 — ADR-177). 메시지 키는 대표 규칙의 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-20 |
 | 탐지 결과의 필드 | `detection_id` · `rule_id` · `group`(그룹 키의 이름과 값) · `occurred_at`(발생 시각) · `source_type`(근거 이벤트의 로그 소스) 등. 탐지 결과에는 건수가 없고 `kind`도 없다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-20 |
 | 미룬 필드 | `alert_key` · `event_count` · `first_event_at` · `last_event_at`은 메시지에 두지 않고 알림 그룹핑과 함께 이 스토리가 다룬다 | 알림 명세 [이 메시지에 두지 않는 것](02-3_Alert.md#이-메시지에-두지-않는-것) | G-20 |
 | `detection_id` 고유 제약 | 알림 테이블에서 `detection_id`는 한 행에만 있다. 알림 처리 작업은 같은 식별자를 한 번만 저장한다 | 기본 설계서 [알림 테이블에서 만난다](02_DevSpec.md#알림-테이블에서-만난다) · [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) | G-20 |

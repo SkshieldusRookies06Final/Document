@@ -7,13 +7,13 @@
 ## [배경]
 - **수집 엔드포인트 NLB (1:1 매핑):** AWS Load Balancer Controller 3.6.3(Helm + IRSA)이 NLB 1대에 TCP 리스너 3개(`collect_port` 5140 → 브로커 0, 5141 → 브로커 1, 5142 → 브로커 2)와 전용 헬스 체크 포트를 생성한다. NLB 생성 완료 후 확보된 DNS 주소를 브로커의 `KAFKA_ADVERTISED_LISTENERS`와 관제 대상 EC2 설정에 주입한다.
 - **수집 연결 보안:** 바깥 리스너(`SSL`)는 자체 서명 브로커 인증서 시크릿으로 TLS를 종단하며 평문 접속을 거부한다. NLB 보안 그룹 인바운드는 관제 대상 EC2의 IP에서 오는 `5140~5142` 포트만 허용한다.
-- **토픽 초기화:** 자동 생성을 끄고(`auto.create.topics.enable=false`) 7개 토픽(`logs.raw.trail`, `logs.raw.waf`, `logs.raw.juice`, `logs.normalized`, `alerts.new`, `logs.dlq.pre-normalize`, `logs.dlq.post-normalize`)을 복제 수 3, 파티션 3으로 생성한다.
+- **토픽 초기화:** 자동 생성을 끄고(`auto.create.topics.enable=false`) 8개 토픽(`logs.raw.trail`, `logs.raw.waf`, `logs.raw.juice`, `logs.normalized`, `alerts.new`, `logs.dlq.pre-normalize`, `logs.dlq.post-normalize`, `rules.changed`)을 복제 수 3, 파티션 3으로 생성한다.
 
 ## [목표]
 AWS Load Balancer Controller 3.6.3과 NLB를 배포해 Kafka 브로커 3대의 TLS 바깥 리스너(`5140~5142`)를 1:1 연결하고, 관제 대상 EC2에서 보낸 견본 로그가 클러스터 내부 Elasticsearch 조회까지 도달하게 만든다.
 
 ## [수용 기준]
-- [ ] `test_ops_fresh_apply_brings_up_all` (수집 → 정규화 → 적재 E2E 및 토픽 7종 확인 완료)
+- [ ] `test_ops_fresh_apply_brings_up_all` (수집 → 정규화 → 적재 E2E 및 토픽 8종 확인 완료)
 - [ ] 그 테스트가 만드는 쪽을 깨면 실패하는 것을 한 번 봤다
 - [ ] 내 단위 테스트 통과 (평문 접속 거절 및 허용 IP 외 NLB 차단 확인 포함)
 - [ ] 자동 검사 통과

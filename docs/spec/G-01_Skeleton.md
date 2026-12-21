@@ -39,7 +39,7 @@
 | 구성요소와 버전 | NiFi 2.13.0 · Kafka 4.3.2(KRaft · 주키퍼 없음) · Spark 3.5.1 · Redis 8.2 · Elasticsearch 7.10.0-oss · Kibana 7.10.1-oss · PostgreSQL 17. NiFi에는 수신 흐름(ListenHTTP)이 없다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-01 |
 | 개발 환경 | 로컬 컴포즈로 전 구간을 띄운다. 구성요소와 버전은 클라우드와 같고 복제 수만 1이다. AWS(CloudWatch Logs · S3)는 LocalStack 4.14.0으로 흉내 낸다(그 뒤 판은 인증 토큰 없이 기동을 거부한다) | 기본 설계서 [실행 환경](02_DevSpec.md#실행-환경-env) · [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
 | 로컬의 접점 | 로컬에는 로드밸런서와 Ingress가 없다. 게이트웨이와 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
-| 토픽 일곱 | `logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice` · `logs.normalized` · `alerts.new` · 정규화 전 DLQ · 정규화 후 DLQ. 이 일곱뿐이다. 두 DLQ의 이름은 미정이다(이 스토리 담당이 정한다) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
+| 토픽 여덟 | `logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice` · `logs.normalized` · `alerts.new` · 정규화 전 DLQ · 정규화 후 DLQ · `rules.changed`. 이 여덟뿐이다(ADR-179). 두 DLQ의 이름은 미정이다(이 스토리 담당이 정한다) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
 | `logs.raw.trail` | cloudtrail raw 토픽. 값은 원본 로그 한 건의 바이트를 그대로 담는다. 메시지 키와 레코드 헤더는 두지 않는다. NiFi 정규화가 읽는다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
 | 로그 소스 판정 | 정규화는 읽은 토픽으로 로그 소스를 정하고 헤더와 키는 보지 않는다. 다른 로그 소스의 본문이 들어오면 정규화 전 DLQ로 간다(JSON이면 `MISSING_REQUIRED`, 아니면 `PARSE_ERROR`) | 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
 | `logs.normalized` | 정규화 이벤트 하나가 메시지 하나다. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다. 메시지 키는 출발지, 없으면 로그를 낸 자원이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
@@ -72,7 +72,7 @@
 - 게이트웨이와 인증 서비스를 컴포즈에 올린다. 가입 · 로그인 기능은 G-02가 채운다.
 - 로컬에는 로드밸런서와 Ingress가 없다. 게이트웨이와 Kafka 바깥 리스너에 바로 붙는다.
 - PostgreSQL 테이블 넷(탐지 규칙 · 자산 · GeoIP · 차단 IP 목록)의 스키마를 만든다(WBS 3.1.3).
-- 토픽 일곱을 만든다. raw 토픽 셋과 DLQ 둘(정규화 전 · 정규화 후)이 들어 있다(RQ-32 · ADR-118).
+- 토픽 여덟을 만든다. raw 토픽 셋 · DLQ 둘 · `rules.changed`가 들어 있다(RQ-32 · ADR-118 · ADR-179).
 
 ### 닫는 조건에 더하는 것 (팀 결정 D-09)
 - 팀원 전원이 로컬 컴포즈를 한 번씩 직접 올려, 견본 한 건이 검색 화면에 보이는 것을 확인한다.
@@ -97,7 +97,7 @@
 토픽에 대해 더 정해진 것:
 
 - 두 DLQ 토픽의 이름은 미정이다. 이 스토리 담당이 정해 `02-2_Topics.md`에 적는다(정하지 못한 것).
-- 클라우드에서 토픽 일곱을 같은 이름으로 만드는 것은 G-03의 범위다.
+- 클라우드에서 토픽 여덟을 같은 이름으로 만드는 것은 G-03의 범위다.
 
 ### 컴포즈의 Kafka 설정 둘
 `apache/kafka` 이미지로 띄울 때 걸린 것이다(`37_로컬_재검증_결과.md` 1절).
@@ -301,18 +301,17 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 | `auth_service` | 인증 서비스 | `AUTH_DB_PASSWORD` | G-02 [G-01과 맞춘 것](G-02_Login.md#g-01과-맞춘-것-2026-12-11-회의)의 권한 표 · 위 G-22 줄 · `login_unknown_attempts` SELECT · INSERT · UPDATE(G-22) |
 | `detect_job` | 탐지 작업 | `DETECT_DB_PASSWORD` | `detect_rules` SELECT |
 | `nifi_enrich` | NiFi 정규화 | `NIFI_DB_PASSWORD` | `assets` · `geoip` · `blocked_ips` SELECT |
-| `alert_writer` | 알림 처리 작업 | `ALERT_WRITER_DB_PASSWORD` | `alerts` INSERT · SELECT(`id`, `detection_id`) · `alert_history` INSERT · 두 시퀀스 USAGE |
 | `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`, `ml_probability`) · `detect_rules` SELECT(`id`, `name`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
 | `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `ground_truth` SELECT · INSERT · 시퀀스 USAGE · `detect_rules` SELECT(`id`, `name`) |
 | `ml_export` | 학습 데이터 내보내기(G-36 — 사람이 돌린다) | `ML_EXPORT_DB_PASSWORD` | `alerts` · `ground_truth` SELECT |
 
 - 알림 테이블은 서비스별로 필요한 열에만 UPDATE 권한을 부여한다. 각 서비스는 허용된 열만 수정할 수 있다(기본 설계서 알림 테이블에서 만난다).
-- alert_writer의 SELECT(detection_id)는 ON CONFLICT … DO NOTHING이 충돌을 확인하는 데 필요한 권한이다. 이 권한이 없으면 저장이 거부된다(PostgreSQL 10.13 · 17에서 확인).
+- alert_service의 `alerts` INSERT · SELECT(`id`, `detection_id`)는 ON CONFLICT … DO NOTHING 중복 방지에 필요하다(ADR-176).
 - 어느 서비스 계정도 DELETE 권한을 갖지 않으며, 상태 변경 이력(alert_history)은 INSERT만 허용하고 UPDATE할 수 없다.
 - 보고·검증 서비스는 ground_truth를 직접 조회·추가하고, detect_rules에서는 id, name만 조회한다. 알림과 상태 변경 이력은 이 계정의 접근 대상에서 제외한다.
 - 보고·검증 서비스의 detect_rules 읽기는 검증 데이터의 기대하는 규칙이 있는지 확인하기 위한 것이다(G-14 DB 계정이 닿는 테이블).
 - 이벤트 검색 서비스와 게이트웨이에는 PostgreSQL 계정이 없다. 이벤트 검색이 알림 상태로 거르는 방법(G-08)에 PostgreSQL이 필요하면 G-08이 이 표에 한 줄을 더한다.
-- 알림 그룹핑(G-20)을 넣으면 alert_writer에 해당 열의 UPDATE 권한을 추가한다.
+- 알림 그룹핑(G-20)을 넣으면 `alert_service`에 해당 열의 UPDATE 권한을 추가한다.
 
 **PostgreSQL 17(`postgres:17-alpine` — 17.12)에서 확인한 것.** 10.13에서도 같았다. 위 파일 아홉으로 빈 컨테이너를 띄워 본 결과다(`03`은 G-02 표의 줄을 줄여 넣은 판).
 

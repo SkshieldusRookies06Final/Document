@@ -91,7 +91,7 @@
 | `priority` | 알림 필드 · 필수. 탐지 규칙 테이블에 적은 값을 그대로 쓴다. P1은 지금 침해가 진행 중이거나 방어 수단이 꺼졌다는 뜻이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [위험 등급](02-3_Alert.md#위험-등급-alert-priority) | G-06b |
 | `alerts.new` | 알림 토픽. 탐지 작업이 쓴다. 규칙에 걸린 이벤트 한 건마다 탐지 결과 하나다(걸린 규칙이 여럿이어도 하나). 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-06a |
 | `rules.changed` | 규칙 변경 신호 토픽. 규칙 저장 API(백엔드)가 규칙을 DB에 커밋한 뒤 쓰고 탐지 작업이 읽는다. 메시지 키는 두지 않는다. 메시지 모양과 읽는 법은 이 문서가 정한다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · ADR-179 | G-06a |
-| `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업과 ML 서비스가 읽는다. 걸린 이벤트 한 건마다 탐지 결과 하나다(걸린 규칙이 여럿이어도 하나). 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-06b |
+| `alerts.new` | 알림 토픽. 탐지 작업이 쓰고 알림 처리 작업이 읽는다(ML 미소비 — ADR-177). 걸린 이벤트 한 건마다 탐지 결과 하나다(걸린 규칙이 여럿이어도 하나). 메시지 키는 규칙 번호 + 그룹 키 값이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-06b |
 | 구성요소와 버전 | Spark 3.5.1(탐지 작업의 실행 환경 · Scala) · Kafka 4.3.2(Spark의 Kafka 연결 모듈 kafka-clients 3.4.1로 붙는다) · PostgreSQL 10.13 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-06a |
 | 탐지 결과의 필드 | 필수 9개: `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group` · `matched_rules` · `occurred_at` · `detected_at`. 선택: `response` · `http_method` · `url_path` · `url_query`(aws_waf 한 건 규칙만 근거 이벤트에서 옮긴다 — ADR-167). 규칙 이름은 싣지 않는다(ADR-152) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-06b |
 | `detection_id` | string · 필수 · SHA-256 16진수 64자. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-06b |

@@ -20,7 +20,7 @@
 | 탐지 작업 체크포인트를 두는 곳 | G-06 — `G-06_DetectEngine.md:387` | G-07(`test_detect_restart_resumes_from_checkpoint`) |
 | 바깥 리스너 TLS와 인증서 고정 | G-03 — `G-03_CloudSkeleton.md:130` | G-13(`test_collect_plain_connection_is_rejected`) |
 | 수집 엔드포인트 주소 제한 | G-03 — `G-03_CloudSkeleton.md:143` | G-13(`test_collect_rejects_unlisted_sender`) |
-| 토픽 일곱 만들기(클라우드) | G-03 — `G-03_CloudSkeleton.md:164` (같이: G-01) | G-03(`test_ops_fresh_apply_brings_up_all`) |
+| 토픽 여덟 만들기(클라우드) | G-03 — `G-03_CloudSkeleton.md:164` (같이: G-01) | G-03(`test_ops_fresh_apply_brings_up_all`) |
 | 관제 대상 VPC와 관제 대상 EC2 | G-03 — `G-03_CloudSkeleton.md:201` | 없음 — G-03 정하지 못한 것(보는 행이 없는 "이 기능이 하는 일"의 규칙) |
 | Juice Shop 컨테이너와 그 격리 | G-12 — `G-12_TargetVpc.md:112` | 없음 — 넣지 않기로 했다(2026-12-03 결정, G-12의 "테스트" 아래) |
 | Juice Shop 앞 ALB | G-12 — `G-12_TargetVpc.md:73` | G-12(`test_ops_target_webacl_blocks_only_blocklist` · `test_ops_target_request_is_logged`) |

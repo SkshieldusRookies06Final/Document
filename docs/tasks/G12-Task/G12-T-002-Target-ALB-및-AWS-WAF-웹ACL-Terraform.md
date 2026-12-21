@@ -49,7 +49,7 @@ Terraform으로 관제 대상 VPC의 ALB와 AWS WAF 웹 ACL을 구성하고, 주
 
 [제약]
 
-- 수정 허용:
+- 수정 허용: `Z-Login/On-ks/terraform/target-waf/`
   - infra/terraform/target-alb/
   - infra/terraform/target-waf/
   - infra/terraform/target-logging/

@@ -44,7 +44,7 @@ G-12는 관제 대상 EC2에 Juice Shop을 컨테이너로 실행하고, 그 앞
 
 [제약]
 
-- 수정 허용:
+- 수정 허용: `Z-Login/On-ks/target/`, `Z-Login/On-ks/scripts/target/`
   - infra/docker/
   - infra/docker-compose/
   - infra/terraform/ (Juice Shop 관련 보안 설정에 한함)

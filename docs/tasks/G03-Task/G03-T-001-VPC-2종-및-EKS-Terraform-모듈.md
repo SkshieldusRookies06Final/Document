@@ -18,7 +18,7 @@
 - [ ] 자동 검사 통과
 
 ## [제약]
-- 수정 허용: `Z-Login/On-ks/terraform/` · `Z-Login/On-ks/scripts/infra/` · `Z-Login/On-ks/onks-ctl.sh` · `docs/tasks/G03-Task/`
+- 수정 허용: `Z-Login/On-ks/terraform/` · `Z-Login/On-ks/scripts/infra/` · `Z-Login/On-ks/onks-ctl.sh` · `Z-Login/On-ks/verify-onks.sh` · `Z-Login/On-ks/README.md` · `Z-Login/On-ks/.gitignore` · `.gitignore` · `docs/tasks/G03-Task/`
 - 큰 명세(스키마 · 토픽 · 알림 필드 · 권한)는 고치지 않는다. 고쳐야 하면 스토리 명세의 정하지 못한 것에 적는다
 - 인수조건은 고치지 않는다. 틀려 보이면 스토리 담당에게
 - 이틀 안에 끝나는 크기다. 넘을 것 같으면 쪼갠다

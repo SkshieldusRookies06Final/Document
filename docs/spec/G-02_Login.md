@@ -110,7 +110,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 
 | 무엇 | 정한 것 |
 |---|---|
-| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 번호 붙은 파일 `03_auth_schema.sh` 하나를 더한다(차례 — 테이블 01 ~ 06 · 계정 10 · 복원 90 — 는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)). 이 파일이 psql로 SQL을 실행해 테이블 넷을 `CREATE TABLE IF NOT EXISTS`로 만든다. `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
+| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 번호 붙은 파일 `03_auth_schema.sh` 하나를 더한다(차례 — 테이블 01 ~ 06 · 계정 10 · 복원 90 — 는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)). 이 파일이 psql로 SQL을 실행해 스키마 `auth`와 테이블 넷을 `CREATE ... IF NOT EXISTS`로 만든다(ADR 29). `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
 | 인증 서비스 DB 계정의 권한 | 테이블마다 필요한 만큼만 준다(아래 표). 테이블과 계정은 G-02가 정한다 — `03_auth_schema.sh`가 계정 `auth_service`를 만들고 권한을 준다. 비밀번호는 `AUTH_DB_PASSWORD`로 받는다. G-02가 이 변수를 공통 비밀 파일 `.env.secrets`와 `.env.example`에 더하고 인프라 담당에게 알린다. 모든 서비스가 이 파일을 읽으므로 PostgreSQL 컨테이너와 인증 서비스가 같은 값을 받는다(ADR 19) |
 | 빈 Spring Boot 뼈대 | G-01이 게이트웨이와 인증 서비스를 헬스 체크에만 답하는 뼈대로 만들고, G-02가 그 안에 기능을 채운다. G-01의 인수조건은 테이블이 만들어지고 두 컨테이너가 헬스 체크에 답하는 것까지다 |
 | 밖에 여는 포트 | 컴포즈 밖에는 게이트웨이 포트만 연다. 인증 서비스와 PostgreSQL은 컴포즈 안쪽 네트워크에만 둔다 |
@@ -128,43 +128,45 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 - 만드는 명령은 `JWT_SECRET` · `AUTH_DB_PASSWORD`가 `openssl rand -hex 32`이고, `EMPLOYEE_KEY`는 [사원인증키를 넣는 작업과 바꾸기](#사원인증키를-넣는-작업과-바꾸기)의 명령이다.
 - `.env.example`만 복사해 띄우면 값이 비어 PostgreSQL 초기화와 인증 서비스 기동이 멈춘다. 새로 받은 저장소에서는 `.env.secrets`를 먼저 받는다.
 
-인증 서비스 DB 계정의 권한:
+인증 서비스 DB 계정의 권한(테이블과 시퀀스는 모두 스키마 `auth`에 있다):
 
 | 테이블 | 권한 | 이유 |
 |---|---|---|
 | `users` | SELECT · INSERT | 가입과 로그인만 한다. 계정을 지우는 일은 팀원이 관리 계정으로 한다 |
 | `employee_key` | SELECT · INSERT · UPDATE | 기동할 때 키 행 하나를 맞춘다 |
 | `signup_attempts` | SELECT · INSERT · UPDATE | 틀린 횟수를 세고 0으로 되돌린다 |
-| `auth_audit` | INSERT · SELECT(`id` 칸만) | 감사 기록은 지우거나 고치지 않는다. `id`만 읽게 하는 것은 JPA가 넣은 행의 키를 `RETURNING id`로 돌려받기 때문이다. 내용은 읽지 못한다(ADR 27) |
+| `auth_audit` | INSERT | 넣기만 한다. 고치거나 지우지 않고 읽지도 못한다(ADR 27) |
 | 시퀀스 `users_id_seq` · `auth_audit_id_seq` | USAGE | `bigserial`의 다음 번호를 받는다 |
-| 스키마 `public` | USAGE(CREATE는 거둔다) | 테이블을 새로 만들지 못하게 한다(ADR 25) |
+| 스키마 `auth` | USAGE(CREATE는 주지 않는다) | 자기 스키마에만 들어가고, 테이블을 새로 만들지 못한다(ADR 25 · 29) |
 | 데이터베이스 | CONNECT | 접속한다 |
 
 - G-22(연속 실패 잠금)는 `users`의 칸 둘과 테이블 `login_unknown_attempts`를 `03_auth_schema.sh`에 더한다(G-22 [규칙](G-22_Accounts.md#규칙)).
 - G-02를 합치기 전부터 쓰던 PostgreSQL 볼륨에서는 초기화 폴더가 다시 돌지 않는다. 그 볼륨에서는 `03_auth_schema.sh`를 손으로 한 번 돌리거나 볼륨을 지우고 다시 올린다.
+- 계정 `auth_service`의 기본 스키마(`search_path`)는 `auth`다. 서비스의 SQL은 테이블 이름만 적고, 관리 계정 `zerolog`로 돌리는 SQL(초기화 · 인수조건 시험)은 `auth.users`처럼 스키마 이름을 붙인다(기본 설계서 [테이블의 주인](02_DevSpec.md#테이블의-주인)).
 
 ### 테이블 정의
 `03_auth_schema.sh`가 실행하는 SQL이다. PostgreSQL 17(`postgres:17-alpine`)에서 돈다.
 
 ```sql
-CREATE TABLE IF NOT EXISTS users (
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE TABLE IF NOT EXISTS auth.users (
   id            bigserial    PRIMARY KEY,
   username      varchar(20)  NOT NULL UNIQUE,      -- auth_username_max
   password_hash varchar(60)  NOT NULL,             -- BCrypt 해시는 60자
   created_at    timestamptz  NOT NULL DEFAULT now()
 );
-CREATE TABLE IF NOT EXISTS employee_key (
+CREATE TABLE IF NOT EXISTS auth.employee_key (
   id         smallint     PRIMARY KEY DEFAULT 1 CHECK (id = 1),  -- 행은 늘 하나
   key_hash   char(64)     NOT NULL,                              -- SHA-256 소문자 16진수
   updated_at timestamptz  NOT NULL DEFAULT now()
 );
-CREATE TABLE IF NOT EXISTS signup_attempts (
+CREATE TABLE IF NOT EXISTS auth.signup_attempts (
   client_ip      text         PRIMARY KEY,
   fail_count     integer      NOT NULL DEFAULT 0,
   last_failed_at timestamptz,
   blocked_until  timestamptz
 );
-CREATE TABLE IF NOT EXISTS auth_audit (
+CREATE TABLE IF NOT EXISTS auth.auth_audit (
   id        bigserial    PRIMARY KEY,
   logged_at timestamptz  NOT NULL DEFAULT now(),
   event     varchar(20)  NOT NULL
@@ -180,8 +182,9 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 - `auth_audit.username`은 403 · 429 · 로그인 실패(401 · 423)일 때 형식을 보지 않은 값이다. 그래서 인증 서비스가 앞 64자로 잘라 넣는다.
 - 계정 `auth_service`가 없을 때만 만들고, 있으면 비밀번호만 맞춘다. PostgreSQL에는 `CREATE ROLE IF NOT EXISTS`가 없어 `pg_roles`를 먼저 본다. 그래서 파일을 다시 돌려도 결과가 같다.
 - PostgreSQL 17은 `public` 스키마의 CREATE를 모든 계정(`PUBLIC`)에 주지 않는다. 그래도 파일은 `REVOKE CREATE ON SCHEMA public FROM PUBLIC`을 둔다. 다시 돌려도 결과가 같고, 기본값에 기대지 않는다. 관리 계정 `zerolog`는 그대로 만든다(ADR 25).
-- 이 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다.
-- PostgreSQL 17에서는 이 파일을 줄인 판으로 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)의 확인에 넣어 봤다. 권한 표의 되는 일과 막히는 일 19가지(`RETURNING id` 포함), 다시 돌릴 때 비밀번호가 바뀌는 것, 비밀번호가 비었을 때 멈추는 것을 봤다.
+- 스키마를 `auth`로 옮기기 전의 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다. 옮긴 뒤에는 PostgreSQL 17 컨테이너에서 확인했다(2026-12-21) — `public`에 테이블이 없다 · 다시 돌려도 결과가 같다 · `auth_service`는 두 스키마 모두에 테이블을 만들지 못한다 · 인수조건 17개가 통과한다.
+- `public`에 테이블을 만들어 둔 볼륨은 관리 계정으로 스키마 `auth`를 만들고 테이블마다 `ALTER TABLE public.users SET SCHEMA auth`처럼 옮긴 뒤 이 파일을 한 번 돌린다. 옮기지 않고 돌리면 `auth`에 빈 테이블이 생겨 있던 계정이 보이지 않는다.
+- PostgreSQL 17에서는 이 파일을 줄인 판으로 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)의 확인에 넣어 봤다. 그때의 권한 표에서 되는 일과 막히는 일 19가지(지금은 뺀 `auth_audit`의 `id` 읽기 포함), 다시 돌릴 때 비밀번호가 바뀌는 것, 비밀번호가 비었을 때 멈추는 것을 봤다.
 
 ### 사원인증키
 - 사원인증키는 팀 공용 하나다. 같은 키로 여러 명이 가입한다.
@@ -328,7 +331,7 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 | `POST /auth/login` | `{ "access_token": "<JWT>", "token_type": "Bearer", "expires_in": 3600 }` — `expires_in`은 `auth_token_minutes` × 60 |
 | `GET /auth/me` | `{ "username": "..." }` |
 
-- 오류는 기본 설계서의 오류 응답 형식 `{ "code": "...", "message": "..." }`이다.
+- 오류는 기본 설계서의 오류 응답 형식 `{ "code": "...", "message": "..." }`이다. Spring이 스스로 거절하는 요청과 예상하지 못한 오류도 이 모양으로 바꾼다. 게이트웨이는 `/api` 아래 요청에만 그렇게 한다. 화면 파일을 받는 요청은 Spring의 기본 응답이다(ADR 30).
 - 어느 응답에도 비밀번호 · 해시 · 사원인증키를 싣지 않는다.
 
 ### 감사 기록
@@ -371,6 +374,10 @@ CREATE TABLE IF NOT EXISTS auth_audit (
 | 로그인 — 아이디가 없다 · 비밀번호가 틀렸다 | 401 `AUTH_FAILED`(두 경우 본문이 같다) | `auth_audit`에 `LOGIN_FAIL` 1줄 |
 | 토큰이 필요한 경로 — 토큰이 없다 · 서명이 틀렸다 · 지났다 | 401 `UNAUTHORIZED`(게이트웨이가 돌려준다) | 없음 |
 | PostgreSQL에 닿지 못한다 | 503 `STORE_UNAVAILABLE` | 없음 |
+| 없는 경로다(토큰은 맞다) | 404 `NOT_FOUND` | 없음 |
+| 받지 않는 메서드나 본문 형식이다 | 400 `INVALID_PARAM` | 없음 |
+| 게이트웨이가 인증 서비스에 닿지 못한다 | 503 `SERVICE_UNAVAILABLE`(게이트웨이가 돌려준다) | 없음 |
+| 예상하지 못한 오류다 | 500 `INTERNAL_ERROR`. 원인은 서버 로그에만 남긴다 | 없음 |
 
 ## 화면 상태
 SCR-001(가입 · 로그인)이다. 한 화면에 로그인과 가입 두 탭을 둔다.
@@ -379,13 +386,13 @@ SCR-001(가입 · 로그인)이다. 한 화면에 로그인과 가입 두 탭을
 |---|---|
 | 로딩 | 누른 버튼이 "처리 중"으로 바뀌고 다시 누를 수 없다 |
 | 정상 — 로그인 | 받은 토큰을 브라우저 세션 저장소에 두고 관제 메인(SCR-002)으로 간다 |
-| 정상 — 가입 | "가입했습니다. 로그인하세요"를 보이고 로그인 탭으로 바뀌며 아이디가 채워져 있다 |
+| 정상 — 가입 | "가입됐습니다."를 보이고 로그인 탭으로 바뀌며 아이디가 채워져 있다 |
 | 빈 결과 | 해당 없음 |
 | 에러 — 401 `AUTH_FAILED` | "아이디 또는 비밀번호가 맞지 않습니다" |
 | 에러 — 403 `FORBIDDEN` | "사원인증키가 맞지 않습니다" |
 | 에러 — 400 `INVALID_PARAM` | 서버의 `message`를 입력란 아래에 보인다. 아이디 · 비밀번호의 조건은 입력란 아래에 늘 적어 둔다 |
 | 에러 — 429 `TOO_MANY_ATTEMPTS` | "시도가 너무 많습니다. 잠시 뒤 다시 시도하세요" |
-| 에러 — 503 · 연결 실패 | "지금 처리할 수 없습니다. 잠시 뒤 다시 시도하세요"와 다시 시도 버튼 |
+| 에러 — 500 · 503 · 연결 실패 | "지금 처리할 수 없습니다. 잠시 뒤 다시 시도하세요"와 다시 시도 버튼 |
 
 - 다른 화면에서 API가 401 `UNAUTHORIZED`를 돌려주면 화면은 가진 토큰을 버리고 이 화면으로 온다.
 - 로그아웃 버튼은 토큰을 버리고 이 화면으로 온다.
@@ -421,7 +428,7 @@ SCR-001(가입 · 로그인)이다. 한 화면에 로그인과 가입 두 탭을
 - 시험 컨테이너는 공통 파일 `.env` · `.env.secrets`를 읽는다. PostgreSQL 접속 정보 · `JWT_SECRET` · 사원인증키 원문(`EMPLOYEE_KEY`)을 여기서 얻는다.
 - 시험은 Python 3와 pytest로 쓴다. 쓰는 라이브러리는 requests · psycopg2 · bcrypt · PyJWT다(ADR 28).
 - 시험 하나만 돌릴 때는 `docker compose --profile test run --rm test pytest -k <이름>`이다.
-- 시험 컨테이너는 관리 계정 `zerolog`(`POSTGRES_USER` · `POSTGRES_PASSWORD`)로 PostgreSQL에 접속한다. `auth_service`는 `auth_audit`의 `id` 칸만 읽을 수 있어 사건과 주소로 셀 수 없기 때문이다(ADR 22).
+- 시험 컨테이너는 관리 계정 `zerolog`(`POSTGRES_USER` · `POSTGRES_PASSWORD`)로 PostgreSQL에 접속한다. `auth_service`는 `auth_audit`를 읽을 수 없어 감사 기록을 셀 수 없기 때문이다(ADR 22).
 - 시험마다 다른 `X-Forwarded-For`를 넣어 주소를 나눈다. 그래서 가입 시도 제한 시험이 주소를 막아도 다른 시험은 막히지 않는다. 같은 주소로 세야 하는 가입 시도 제한 시험 안에서는 같은 값을 넣는다.
 - 가입하는 행은 `.env.secrets`의 `EMPLOYEE_KEY`를 쓴다.
 

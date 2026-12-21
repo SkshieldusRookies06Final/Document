@@ -136,12 +136,12 @@ WHERE id = :id AND (locked_until IS NULL OR locked_until <= now());
 없는 아이디는 `users`에 행이 없다. 그래서 실패 수를 테이블 `login_unknown_attempts`에 따로 둔다. SQL은 `03_auth_schema.sh`에 더한다.
 
 ```sql
-CREATE TABLE IF NOT EXISTS login_unknown_attempts (
+CREATE TABLE IF NOT EXISTS auth.login_unknown_attempts (
   username     varchar(20)  PRIMARY KEY,   -- auth_username_max
   fail_count   integer      NOT NULL DEFAULT 0,
   locked_until timestamptz
 );
-GRANT SELECT, INSERT, UPDATE ON login_unknown_attempts TO auth_service;
+GRANT SELECT, INSERT, UPDATE ON auth.login_unknown_attempts TO auth_service;
 ```
 
 로그인이 `users`에서 아이디를 찾지 못하면 이 테이블을 본다. 잠겨 있지 않으면 가짜 해시와 비교한 뒤 아래 한 문장으로 센다.

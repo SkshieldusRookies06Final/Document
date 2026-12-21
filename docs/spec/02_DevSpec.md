@@ -801,8 +801,10 @@ API가 돌려주는 오류 코드는 이 표의 것만 쓴다. 스토리 명세�
 | 409 | `ACTION_NOT_ALLOWED` | 차단하면 안 되는 대상 · 알림의 로그 소스에 맞지 않는 대응(CloudTrail 알림에 `block_src_ip` · 웹 공격 알림에 계정 적기) · 종결된 알림에 대응 |
 | 423 | `ACCOUNT_LOCKED` | 연속 실패로 잠김 |
 | 429 | `TOO_MANY_ATTEMPTS` | 같은 주소에서 사원인증키를 `signup_fail_limit`번 연속 틀려 가입이 막혔다(G-02 — `signup_block_minutes`분) |
+| 500 | `INTERNAL_ERROR` | 예상하지 못한 오류. 원인은 응답에 싣지 않고 서버 로그에만 남긴다(ADR-180) |
 | 502 | `ACTION_FAILED` | 대응을 위한 AWS 호출이 실패 |
 | 503 | `STORE_UNAVAILABLE` | 저장소에 닿지 못함 |
+| 503 | `SERVICE_UNAVAILABLE` | 게이트웨이가 요청을 맡은 서비스에 닿지 못함. 게이트웨이가 돌려준다(ADR-180) |
 | 503 | `LLM_UNAVAILABLE` | 보고서 초안을 위한 LLM 호출이 실패 |
 
 ### 구성요소와 버전

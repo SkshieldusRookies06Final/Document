@@ -96,7 +96,7 @@
 | 탐지 결과의 필드 | 필수 9개: `detection_id` · `rule_id` · `engine`(simple · threshold) · `source_type` · `priority` · `group` · `matched_rules` · `occurred_at` · `detected_at`. 선택: `response` · `http_method` · `url_path` · `url_query`(aws_waf 한 건 규칙만 근거 이벤트에서 옮긴다 — ADR-167). 규칙 이름은 싣지 않는다(ADR-152) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) | G-06b |
 | `detection_id` | string · 필수 · SHA-256 16진수 64자. 한 건 규칙은 정렬한 걸린 규칙 번호 목록(`matched_rules`)과 근거 이벤트의 `event_id`로 계산한다. 같은 값은 같은 탐지 결과다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · [`detection_id`](02-3_Alert.md#detection_id) | G-06b |
 | `detection_id`의 바이트 형식 | 한 건 규칙은 `event_id` + `\|` + 걸린 규칙 번호(`matched_rules`의 `rule_id`, 번호 오름차순으로 `,` 연결)를 UTF-8로 이어 붙여 SHA-256 소문자 16진수 64자로 해시한다. 규칙 이름은 입력에 넣지 않는다. 이어 붙인 값이 아니라 해시로 둔다(입력은 가변, 출력은 64자) | 알림 명세 [`detection_id`](02-3_Alert.md#detection_id) | G-06b |
-| `group` | object · 필수. 그룹 키의 이름과 값이다. 그룹 키 필드의 값이 이벤트에 없으면 빈 값을 싣는다(팀 결정 D-03) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · G-06 명세 [조건과 그룹 키](G-06_DetectEngine.md#조건과-그룹-키) | G-06b |
+| `group` | object · 필수. 그룹 키의 이름과 값이다 — 그룹 키 필드 이름을 키로 둔 객체 하나(`{"cloud_account": "123456789012"}`, 02-3 예시와 같다 · 2026-12-22 G06b-T-001). 그룹 키 필드의 값이 이벤트에 없으면 빈 값을 싣는다(팀 결정 D-03) | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · G-06 명세 [조건과 그룹 키](G-06_DetectEngine.md#조건과-그룹-키) | G-06b |
 | `occurred_at` · `detected_at` | 둘 다 ISO 8601 UTC · 필수. `occurred_at`은 한 건 규칙에서 근거 이벤트의 `@timestamp`다. `detected_at`은 알림 토픽에 쓰기 직전의 시각이다 | 알림 명세 [필드](02-3_Alert.md#필드-alert-fields) · 기본 설계서 [탐지 지연 · 화면 전달 · 검색 응답 · 서비스 독립성](02_DevSpec.md#탐지-지연--화면-전달--검색-응답--서비스-독립성) | G-06b |
 | `event_id` | string · 필수. 원본에서 계산한 SHA-256 16진수 문자열이다. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [만드는 법](02-1_EventSchema.md#만드는-법) | G-06b |
 | `user_type` · `cloud_account` | `user_type`은 행위 계정의 종류(예: Root · IAMUser · AssumedRole)이고 R-002가 쓴다. `cloud_account`는 AWS 계정(숫자 12자리)이고 R-002의 그룹 키다. 둘 다 선택 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-06b |
@@ -133,7 +133,7 @@
 ### 탐지 결과와 탐지 결과 식별자
 - 탐지 작업은 규칙에 걸린 이벤트 한 건마다 탐지 결과 하나를 알림 토픽에 쓴다(알림 필드 — 알림 명세 [필드](02-3_Alert.md#필드-alert-fields)).
 - 한 이벤트가 단건 규칙 여럿에 걸려도 탐지 결과는 하나다(ADR-130). 처음 맞은 규칙에서 멈추지 않고 모든 규칙에 대어 본다.
-  - 걸린 규칙은 모두 `matched_rules`에 담는다. 항목마다 `rule_id` · `priority` · `group`(그 규칙의 그룹 키 이름과 값)이다.
+  - 걸린 규칙은 모두 `matched_rules`에 담는다. 항목마다 `rule_id` · `priority` · `group`(그 규칙의 그룹 키 이름과 값 — `{그룹 키 필드: 값}`)이다.
   - 위험 등급 높은 순(P1 → P2 → P3), 같으면 규칙 번호 순으로 놓는다. 맨 앞이 대표 규칙이고, 탐지 결과의 `rule_id` · `priority` · `group`은 대표 규칙의 것이다.
   - 배열에는 단건 규칙만 담는다.
 - 건수를 세는 규칙(R-101 · R-102)은 기준을 넘을 때 하나다(G-25). 그 탐지 결과의 배열은 항목 하나다.

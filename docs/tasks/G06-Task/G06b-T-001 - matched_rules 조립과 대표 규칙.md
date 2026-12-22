@@ -22,7 +22,8 @@
 - [ ] 자동 검사 통과
 
 ## [제약]
-- 수정 허용: `spark/detect-job/src/main/scala/detect/`(이 태스크가 두는 `MatchedRules.scala` — 조립·2단 정렬·대표 선정) · `spark/detect-job/src/test/scala/detect/DetectMatchedRulesSpec.scala` · `spark/build.sbt`(의존성 추가가 필요할 때만)
+- 수정 허용: `spark/detect-job/src/main/scala/detect/`(이 태스크가 두는 `MatchedRules.scala` — 조립·2단 정렬·대표 선정) · `spark/detect-job/src/test/scala/detect/DetectMatchedRulesSpec.scala` · `spark/detect-job/src/test/scala/detect/DetectRuleLoadSpec.scala` · `spark/detect-job/src/test/scala/detect/DetectRuleErrorSpec.scala`(`group` 모양을 `{그룹 키 필드: 값}`으로 맞추며 G-06a 테스트의 `group` 확인 줄만 바꾼다 — 2026-12-22) · `spark/build.sbt`(의존성 추가가 필요할 때만)
+- `group`은 `{그룹 키 필드: 값}` 객체다(02-3 예시 `{"cloud_account": "123456789012"}`). 2026-12-22까지의 G-06a 구현은 `{"name", "value"}`였다 — 이 태스크에서 맞춘다.
 - 항목에 **`rule_name`을 넣지 않는다**. 정렬에 **enum 타입을 쓰지 않는다**(정렬 정의로 결정성 확보)
 - **`detection_id` 계산은 B-T-002**, **`alerts.new` emit은 B-T-003** — 여기서 하지 않는다
 - **중복 제거는 G-07**(알림 쪽) — 이 태스크 범위 아님

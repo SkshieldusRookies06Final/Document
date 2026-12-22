@@ -52,7 +52,7 @@
 - 값은 이름으로 맞춘다: `detect_r001_ports`(22 · 3389 · 3306 · 5432 · 6379 · 9092 · 9200 · 5140 · 5141 · 5142) · `detect_admin_policy`(`arn:aws:iam::aws:policy/AdministratorAccess`) — [정해진 값](../../spec/G-16_CloudTrailRules.md#정해진-값)
 - 견본은 계정 ID · 접근 키 같은 실제 값 대신 만든 값을 쓴다. 실제 클라우드 기록에서 옮기면 계정 ID와 키를 가린다
 - 이 태스크는 G-06의 조건 JSON을 기다리지 않는다. 견본은 이벤트 모양만 따르기 때문이다
-- 견본을 두는 곳은 Ready 확인 때 정한다(`spark/detect-job`의 시험 자원 또는 `samples/` — G-06 · G-17 태스크와 같은 처리)
+- 견본은 `spark/detect-job/src/test/resources/samples/cloudtrail/`에 둔다(Ready 확인 때 정함 — Backend 스토리 브랜치에 커밋하고 detect-job 시험이 클래스패스로 읽는다. G16b-T-001 · G25b-T-001도 같은 폴더에 둔다)
 
 ## [목표]
 R-001 · R-004의 인수조건 다섯 행과 개발 테스트가 쓸 cloudtrail 견본 이벤트가 이벤트 스키마와 G-04의 필드대로 준비돼 있다.
@@ -65,7 +65,7 @@ R-001 · R-004의 인수조건 다섯 행과 개발 테스트가 쓸 cloudtrail 
 - [ ] 올리기 전에 로컬에서 같은 검사 통과(자동 검사는 스토리 PR에서 돈다)
 
 ## [제약]
-- 수정 허용: 견본 파일(두는 곳은 Ready 확인 때 확정)
+- 수정 허용: 견본 파일 `spark/detect-job/src/test/resources/samples/cloudtrail/g16a-*`(견본 NDJSON 셋과 기대 결과 JSON 하나 — Ready 확인 때 확정)
 - 큰 명세(스키마 · 토픽 · 알림 필드 · 권한)와 다른 담당의 엔진(G-06 · G-25)은 고치지 않는다. 고쳐야 하면 그 담당에게 말하고 스토리 명세의 정하지 못한 것에 적는다
 - 인수조건은 고치지 않는다. 틀려 보이면 스토리 담당에게
 - 이틀 안에 끝나는 크기다. 넘을 것 같으면 쪼갠다

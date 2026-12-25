@@ -62,7 +62,7 @@
 | 개발 환경 | 로컬에는 로드밸런서가 없어 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [개발 환경](02_DevSpec.md#개발-환경) | G-15a |
 | NLB의 보안 그룹 | 허용한 주소(수집 에이전트 서버)와 수집 엔드포인트만 연다. 리플레이도 수집 에이전트 서버에서만 한다(TH-5) | 기본 설계서 [외부 접점](02_DevSpec.md#외부-접점) ② · [위협 모델](02_DevSpec.md#위협-모델) | G-15a |
 | `logs.normalized` | 정규화 이벤트 토픽. NiFi 정규화가 쓴다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-15a |
-| DLQ 둘 | 정규화 실패는 정규화 전 DLQ로, 적재 · 탐지 · 알림 저장 실패는 정규화 후 DLQ로 간다. 두 토픽의 이름은 미정(G-01 담당)이다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-15a |
+| DLQ 둘 | 정규화 실패는 정규화 전 DLQ로, 적재 · 탐지 · 알림 저장 실패는 정규화 후 DLQ로 간다. 두 토픽의 이름은 `logs.dlq.pre-normalize` · `logs.dlq.post-normalize`다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-15a |
 | `@timestamp` | string · 필수 · ISO 8601 UTC. 원본 로그가 일어난 시각이다. 리플레이한 기록은 리플레이 시점으로 옮긴 시각이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-15a |
 | `cloud_account` | string · 선택 · 숫자 12자리. AWS 계정이다. 리플레이한 기록은 계정 번호를 바꿔 넣는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-15a |
 | `user` | string · 선택. 행위 계정이다. 리플레이한 CloudTrail 기록은 행위 계정을 바꿔 넣는다. 리플레이분임을 나타내는 필드는 두지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-15a |

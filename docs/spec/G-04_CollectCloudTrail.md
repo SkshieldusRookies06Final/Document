@@ -54,7 +54,7 @@
 |---|---|---|---|
 | `logs.raw.trail` | cloudtrail의 raw 토픽. 수집 에이전트(와 리플레이 스크립트 — G-15)가 수집 엔드포인트로 직접 넣고 NiFi 정규화가 읽는다. 값은 원본 로그 한 건의 바이트 그대로이고 메시지 키는 두지 않는다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-04a |
 | `logs.normalized` | 정규화 토픽. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다. 값은 정규화 이벤트 하나다. 메시지 키는 출발지(없으면 로그를 낸 자원)이고, 파티션을 고르는 해시 키일 뿐 이벤트를 가르는 식별자가 아니다(식별자는 `event_id`) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-04a |
-| 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽. NiFi 정규화가 쓰고 사람이 본다. 값은 JSON 객체 하나이고 실패한 단계(`stage`) · 사유 코드(`reason`) · 원본(`original`)을 담는다(ADR-145). 메시지 키는 로그 소스 값이다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04a · G-04b |
+| 정규화 전 DLQ | 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽. NiFi 정규화가 쓰고 사람이 본다. 값은 JSON 객체 하나이고 실패한 단계(`stage`) · 사유 코드(`reason`) · 원본(`original`)을 담는다(ADR-145). 메시지 키는 로그 소스 값이다. 이름은 `logs.dlq.pre-normalize`다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-04a · G-04b |
 | 로그 소스 | 읽은 토픽으로 정한다. `logs.raw.trail`이면 `source_type`은 cloudtrail이다. 레코드 헤더와 메시지 키는 붙어 있어도 보지 않는다. `UNKNOWN_SOURCE`는 없다 | 이벤트 스키마 [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) · 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-04a |
 | 정규화 이벤트의 필드 | 26개이고 필수는 8개(`event_id` · `@timestamp` · `event_count` · `ingested_at` · `source_type` · `host` · `message` · `raw`)다. 표에 없는 필드는 보내지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a · G-04b |
 | `event_id` | 문자열 · 필수. SHA-256의 16진수 문자열이다. cloudtrail은 `source_type` + 줄바꿈 + `raw`로 계산하고, `raw`에는 받은 원본 한 건의 바이트를 그대로 둔다. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [만드는 법](02-1_EventSchema.md#만드는-법) | G-04a |
@@ -207,7 +207,7 @@
 - 정규화 · 적재는 NiFi 2.13.0의 흐름 둘이다(팀 결정 D-11).
 - 정규화 흐름은 raw 토픽 셋(`logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice`)을 읽고(ConsumeKafka) 정규화 토픽과 정규화 전 DLQ에 쓴다.
 - 이 스토리(R2)에서 정규화가 다루는 raw 토픽은 `logs.raw.trail` 하나다. 나머지 둘의 정규화는 G-13 · G-24가 더한다.
-- 정규화 전 DLQ는 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽이다. 이름은 미정 — 토픽을 처음 만드는 G-01 담당(ADR-118).
+- 정규화 전 DLQ는 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽이다. 이름은 `logs.dlq.pre-normalize`다(ADR-118).
 - 로그 소스는 읽은 토픽으로 정한다. ConsumeKafka 하나에 토픽 셋을 주고 `kafka.topic` 속성으로 가른다(로컬 재검증 `38_v0.26_변경기록_1206.md` 3절).
 - 헤더와 메시지 키는 보지 않는다. `UNKNOWN_SOURCE`는 없다.
 - 원본의 출발지(`sourceIPAddress`)에 IP가 아닌 값(AWS 서비스 이름 등)이 와도 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 출발지에 원본 문자열 그대로 담는다(ADR-131). DLQ로 보내지 않는다. IP가 아니면 출발지 국가는 붙지 않는다. `test_collect_non_ip_source_kept_as_string`이 본다.
@@ -456,4 +456,3 @@
 - **확인하는 인수조건이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 열다섯이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · Kafka에 쓰지 못한 건을 다시 씀 · 범위로 연 포트는 시작 포트만 · 옛 호출 방식의 포트 · 빈 Redis에서도 같은 결과 · Redis가 내려갔을 때 null로 두고 이어 감 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그 · 묶음의 확인을 다 받은 뒤 체크포인트를 쓰고 이름을 바꿔 덮음 · 로그 소스마다 체크포인트의 시각을 따로 둠 · 건수 로그 · 비정상으로 끝나면 다시 띄움 · 출발지와 행위 계정이 둘 다 null이어도 저장. 인수조건을 더할지 G-04 담당이 정한다.
 - **CloudTrail 추적의 S3 버킷을 매일 지우는지** — 추적 · 로그 그룹 · S3 버킷은 이 스토리가 만든다(ADR-126). 추적은 기록을 넣을 S3 버킷이 있어야 만들 수 있고, 로그 그룹으로도 보내는 것은 추적에 따로 켜는 설정이다. 매일 지우는 자원(G-10 [매일 지우는 것과 남기는 것](G-10_DailyCycle.md#매일-지우는-것과-남기는-것))에 넣을지 남길지는 G-10 담당과 정한다.
 - **`collect_lookback_seconds`의 초기값 900** — 클라우드 첫 주에 AWS가 로그를 내놓기까지의 지연 분포를 로그 소스마다(CloudTrail · AWS WAF) 재서 다시 본다. 모자라면 같이 쓰는 이 값을 늘린다([정해진 값](#정해진-값)). G-04 담당이 정한다.
-- **정규화 전 DLQ의 토픽 이름** — 토픽을 처음 만드는 G-01 담당이 정한다(토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list)). 인수조건은 이름이 아니라 "정규화 전 DLQ"로 적어 이름이 정해져도 바뀌지 않는다.

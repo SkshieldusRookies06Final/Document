@@ -209,6 +209,7 @@
 - 이 스토리(R2)에서 정규화가 다루는 raw 토픽은 `logs.raw.trail` 하나다. 나머지 둘의 정규화는 G-13 · G-24가 더한다.
 - 정규화 전 DLQ는 정규화 실패(원본을 읽거나 바꾸지 못함)가 가는 토픽이다. 이름은 `logs.dlq.pre-normalize`다(ADR-118).
 - 로그 소스는 읽은 토픽으로 정한다. ConsumeKafka 하나에 토픽 셋을 주고 `kafka.topic` 속성으로 가른다(로컬 재검증 `38_v0.26_변경기록_1206.md` 3절).
+- `event_id`와 원본을 읽어 계산하는 필드(`user` · `action` · `message` · `dst_port` 등)는 ExecuteScript(Groovy)로 만든다. 값을 그대로 옮기는 필드는 JoltTransformJSON으로 옮긴다. 이벤트 스키마 검사는 그 뒤의 ExecuteScript(Groovy)로 한다.
 - 헤더와 메시지 키는 보지 않는다. `UNKNOWN_SOURCE`는 없다.
 - 원본의 출발지(`sourceIPAddress`)에 IP가 아닌 값(AWS 서비스 이름 등)이 와도 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 출발지에 원본 문자열 그대로 담는다(ADR-131). DLQ로 보내지 않는다. IP가 아니면 출발지 국가는 붙지 않는다. `test_collect_non_ip_source_kept_as_string`이 본다.
 - 출발지와 행위 계정(`user`)이 둘 다 null인 기록도 저장한다. 출발지가 null인 것은 원본에 `sourceIPAddress`가 없을 때뿐이라 AWS가 쓴 기록에는 거의 없고, 정규화의 잘못 · 원본 형식의 변경 · 끼워 넣은 기록의 신호일 수 있다. 클라우드 첫 주에 둘 다 null인 기록의 건수를 세어 0인지 보고, 아니면 원본을 본다.
@@ -449,7 +450,6 @@
 <!-- 기본 설계서나 공통 인터페이스 명세에 답이 없어 못 정한 것 · [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)를 고쳐야 하는 것 · 다른 스토리와 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
 먼저 정할 것 — 인수조건이 답을 기다리는 것은 없다.
 
-- **NiFi 정규화 흐름의 프로세서** — 흐름(ConvertRecord · JoltTransformJSON · UpdateRecord · ValidateRecord)에서 `event_id`를 만드는 프로세서가 미정이다. 로컬 검증은 ExecuteScript(Groovy) 하나로 돌렸다. G-04 담당이 구현하며 정한다.
 - **Juice Shop 자산 줄의 `host` 값** — 자산 초기 데이터의 Juice Shop 줄([데이터 보강 (RQ-7)](#데이터-보강-rq-7))은 G-24가 `host`에 넣을 값을 정해야 채운다. 보강 인수조건은 cloudtrail 기록 하나로 보아 기다리지 않는다.
 - **로그 그룹을 조회하는 방법** — 로그 스트림이 여럿일 때 어떻게 읽는지, `collect_poll_seconds`마다 조회하는 호출 수가 API 한도에 걸리지 않는지가 미정이다. G-04 담당이 정한다.
 - **관제 대상 EC2에 접속하는 방법** — 설치 스크립트를 돌리고 `journalctl`을 보려면 서버에 접속해야 한다. G-03 담당이 정한다. 정해지면 코드와 인증서를 서버로 옮기는 방법을 G-04 담당이 설치 스크립트에 맞춘다.

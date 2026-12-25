@@ -437,7 +437,7 @@
 - 정규화 실패를 확인하는 인수조건 셋(`test_collect_broken_json_goes_to_dlq` · `test_collect_missing_required_goes_to_dlq` · `test_collect_invalid_value_goes_to_dlq`)의 DLQ는 정규화 전 DLQ다.
 - `test_normalize_enriches_asset_geo_blocklist`의 세부 값(자산 항목 · 국가 값)은 G-04 담당이 정한다. 이 행은 빈 캐시에서 시작한다.
 - 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 cloudtrail 기록을 쓰는 `test_normalize_enriches_asset_geo_blocklist`의 Then에는 표시가 없다.
-- `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 보지 않는다(정하지 못한 것).
+- `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 단위 테스트로 본다.
 - `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 필드 표 · `action` · `message` 규칙과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-102(G-25b)와 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 여섯 행이라 더 늘리지 않으려는 것이다(ADR-121은 다섯 행 이하를 기준으로 삼는다).
 - `test_collect_sg_ingress_port_is_extracted`의 Then은 "목적지 포트에 22가 있다"다. 목적지 포트가 정수 목록이라(ADR-137) 목록에 22가 든 것을 본다.
 - `test_collect_no_ack_keeps_position`은 오프셋이 바뀌지 않는 것과 같은 건을 재전송하는 것만 본다.
@@ -453,6 +453,6 @@
 - **Juice Shop 자산 줄의 `host` 값** — 자산 초기 데이터의 Juice Shop 줄([데이터 보강 (RQ-7)](#데이터-보강-rq-7))은 G-24가 `host`에 넣을 값을 정해야 채운다. 보강 인수조건은 cloudtrail 기록 하나로 보아 기다리지 않는다.
 - **로그 그룹을 조회하는 방법** — 로그 스트림이 여럿일 때 어떻게 읽는지, `collect_poll_seconds`마다 조회하는 호출 수가 API 한도에 걸리지 않는지가 미정이다. G-04 담당이 정한다.
 - **관제 대상 EC2에 접속하는 방법** — 설치 스크립트를 돌리고 `journalctl`을 보려면 서버에 접속해야 한다. G-03 담당이 정한다. 정해지면 코드와 인증서를 서버로 옮기는 방법을 G-04 담당이 설치 스크립트에 맞춘다.
-- **확인하는 인수조건이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 열다섯이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · Kafka에 쓰지 못한 건을 다시 씀 · 범위로 연 포트는 시작 포트만 · 옛 호출 방식의 포트 · 빈 Redis에서도 같은 결과 · Redis가 내려갔을 때 null로 두고 이어 감 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그 · 묶음의 확인을 다 받은 뒤 체크포인트를 쓰고 이름을 바꿔 덮음 · 로그 소스마다 체크포인트의 시각을 따로 둠 · 건수 로그 · 비정상으로 끝나면 다시 띄움 · 출발지와 행위 계정이 둘 다 null이어도 저장. 인수조건을 더할지 G-04 담당이 정한다.
+- **확인하는 인수조건이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 열셋이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · Kafka에 쓰지 못한 건을 다시 씀 · 범위로 연 포트는 시작 포트만 · 옛 호출 방식의 포트 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그 · 묶음의 확인을 다 받은 뒤 체크포인트를 쓰고 이름을 바꿔 덮음 · 로그 소스마다 체크포인트의 시각을 따로 둠 · 건수 로그 · 비정상으로 끝나면 다시 띄움 · 출발지와 행위 계정이 둘 다 null이어도 저장. 인수조건을 더할지 G-04 담당이 정한다.
 - **CloudTrail 추적의 S3 버킷을 매일 지우는지** — 추적 · 로그 그룹 · S3 버킷은 이 스토리가 만든다(ADR-126). 추적은 기록을 넣을 S3 버킷이 있어야 만들 수 있고, 로그 그룹으로도 보내는 것은 추적에 따로 켜는 설정이다. 매일 지우는 자원(G-10 [매일 지우는 것과 남기는 것](G-10_DailyCycle.md#매일-지우는-것과-남기는-것))에 넣을지 남길지는 G-10 담당과 정한다.
 - **`collect_lookback_seconds`의 초기값 900** — 클라우드 첫 주에 AWS가 로그를 내놓기까지의 지연 분포를 로그 소스마다(CloudTrail · AWS WAF) 재서 다시 본다. 모자라면 같이 쓰는 이 값을 늘린다([정해진 값](#정해진-값)). G-04 담당이 정한다.

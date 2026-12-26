@@ -640,7 +640,7 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 
 | 스토리 | 스토리 파일 | 인수조건 행 |
 |---|---|---|
-| G-07a 알림 처리 작업이 탐지 결과 한 건을 알림 한 건으로 저장한다 | [`../stories/G-07a.md`](../stories/G-07a.md) | 3 |
+| G-07a 알림 처리 작업이 탐지 결과 한 건을 알림 한 건으로 저장한다 | [`../stories/G-07a.md`](../stories/G-07a.md) | 6 |
 | G-07b 알림 저장이 실패하거나 잡이 다시 떠도 알림을 잃지 않는다 | [`../stories/G-07b.md`](../stories/G-07b.md) | 4 |
 | G-07c 관제 메인의 알림 목록이 위험 등급 순으로 보인다 | [`../stories/G-07c.md`](../stories/G-07c.md) | 9 |
 | G-07d 잘못된 알림 목록 조회는 오류로 알린다 | [`../stories/G-07d.md`](../stories/G-07d.md) | 4 |
@@ -654,6 +654,8 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 - `test_detect_restart_resumes_from_checkpoint` · `test_detect_db_outage_reprocesses_batch`는 이름이 `test_detect_`로 시작하지만 이 스토리(G-07b)의 행이다.
 - `test_alert_save_failure_goes_to_dlq`의 두 건은 `detection_id`가 서로 다르다. 같으면 둘째 건을 쓰지 않는다.
 - `test_alert_new_message_creates_row`의 Then은 상태 변경 이력 1줄(바꾼 사람은 시스템)도 본다.
+- G-07a의 정탐 확률 행 셋은 진짜 ML 서비스 대신 흉내 서버를 쓴다. 진짜 ML 서비스와 이어 보는 것은 G-36의 행이다.
+  - `test_alert_probability_saved_after_alert_created` · `test_alert_threshold_alert_not_sent_to_ml` · `test_alert_ml_failure_leaves_probability_empty`
 - 목록 순서 행과 정탐 확률 행(`test_alert_list_includes_probability_field`)의 Given은 새 알림(NEW)이다. ACK이면 담당 요원에 따라 목록에서 빠질 수 있다.
 - 목록 순서 행이 보는 순서는 위험 등급 다음에 발생 시각(`occurred_at`)이다.
 - `test_alert_summary_counts_by_priority`는 Given에 요원 B가 담당 요원인 ACK가 있고 When이 요원 A다. 요약이 담당 요원과 상관없이 전체를 세는지 본다. 같은 행이 상태별 수와 최근 창의 발생량도 본다.
@@ -670,4 +672,4 @@ SCR-002(관제 메인)의 알림 목록과 요약이다. 상세 · 확인 · 종
 
 ## 정하지 못한 것
 <!-- 기본 설계서나 공통 인터페이스 명세에 답이 없어 못 정한 것 · [이 기능이 하는 일](#이-기능이-하는-일)과 [테스트](#테스트)를 고쳐야 하는 것 · 다른 스토리와 겹치는 것. 한 줄에 하나. 없으면 "없음". -->
-- **정탐 확률 요청을 넣을 태스크** — 만드는 사람은 윤동호다(ADR-177). 계산 API의 모양은 정해졌다(ADR-178). G-07a에 태스크와 인수조건 행을 더하는 것이 남았다.
+- 없음

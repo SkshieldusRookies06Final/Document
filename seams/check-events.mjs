@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// seams/check-events.mjs — 정규화 이벤트가 계약(스키마)대로인지 검사한다  (spec-bootcamp-long chapters/profile-soc.md §3)
+// seams/check-events.mjs — 정규화 이벤트가 계약(스키마)대로인지 검사한다  (docs/spec/02-1_EventSchema.md)
 //
 //   node seams/check-events.mjs seams/event-schema.json samples/events.ndjson      파일(한 줄에 JSON 하나)
 //   cat events.ndjson | node seams/check-events.mjs seams/event-schema.json -      표준 입력

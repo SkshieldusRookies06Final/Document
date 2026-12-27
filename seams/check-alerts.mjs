@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// seams/check-alerts.mjs — 탐지 시나리오 검증: 공격 견본을 흘린 뒤 기대한 알림이 생겼는지, 정상 견본에는 알림이 없는지  (spec-bootcamp-long chapters/profile-soc.md SOC-6)
+// seams/check-alerts.mjs — 탐지 시나리오 검증: 공격 견본을 흘린 뒤 기대한 알림이 생겼는지, 정상 견본에는 알림이 없는지  (docs/spec/02-3_Alert.md)
 //
 //   node seams/check-alerts.mjs expect.json alerts.ndjson        파일(한 줄에 알림 하나) 또는 JSON 배열 파일
 //   curl -s -H "Authorization: Bearer $T" "$API/alerts?status=CLOSED" | node seams/check-alerts.mjs expect.json - --rows

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// seams/check-words.mjs — 리포의 문서에 들어가면 안 되는 낱말이 있는지 센다  (spec-bootcamp-long chapters/profile-soc.md SOC-12)
+// seams/check-words.mjs — 리포의 문서에 들어가면 안 되는 낱말이 있는지 센다
 //
 //   node seams/check-words.mjs                         기본 경로(docs · GOALS.md · TEAM-STATUS.md · README.md)에서 기본 낱말을 찾는다
 //   node seams/check-words.mjs docs README.md          볼 경로를 준다(폴더는 .md 파일 전부)

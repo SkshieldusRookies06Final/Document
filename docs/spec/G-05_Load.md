@@ -131,7 +131,7 @@
 - 이벤트 검색 쪽은 정해져 있다(G-08 명세 [색인 고르기](G-08_Search.md#색인-고르기)). Kibana 쪽은 미정이다. G-01 담당과 맞춘다(정하지 못한 것).
 
 ### 색인 타입 표
-- 참고 초안 `docs/drafts/02-5_Load.md`의 표에서 출발지(`src_ip`)의 색인 타입만 ip에서 keyword로 바뀌었다(ADR-131).
+- 참고 초안 `docs/drafts/02-5_Load.md`의 표에서 색인 타입이 바뀐 필드는 둘이다. 출발지(`src_ip`)는 ip에서 keyword로(ADR-131), 목적지 포트(`dst_port`)는 integer에서 integer_range로 바뀌었다(ADR-181).
 - 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields)의 필드 26개와 대조해 빠지거나 남는 필드가 없다.
 - 26개는 22개에 자산 보강 둘(`asset_name` · `asset_criticality` — G-04)과 웹 요청의 두 필드(`user_agent` · `http_headers` — ADR-174)가 붙은 것이다.
 - 출발지 국가 `src_country`와 차단 IP 표시가 드는 `rule_labels`는 22개 안에 있다.
@@ -139,7 +139,7 @@
 - `asset_name` · `asset_criticality`의 색인 타입은 keyword다. 그래서 중요도는 글자 값이다. 값은 `high` · `medium` · `low` 가운데 하나다(G-04).
 - 두 필드가 표에 없으면 보강된 이벤트가 모두 `INDEX_REJECTED`로 정규화 후 DLQ에 간다.
 - `src_ip`는 원본 문자열 그대로라 IP가 아닌 값이 올 수 있어 keyword다. 출발지의 대역 조회는 하지 않는다(ADR-131).
-- `dst_port`는 정수 목록이다(ADR-137). integer 필드는 목록도 그대로 받아 색인 타입은 같다.
+- `dst_port`는 포트 범위의 목록이다(ADR-181). integer_range 필드는 `{"gte": 20, "lte": 25}` 모양과 그 목록을 그대로 받고, 22번으로 검색하면 22가 든 범위를 찾는다.
 - 인수조건 `test_load_mapping_matches_spec`이 이 표를 본다.
 
 | 필드 | 색인 타입 | 이유 |
@@ -147,7 +147,8 @@
 | event_id · source_type · host · action · event_name · user · user_type · cloud_account · cloud_region · src_country · http_method · url_path · user_agent · rule_labels · asset_name · asset_criticality · src_ip | keyword | 정확히 일치하는 조건과 집계 |
 | @timestamp · ingested_at | date | 기간 조회 |
 | dst_ip | ip | 대역 조회 |
-| dst_port · event_count | integer | 범위와 합계 |
+| dst_port | integer_range | 포트가 든 범위 조회 |
+| event_count | integer | 합계 |
 | message · url_query · http_headers | text | 글자 검색 |
 | raw | 색인하지 않고 저장만(`text` · `index: false`) | 화면 표시용. `keyword`로 두면 32,766바이트가 넘는 원본이 거부된다 |
 

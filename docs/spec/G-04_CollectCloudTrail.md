@@ -60,7 +60,7 @@
 | 같은 로그를 가르는 값 | cloudtrail은 원본 레코드마다 `eventID`가 달라, 내용이 비슷한 다른 기록도 다른 식별자를 갖는다 | 이벤트 스키마 [같은 로그를 가르는 값](02-1_EventSchema.md#같은-로그를-가르는-값) | G-04a |
 | `@timestamp` · `ingested_at` · `event_count` | `@timestamp`는 원본 로그가 일어난 시각, `ingested_at`은 정규화 토픽에 넣기 직전의 시각이고 둘 다 ISO 8601 UTC다. `event_count`는 항상 1이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a · G-04b |
 | `src_ip` | 문자열 · 선택. 원본의 출발지 값(cloudtrail은 `sourceIPAddress`)을 문자열 그대로 담는다. IP가 아닌 값(AWS 서비스 이름 등)이 와도 비우지 않고 DLQ로 보내지 않는다(ADR-131) | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-04a |
-| `dst_port` | 정수 목록 · 선택 · 항목마다 0~65535. 보안 그룹에 인바운드를 더하는 계정 활동에서는 연 포트들을 넣는다(권한 항목마다 시작 포트 하나 — ADR-137). 스키마 파일은 배열인지만 본다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04a |
+| `dst_port` | 포트 범위 목록 · 선택 · 항목마다 시작 포트(`gte`)와 끝 포트(`lte`) · 0~65535. 보안 그룹에 인바운드를 더하는 계정 활동에서는 연 포트의 범위를 넣는다(권한 항목마다 범위 하나 — ADR-181). 스키마 파일은 배열인지만 본다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) | G-04a |
 | 수집 구간의 전송 | 메시지 하나가 원본 한 건이고 값에는 원본 바이트를 바꾸지 않고 넣는다. 한 건의 크기 상한은 두지 않는다. 자기 로그 소스의 토픽에만 넣고 레코드 헤더와 메시지 키는 두지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-04a |
 | 확인과 재전송 | 확인(`acks=all`)을 받은 건까지만 오프셋을 넘긴다. 확인이 없으면 기다리는 시간을 1초에서 60초까지 늘리며 같은 건을 재전송한다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-04a |
 | 수집 연결 | 클라우드에서는 TLS로 암호화하고 브로커의 인증서만 믿는다. 브로커마다(3대) 바깥 리스너의 포트가 따로 있다. 로컬에는 로드밸런서가 없어 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [수집 연결](02_DevSpec.md#수집-연결) · [개발 환경](02_DevSpec.md#개발-환경) | G-04a |
@@ -117,8 +117,8 @@
 ### 보안 그룹 변경의 포트
 관리 포트 전체 개방 규칙은 `dst_port`가 아니라 원본의 권한 항목(`ipPermissions`)을 본다(G-16).
 
-- 보안 그룹에 인바운드를 더하는 기록(`eventName`이 `AuthorizeSecurityGroupIngress`)은 원본 권한 항목마다의 시작 포트를 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 목적지 포트에 정수 목록으로 넣는다([규칙](#규칙)).
-- 범위로 열어도 항목마다 시작 포트 하나만 넣는다(범위 전체는 나타내지 않는다).
+- 보안 그룹에 인바운드를 더하는 기록(`eventName`이 `AuthorizeSecurityGroupIngress`)은 원본 권한 항목마다 연 포트의 범위를 이벤트 필드(이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields))의 목적지 포트에 목록으로 넣는다([규칙](#규칙)).
+- 포트 하나만 열어도 시작과 끝이 같은 범위로 넣는다. 모든 프로토콜(`-1`)은 전체 포트(0~65535)로 넣는다.
 - 포트 전체(0~65535 · 모든 프로토콜)를 인터넷 전체에 연 기록도 관리 포트 전체 개방 규칙이 잡는다. 이 규칙은 원본의 시작 포트와 끝 포트를 함께 보고, 모든 프로토콜(`-1`)이면 포트를 보지 않는다(G-16).
 
 ### 수집 에이전트와 raw 토픽
@@ -358,7 +358,7 @@
 | `user_type` | `userIdentity.type` | null |
 | `cloud_account` | `userIdentity.accountId`(그 일을 한 쪽의 계정) | 없거나 숫자 12자리가 아니면 null |
 | `cloud_region` | `awsRegion` | null |
-| `dst_port` | 보안 그룹에 인바운드를 더하는 기록(`eventName`이 `AuthorizeSecurityGroupIngress`)의 `requestParameters.ipPermissions.items[]`마다 `fromPort` — 원본 순서로, 같은 값은 한 번만. 항목이 없으면 `requestParameters` 바로 아래의 `fromPort` 하나(옛 호출 방식) | 모든 프로토콜(`ipProtocol` `-1`) · ICMP · 포트가 없는 항목은 건너뛴다. 남는 것이 없으면 null |
+| `dst_port` | 보안 그룹에 인바운드를 더하는 기록(`eventName`이 `AuthorizeSecurityGroupIngress`)의 `requestParameters.ipPermissions.items[]`마다 `fromPort`를 `gte`, `toPort`를 `lte`로 — 원본 순서로, 같은 범위는 한 번만. 항목이 없으면 `requestParameters` 바로 아래의 `fromPort` · `toPort`로 범위 하나(옛 호출 방식). 모든 프로토콜(`ipProtocol` `-1`)은 `{"gte": 0, "lte": 65535}` | ICMP · 포트가 없는 항목 · 올바르지 않은 범위(0~65535를 벗어나거나 시작이 끝보다 큼)는 건너뛴다. 남는 것이 없으면 null |
 | `user` | `userIdentity`에서 차례로 처음 값이 있는 것: `arn` → `invokedBy` → `userName` → `principalId` → `accountId` | 다 없으면 null |
 | `http_method` · `url_path` · `url_query` · `user_agent` · `http_headers` · `dst_ip` | 넣지 않는다(웹 요청의 필드) | — |
 
@@ -368,10 +368,10 @@
 - 다른 계정에서 한 일은 `principalId`에 남는다. 콘솔 로그인에 실패한 IAM 사용자 기록은 `arn`이 없어 `userName`에 남는다. 없는 사용자면 `HIDDEN_DUE_TO_SECURITY_REASONS`다.
 - 역할을 빌린 기록은 세션 이름까지 든 `arn`을 그대로 쓴다. 행위 계정으로 묶는 CloudTrail 규칙은 `user` 값으로 알림을 묶는다(G-16).
 - 리플레이(G-15)가 행위 계정을 바꿀 때는 `user`를 고르는 순서(`arn` → `invokedBy` → `userName` → `principalId` → `accountId`)로 고른 칸을 바꿔야 한다.
-- 한 기록이 포트를 여럿 열 수 있어 `dst_port`는 목록이다. 하나만 넣으면 나머지 포트로 검색할 때 그 기록이 빠진다. ICMP의 숫자는 포트가 아니라 종류 번호이고 `-1`은 범위를 벗어나므로 넣지 않는다. 연 포트는 `raw`에 남고, 관리 포트 전체 개방 규칙은 원본을 본다(G-16).
+- 한 기록이 포트를 여럿이나 범위로 열 수 있어 `dst_port`는 범위의 목록이다. 시작 포트만 넣으면 20~25번을 연 기록이 22번으로 검색할 때 빠진다. 모든 프로토콜(`-1`)은 원본에 포트 번호가 없어도 모든 포트를 연 것이라 전체 범위로 넣는다. ICMP의 숫자는 포트가 아니라 종류 번호라서 넣지 않는다. 관리 포트 전체 개방 규칙은 `dst_port`가 아니라 원본을 본다(G-16).
 - 옛 호출 방식은 권한 항목 없이 `requestParameters` 바로 아래에 `ipProtocol` · `fromPort` · `toPort` · `cidrIp`를 둔다.
 - 팀 통합 데이터의 인바운드 추가 기록 18건 가운데 2건이 옛 호출 방식이고, 2건 가운데 하나는 22번을 `0.0.0.0/0`에 연 기록이다. 관리 포트 전체 개방 규칙도 옛 호출 방식을 본다(G-16).
-- 공통 스키마도 정수 목록이다(ADR-137). `seams/event-schema.json`은 배열인지만 보고 항목의 정수 · 0~65535는 보지 않는다.
+- 공통 스키마도 포트 범위의 목록이다(ADR-181). `seams/event-schema.json`은 배열인지만 보고 항목의 모양(`gte` · `lte`)과 0~65535는 보지 않는다.
 - `cloud_account`에 받은 계정(`recipientAccountId`)을 쓰지 않는 것은, 관제하는 계정이 팀 계정 하나라 값이 모두 같아지기 때문이다. 받은 계정은 `raw`에 남는다.
 - `userIdentity.accountId`가 없는 기록(AWS 서비스가 스스로 한 일 등)은 계정이 한 일이 아니므로 null이다. 숫자가 아닌 값(익명 접근의 `ANONYMOUS_PRINCIPAL` 등)도 null이다.
 - 리플레이(G-15)가 계정 번호를 바꿀 때는 `userIdentity.accountId`를 바꿔야 루트 계정 사용 규칙(그룹 키 AWS 계정)의 대상이 실행마다 달라진다.
@@ -438,7 +438,7 @@
 - 차단 IP 표시는 aws_waf의 deny 기록에만 붙는다(ADR-125). 그래서 cloudtrail 기록을 쓰는 `test_normalize_enriches_asset_geo_blocklist`의 Then에는 표시가 없다.
 - `test_normalize_lookup_failure_leaves_fields_blank`는 PostgreSQL만 내린다. Redis가 내려간 경우는 단위 테스트로 본다.
 - `test_collect_cloudtrail_sample_normalizes`는 필드 값을 [규칙](#규칙)의 필드 표 · `action` · `message` 규칙과 견준다. 견본에는 `errorCode` 없이 실패한 콘솔 로그인과 `arn` 없이 `invokedBy`만 있는 AWS 서비스 기록을 넣는다. 둘이 틀리면 R-102(G-25b)와 행위 계정으로 묶는 CloudTrail 규칙(G-16)이 어긋난다. 행을 따로 두지 않은 것은 G-04a가 이미 여섯 행이라 더 늘리지 않으려는 것이다(ADR-121은 다섯 행 이하를 기준으로 삼는다).
-- `test_collect_sg_ingress_port_is_extracted`의 Then은 "목적지 포트에 22가 있다"다. 목적지 포트가 정수 목록이라(ADR-137) 목록에 22가 든 것을 본다.
+- `test_collect_sg_ingress_port_is_extracted`는 포트를 20~25번으로 연 기록을 쓴다. 포트 하나만 연 기록은 시작과 끝이 같아, 끝 포트를 잘못 옮겨도 통과하기 때문이다(ADR-181).
 - `test_collect_no_ack_keeps_position`은 오프셋이 바뀌지 않는 것과 같은 건을 재전송하는 것만 본다.
 - `test_collect_invalid_value_goes_to_dlq`의 Given은 `eventTime`이 시각 형식이 아닌 원본이다. `action`은 원본에 없고 정규화가 만드는 값이라, cloudtrail에서 `INVALID_VALUE`가 나는 것은 이 경우다([규칙](#규칙)). `test_collect_missing_required_goes_to_dlq`(시각 값이 없음)와 짝을 이룬다.
 
@@ -452,6 +452,6 @@
 - **Juice Shop 자산 줄의 `host` 값** — 자산 초기 데이터의 Juice Shop 줄([데이터 보강 (RQ-7)](#데이터-보강-rq-7))은 G-24가 `host`에 넣을 값을 정해야 채운다. 보강 인수조건은 cloudtrail 기록 하나로 보아 기다리지 않는다.
 - **로그 그룹을 조회하는 호출 수** — `collect_poll_seconds`마다 조회하는 호출 수가 API 한도에 걸리지 않는지 확인하지 않았다. G-04 담당이 확인한다.
 - **관제 대상 EC2에 접속하는 방법** — 설치 스크립트를 돌리고 `journalctl`을 보려면 서버에 접속해야 한다. G-03 담당이 정한다. 정해지면 코드와 인증서를 서버로 옮기는 방법을 G-04 담당이 설치 스크립트에 맞춘다.
-- **확인하는 인수조건이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 열셋이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · Kafka에 쓰지 못한 건을 다시 씀 · 범위로 연 포트는 시작 포트만 · 옛 호출 방식의 포트 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그 · 묶음의 확인을 다 받은 뒤 체크포인트를 쓰고 이름을 바꿔 덮음 · 로그 소스마다 체크포인트의 시각을 따로 둠 · 건수 로그 · 비정상으로 끝나면 다시 띄움 · 출발지와 행위 계정이 둘 다 null이어도 저장. 인수조건을 더할지 G-04 담당이 정한다.
+- **확인하는 인수조건이 없는 [이 기능이 하는 일](#이-기능이-하는-일) 규칙** — 열셋이다. 헤더와 키를 두지 않음 · PublishKafka의 트랜잭션 끔 · Kafka에 쓰지 못한 건을 다시 씀 · 모든 프로토콜(`-1`)은 전체 포트로 · 옛 호출 방식의 포트 · 재전송하는 간격 늘리기 · 멱등 설정 · 경고 로그 · 묶음의 확인을 다 받은 뒤 체크포인트를 쓰고 이름을 바꿔 덮음 · 로그 소스마다 체크포인트의 시각을 따로 둠 · 건수 로그 · 비정상으로 끝나면 다시 띄움 · 출발지와 행위 계정이 둘 다 null이어도 저장. 인수조건을 더할지 G-04 담당이 정한다.
 - **CloudTrail 추적의 S3 버킷을 매일 지우는지** — 추적 · 로그 그룹 · S3 버킷은 이 스토리가 만든다(ADR-126). 추적은 기록을 넣을 S3 버킷이 있어야 만들 수 있고, 로그 그룹으로도 보내는 것은 추적에 따로 켜는 설정이다. 매일 지우는 자원(G-10 [매일 지우는 것과 남기는 것](G-10_DailyCycle.md#매일-지우는-것과-남기는-것))에 넣을지 남길지는 G-10 담당과 정한다.
 - **`collect_lookback_seconds`의 초기값 900** — 클라우드 첫 주에 AWS가 로그를 내놓기까지의 지연 분포를 로그 소스마다(CloudTrail · AWS WAF) 재서 다시 본다. 모자라면 같이 쓰는 이 값을 늘린다([정해진 값](#정해진-값)). G-04 담당이 정한다.

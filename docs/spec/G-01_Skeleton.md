@@ -152,7 +152,7 @@
 | `04_alerts.sql` | 알림 `alerts` · 상태 변경 이력 `alert_history`. G07a-T-001이 S1에 넣는다(10 · 06이 기댄다) | G-07 [알림 테이블 (`alerts`)](G-07_AlertFeed.md#알림-테이블-alerts) | G-07(알림 그룹핑의 열은 G-20) |
 | `05_ground_truth.sql` | 검증 데이터 `ground_truth` | 아래 [테이블 정의](#테이블-정의) | G-14 |
 | `06_responses.sql` | 대응 기록 `responses` · 차단 계정 목록 `blocked_accounts` | 아래 [테이블 정의](#테이블-정의) | G-31 |
-| `10_service_accounts.sh` | 서비스 계정 일곱과 권한 | 아래 [서비스마다의 DB 계정](#서비스마다의-db-계정) | G-01 |
+| `10_service_accounts.sh` | 서비스 계정 여섯과 권한 | 아래 [서비스마다의 DB 계정](#서비스마다의-db-계정) | G-01 |
 | `90_restore.sh` | 전날 덤프의 데이터를 넣는다. 덤프가 없으면 건너뛴다 | 아래 [매일의 복원과 차례](#매일의-복원과-차례) | G-10 |
 | `95_seed_rules.sql` | 처음 넣을 탐지 규칙 | G-06 | G-06 · G-16 · G-17 · G-25 |
 | `96_` 이후 | 자산의 초기 데이터 · GeoIP CSV 넣기 | G-04 | G-04 |
@@ -302,13 +302,14 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 | `detect_job` | 탐지 작업 | `DETECT_DB_PASSWORD` | `detect_rules` SELECT |
 | `nifi_enrich` | NiFi 정규화 | `NIFI_DB_PASSWORD` | `assets` · `geoip` · `blocked_ips` SELECT |
 | `alert_service` | 알림 서비스 | `ALERT_DB_PASSWORD` | `alerts` SELECT · UPDATE(`status`, `assignee_id`, `verdict`, `updated_at`, `ml_probability`) · `detect_rules` SELECT(`id`, `name`) · `alert_history` · `responses` · `blocked_ips` · `blocked_accounts` SELECT · INSERT · 네 시퀀스 USAGE |
-| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `ground_truth` SELECT · INSERT · 시퀀스 USAGE · `detect_rules` SELECT(`id`, `name`) |
+| `report_service` | 보고·검증 서비스 | `REPORT_DB_PASSWORD` | `ground_truth` SELECT · INSERT · 시퀀스 USAGE · `detect_rules` SELECT(`id`, `name`) · 뷰 `alert.report_alerts_v` · `alert.report_alert_history_v` SELECT(ADR-175) |
 | `ml_export` | 학습 데이터 내보내기(G-36 — 사람이 돌린다) | `ML_EXPORT_DB_PASSWORD` | `alerts` · `ground_truth` SELECT |
 
 - 알림 테이블은 서비스별로 필요한 열에만 UPDATE 권한을 부여한다. 각 서비스는 허용된 열만 수정할 수 있다(기본 설계서 알림 테이블에서 만난다).
 - alert_service의 `alerts` INSERT · SELECT(`id`, `detection_id`)는 ON CONFLICT … DO NOTHING 중복 방지에 필요하다(ADR-176).
 - 어느 서비스 계정도 DELETE 권한을 갖지 않으며, 상태 변경 이력(alert_history)은 INSERT만 허용하고 UPDATE할 수 없다.
-- 보고·검증 서비스는 ground_truth를 직접 조회·추가하고, detect_rules에서는 id, name만 조회한다. 알림과 상태 변경 이력은 이 계정의 접근 대상에서 제외한다.
+- 보고·검증 서비스는 ground_truth를 직접 조회·추가하고, detect_rules에서는 id, name만 조회한다.
+- 보고·검증 서비스는 알림과 상태 변경 이력을 위 표의 읽기 전용 뷰 둘로만 읽는다. 두 테이블 자체에는 권한이 없다(ADR-175).
 - 보고·검증 서비스의 detect_rules 읽기는 검증 데이터의 기대하는 규칙이 있는지 확인하기 위한 것이다(G-14 DB 계정이 닿는 테이블).
 - 이벤트 검색 서비스와 게이트웨이에는 PostgreSQL 계정이 없다. 이벤트 검색이 알림 상태로 거르는 방법(G-08)에 PostgreSQL이 필요하면 G-08이 이 표에 한 줄을 더한다.
 - 알림 그룹핑(G-20)을 넣으면 `alert_service`에 해당 열의 UPDATE 권한을 추가한다.

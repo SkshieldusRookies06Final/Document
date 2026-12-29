@@ -65,7 +65,7 @@
 | 로그 소스 가리기 | 정규화는 읽은 토픽으로 로그 소스를 정한다. 레코드 헤더와 메시지 키는 붙어 있어도 보지 않는다. 헤더 `X-Log-Source`와 사유 `UNKNOWN_SOURCE`는 쓰지 않는다 | 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) · 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-13a |
 | 다른 로그 소스의 본문 | 그 토픽의 로그 소스로 정규화하다 실패해 정규화 전 DLQ로 간다. 사유는 JSON이면 `MISSING_REQUIRED`, JSON이 아니면 `PARSE_ERROR`다 | 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-13a |
 | `MISSING_REQUIRED` · `PARSE_ERROR` | 정규화 단계의 사유. 필수 필드를 채울 수 없다 · 원본을 읽을 수 없다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-13a |
-| 정규화 전 DLQ | NiFi 정규화가 쓰고 사람이 본다. 값은 원본 + 실패한 단계 + 사유 코드, 메시지 키는 로그 소스 값이다. 이름은 미정이다(G-01 담당) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-13a |
+| 정규화 전 DLQ | NiFi 정규화가 쓰고 사람이 본다. 값은 원본 + 실패한 단계 + 사유 코드, 메시지 키는 로그 소스 값이다. 이름은 `logs.dlq.pre-normalize`다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-13a |
 | `event_id`(aws_waf) | SHA-256 16진수 문자열. `source_type` + 줄바꿈 + `raw`로 계산하고 `raw`에는 받은 원본 한 건의 바이트를 그대로 둔다. 같은 로그를 가르는 값은 원본의 `httpRequest.requestId`다 | 이벤트 스키마 [만드는 법](02-1_EventSchema.md#만드는-법) · [같은 로그를 가르는 값](02-1_EventSchema.md#같은-로그를-가르는-값) | G-13a |
 | `action` | 문자열 · 선택. allow · deny · success · failure | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-13a · G-13c |
 | 수집 구간의 전송 | 메시지 하나가 원본 한 건이다. 한 건의 크기 상한은 두지 않고, 한 요청 묶음의 크기는 `collect_batch_max_bytes`로 따로 둔다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-13a |
@@ -187,7 +187,7 @@
 
 **다른 로그 소스의 본문이 들어올 때.**
 
-- 그 토픽의 로그 소스로 정규화하다 실패해 정규화 전 DLQ(이름 미정 — G-01 담당이 정한다)로 간다(DLQ — 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)).
+- 그 토픽의 로그 소스로 정규화하다 실패해 정규화 전 DLQ(`logs.dlq.pre-normalize`)로 간다(DLQ — 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq)).
 - 사유는 JSON이면 `MISSING_REQUIRED`, JSON이 아니면 `PARSE_ERROR`다. 사유 `UNKNOWN_SOURCE`는 없다.
 - 정규화 토픽에는 들어가지 않는다.
 - 보내는 쪽은 팀이 만들고 토픽을 고정한다. 그래서 이 경우는 설정 실수에서만 생기고 DLQ에서 바로 보인다.

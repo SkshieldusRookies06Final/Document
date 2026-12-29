@@ -59,7 +59,7 @@
 | 탐지 규칙 테이블 | PostgreSQL. 칸은 G-06의 여덟: `id` · `name` · `engine` · `source_types` · `condition`(조건 JSON) · `on_missing` · `priority` · `group_by`. 설명은 `description` 칸에 적을 수 있다 | G-06 명세 [탐지 규칙 테이블](G-06_DetectEngine.md#탐지-규칙-테이블) · 기본 설계서 [처음 넣을 규칙](02_DevSpec.md#처음-넣을-규칙) | 모두 |
 | 테이블의 초기 데이터 | 매일의 백업 · 복원에 들어간다. 초기 데이터를 넣는 작업은 다시 돌아도 결과가 같아야 한다. 처음 값은 미정이다(담당이 정한다) | 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | 모두 |
 | `event_name` | string · 선택. 무슨 일인가(CloudTrail의 이벤트 이름). 네 규칙의 조건이 본다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | 모두 |
-| `dst_port` | array · 선택. 정수 목록 · 항목마다 0~65535. 보안 그룹에 인바운드를 더하는 계정 활동에서 권한 항목마다의 시작 포트를 원본 순서로 넣는다(같은 값은 한 번). 범위로 열면 시작 포트만 넣는다. 모든 프로토콜(`-1`) · ICMP는 넣지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) (ADR-137) | G-16a |
+| `dst_port` | array · 선택. 포트 범위 목록 · 항목마다 시작 포트(`gte`)와 끝 포트(`lte`) · 0~65535. 보안 그룹에 인바운드를 더하는 계정 활동에서 권한 항목마다 연 포트의 범위를 원본 순서로 넣는다(같은 범위는 한 번). 모든 프로토콜(`-1`)은 `{"gte": 0, "lte": 65535}`로 넣는다. ICMP · 포트가 없는 항목 · 올바르지 않은 범위는 넣지 않는다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · [필드의 세부](02-1_EventSchema.md#필드의-세부) (ADR-181) | G-16a |
 | `raw` | string · 필수. 원본 로그 한 건이다. R-001의 권한 항목과 R-004의 정책 ARN은 원본에서 본다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | G-16a |
 | `user` | string · 선택. 행위 계정이다. 네 규칙의 그룹 키다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) | 모두 |
 | `source_type` | 네 규칙의 로그 소스는 cloudtrail이다 | 이벤트 스키마 [로그 소스](02-1_EventSchema.md#로그-소스-evt-source) | 모두 |

@@ -9,8 +9,9 @@
 ## [배경]
 정본은 스토리 명세 `docs/spec/G-07_AlertFeed.md`다. 이 태스크에 닿는 것:
 
-- 쿼리는 없다. 응답 200은 `open_by_priority` · `open_by_status` · `recent_by_priority` · `window_minutes`다
+- 쿼리는 없다. 응답 200은 `open_by_priority` · `open_by_status` · `closed_by_priority` · `recent_by_priority` · `window_minutes`다
 - `open_by_priority` · `open_by_status`는 미종결 알림(NEW · ACK)을 담당 요원과 상관없이 모두 센다
+- `closed_by_priority`는 종결 알림(CLOSED)을 담당 요원과 상관없이 등급별로 모두 센다(G-07 결정 33)
 - `recent_by_priority`는 지금부터 `alert_summary_window_minutes`(60)분 안에 저장된(`created_at`) 알림을 상태와 상관없이 센다
 - 0건인 등급 · 상태도 0으로 싣는다. `window_minutes`에는 설정 값을 싣는다
 - 인수조건 행은 Given에 요원 B가 담당 요원인 ACK가 있고 When이 요원 A다

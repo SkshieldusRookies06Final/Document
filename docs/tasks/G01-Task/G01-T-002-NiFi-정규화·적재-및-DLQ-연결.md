@@ -31,7 +31,7 @@ cloudtrail 견본 로그 한 건이 NiFi를 거쳐 Elasticsearch에 적재되도
 
 ## \[제약\]
 
-- 수정 허용: `infra/docker-compose.yml` · `data/` · `tests/` · `.env.example` (backend 저장소 기준)
+- 수정 허용: `infra/docker-compose.yml` · `data/` · `tests/` · `.env.example` · `scripts/deploy-g01-nifi.py` (backend 저장소 기준)
 - NiFi 버전은 2.13.0을 사용한다.
 - 데이터 보강 자체는 구현하지 않는다(G-04 담당).
 - 탐지 및 알림 기능은 구현하지 않는다.

@@ -22,7 +22,7 @@
 - [ ] 자동 검사 통과
 
 ## [제약]
-- 수정 허용: `spark/detect-job/src/main/scala/detect/`(이 태스크가 두는 `DetectionId.scala` — SHA-256 계산) · `spark/detect-job/src/test/scala/detect/DetectionIdSpec.scala` · `spark/build.sbt`(의존성 추가가 필요할 때만)
+- 수정 허용: `spark/detect-job/src/main/scala/detect/`(이 태스크가 두는 `DetectionId.scala` — SHA-256 계산) · `spark/detect-job/src/test/scala/detect/DetectionIdSpec.scala` · 계산 함수를 옮기며 이름이 바뀌는 기존 테스트 `DetectRuleLoadSpec.scala` · `DetectMatchedRulesSpec.scala` · `spark/build.sbt`(의존성 추가가 필요할 때만)
 - 바이트 형식을 **고정**한다(`event_id` | `rule_id`들 오름차순 `,` 연결 · UTF-8 · SHA-256 소문자 hex). 룰 이름 **입력 금지**
 - `matched_rules` 조립·대표는 **B-T-001**, `alerts.new` emit은 **B-T-003** — 여기서 하지 않는다
 - threshold 규칙(R-101 등)의 `detection_id` 입력 형식은 **이 태스크 범위 아님**(한 건 규칙만)

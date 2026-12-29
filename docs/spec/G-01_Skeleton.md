@@ -39,11 +39,11 @@
 | 구성요소와 버전 | NiFi 2.13.0 · Kafka 4.3.2(KRaft · 주키퍼 없음) · Spark 3.5.1 · Redis 8.2 · Elasticsearch 7.10.0-oss · Kibana 7.10.1-oss · PostgreSQL 17. NiFi에는 수신 흐름(ListenHTTP)이 없다 | 기본 설계서 [구성요소와 버전](02_DevSpec.md#구성요소와-버전) | G-01 |
 | 개발 환경 | 로컬 컴포즈로 전 구간을 띄운다. 구성요소와 버전은 클라우드와 같고 복제 수만 1이다. AWS(CloudWatch Logs · S3)는 LocalStack 4.14.0으로 흉내 낸다(그 뒤 판은 인증 토큰 없이 기동을 거부한다) | 기본 설계서 [실행 환경](02_DevSpec.md#실행-환경-env) · [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
 | 로컬의 접점 | 로컬에는 로드밸런서와 Ingress가 없다. 게이트웨이와 Kafka 바깥 리스너에 바로 붙는다 | 기본 설계서 [개발 환경](02_DevSpec.md#개발-환경) | G-01 |
-| 토픽 여덟 | `logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice` · `logs.normalized` · `alerts.new` · 정규화 전 DLQ · 정규화 후 DLQ · `rules.changed`. 이 여덟뿐이다(ADR-179). 두 DLQ의 이름은 미정이다(이 스토리 담당이 정한다) | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
+| 토픽 여덟 | `logs.raw.trail` · `logs.raw.waf` · `logs.raw.juice` · `logs.normalized` · `alerts.new` · 정규화 전 DLQ · 정규화 후 DLQ · `rules.changed`. 이 여덟뿐이다(ADR-179). 두 DLQ의 이름은 `logs.dlq.pre-normalize`(정규화 전) · `logs.dlq.post-normalize`(정규화 후)다. | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
 | `logs.raw.trail` | cloudtrail raw 토픽. 값은 원본 로그 한 건의 바이트를 그대로 담는다. 메시지 키와 레코드 헤더는 두지 않는다. NiFi 정규화가 읽는다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
 | 로그 소스 판정 | 정규화는 읽은 토픽으로 로그 소스를 정하고 헤더와 키는 보지 않는다. 다른 로그 소스의 본문이 들어오면 정규화 전 DLQ로 간다(JSON이면 `MISSING_REQUIRED`, 아니면 `PARSE_ERROR`) | 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
 | `logs.normalized` | 정규화 이벤트 하나가 메시지 하나다. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다. 메시지 키는 출발지, 없으면 로그를 낸 자원이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) | G-01 |
-| 토픽 설정 | 토픽 자동 생성은 끈다(`auto.create.topics.enable=false`). 일곱 토픽은 기동 절차가 만든다. 보관 24시간. 보내는 쪽은 `acks=all`로 확인을 받는다 | 토픽 명세 [설정](02-2_Topics.md#설정) | G-01 |
+| 토픽 설정 | 토픽 자동 생성은 끈다(`auto.create.topics.enable=false`). 여덟 토픽은 기동 절차가 만든다(ADR-118 · ADR-179). 보관 24시간. 보내는 쪽은 `acks=all`로 확인을 받는다 | 토픽 명세 [설정](02-2_Topics.md#설정) | G-01 |
 | 정규화 전 DLQ | 정규화 실패를 버리지 않고 보낸다. 값은 원본 + 실패한 단계 + 사유 코드(`PARSE_ERROR` · `MISSING_REQUIRED` · `INVALID_VALUE`). 키는 로그 소스 값. 보낸 뒤 다음 메시지로 넘어간다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-01 |
 | 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패를 보낸다. 사유 코드는 `INDEX_REJECTED`(적재) · `RULE_ERROR`(탐지) · `ALERT_SAVE_FAILED`(알림 저장). 키는 로그 소스 값 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-01 |
 | Elasticsearch의 색인 | 정규화 이벤트를 하루에 색인 하나(한국 날짜)에 둔다. 이벤트 식별자를 문서 ID로 써서 같은 이벤트는 덮어쓴다. 보관 7일 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · [저장](02_DevSpec.md#저장-store) | G-01 |
@@ -96,7 +96,7 @@
 
 토픽에 대해 더 정해진 것:
 
-- 두 DLQ 토픽의 이름은 미정이다. 이 스토리 담당이 정해 `02-2_Topics.md`에 적는다(정하지 못한 것).
+- 두 DLQ 토픽의 이름은 `logs.dlq.pre-normalize`(정규화 전) · `logs.dlq.post-normalize`(정규화 후)다.
 - 클라우드에서 토픽 여덟을 같은 이름으로 만드는 것은 G-03의 범위다.
 
 ### 컴포즈의 Kafka 설정 둘
@@ -358,7 +358,7 @@ CREATE TABLE IF NOT EXISTS blocked_accounts (
 - **NiFi 흐름의 저장 위치** — 흐름은 Flow Registry(Git)로 버전을 관리한다. 저장소 안의 위치가 미정이다. 로컬 검증은 흐름을 REST API 스크립트로 다시 만들었다.
 - **테이블 넷의 칸** — 탐지 규칙의 칸 타입은 G-06 담당, 자산과 GeoIP의 칸은 G-04 담당, 차단 IP 목록의 칸은 G-31 담당이 정한다([PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216)). 서비스마다 닿는 테이블과 DB 계정은 이 스토리 담당이 정한다.
   알림 테이블은 G-07이 `data/postgres-init/04_alerts.sql`에 따로 둔다. 테이블 넷의 파일을 같은 `data/postgres-init/` 폴더에 둘지와 파일 차례는 G-07 담당과 정한다.
-- **DLQ 토픽 둘의 이름** — 이 스토리 담당이 정한다(토픽을 처음 만드는 스토리다 · ADR-118). 정하면 `02-2_Topics.md`에 적고 G-03이 같은 이름으로 클라우드에 만든다. 그 전까지 다른 스토리는 "정규화 전 DLQ(이름 미정)" · "정규화 후 DLQ(이름 미정)"로 적는다.
+- **DLQ 토픽 둘의 이름 (확정)** — `logs.dlq.pre-normalize`(정규화 전) · `logs.dlq.post-normalize`(정규화 후).
 - **팀원 PC의 메모리** — 전 구간이 한 번에 안 뜨는 사람이 있으면 팀 결정 D-09의 "전원이 한 번씩"을 어떻게 채울지 계획 회의에서 정한다(로컬 검증에서 NiFi 최대 1.5GiB · 탐지 엔진 약 806MiB).
 
 아래는 이미 정해진 것이다. 정하지 못한 것이 아니라 알아 둘 것이다.

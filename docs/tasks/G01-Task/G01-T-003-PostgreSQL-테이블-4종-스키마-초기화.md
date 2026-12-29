@@ -44,9 +44,9 @@ DB 접속 정보는 `.env` 파일로 관리하고 Docker Compose의 `env_file`�
 
 ## \[제약\]
 
-- 수정 허용: `data/postgres-init/` · `nerdctl-compose.yml` · `nerdctl-compose.dev.yml` · `.env.example` · `SSOT/db/postgres-init/` · `modern-dev/postgres-init/`
+- 수정 허용: `infra/docker-compose.yml` · `data/` · `tests/` · `.env.example` (backend 저장소 기준)
 - SQL 초기화 파일은 번호 순서대로 실행한다.
-- 인증 서비스 DB 계정 생성은 G-02 테이블 SQL보다 앞서야 한다.
+- G-02 `03_auth_schema.sh`(`auth` 스키마 테이블 · `auth_service` 계정) 실행 뒤 `10_service_accounts.sh`가 나머지 권한과 비밀번호를 맞춘다.
 - 운영 DB 덤프는 스키마 초기화와 실행 순서를 구분한다.
 - 실제 비밀번호 및 민감정보는 Git에 커밋하지 않는다.
 - 테이블의 칸 타입은 담당 스토리에서 정한 내용을 따른다.

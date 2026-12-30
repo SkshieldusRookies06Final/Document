@@ -49,7 +49,7 @@
 | Elasticsearch의 색인 | 정규화 이벤트를 하루에 색인 하나(한국 날짜)에 둔다. 이벤트 식별자를 문서 ID로 써서 같은 이벤트는 덮어쓴다. 보관 7일 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · [저장](02_DevSpec.md#저장-store) | G-01 |
 | `event_id` | 문자열 · 필수. 원본 바이트에서 계산한 해시. 같은 원본이면 같은 값이다 | 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · 토픽 명세 [raw 토픽](02-2_Topics.md#raw-토픽) | G-01 |
 | 탐지 규칙 테이블 | 칸 이름 여덟(팀 결정 D-01): `id` · `name` · `engine` · `source_types` · `condition` · `on_missing` · `priority` · `group_by`. 칸의 타입은 미정(G-06 담당). 탐지 작업이 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [PostgreSQL에서 읽기만 하는 것](02_DevSpec.md#postgresql에서-읽기만-하는-것) | G-01 |
-| 자산 · GeoIP 테이블 | 자산: 관제 대상 자원의 이름과 중요도. 중요도는 글자 값이다(`asset_criticality`가 string). GeoIP: GeoLite2 국가 CSV를 넣고 출발지 주소가 든 대역으로 국가를 찾는다. 둘 다 NiFi 정규화가 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-01 |
+| 자산 · GeoIP 테이블 | 자산: 관제 대상 자원의 이름과 중요도. 중요도는 글자 값이다(`asset_criticality`가 string). GeoIP: DB-IP 국가 CSV를 넣고 출발지 주소가 든 대역으로 국가를 찾는다. 둘 다 NiFi 정규화가 읽기만 한다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 이벤트 스키마 [필드](02-1_EventSchema.md#필드-evt-fields) · 기본 설계서 [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-01 |
 | 차단 IP 목록 테이블 | 자동 해제 뒤에도 행은 남기고 끝나는 시각으로 가린다. NiFi 정규화가 읽는다. 테이블 넷 모두 PostgreSQL에 두고 지우지 않으며 매일의 백업 · 복원에 들어간다 | 스토리 명세 [PostgreSQL 테이블 넷의 스키마 (WBS 3.1.3 · 12/14~12/16)](#postgresql-테이블-넷의-스키마-wbs-313--12141216) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) · [테이블 넷 — 탐지 규칙 · 자산 · GeoIP · 차단 IP 목록](02_DevSpec.md#테이블-넷--탐지-규칙--자산--geoip--차단-ip-목록) | G-01 |
 
 ## 이 기능이 하는 일
@@ -121,7 +121,7 @@
 |---|---|---|---|
 | 탐지 규칙 | 칸 아홉(팀 결정 D-01 여덟 + TH-21 `updated_at`, 선택 `description`)과 타입은 `G-06` 결정 기록(`01_detect_rules.sql`)에 정해져 있다: `id`(PK·텍스트) · `name`(텍스트) · `engine`(제약 텍스트) · `source_types`(텍스트 배열) · `condition`(`JSONB`) · `on_missing`(제약 텍스트) · `priority`(제약 텍스트) · `group_by`(텍스트) · `updated_at`(타임스탬프·트리거 자동 기록) · (선택)`description`(텍스트). 뜻과 값은 `G-06_DetectEngine.md` [이 기능이 하는 일](G-06_DetectEngine.md#이-기능이-하는-일) | 없음 (확정 완료) | 탐지 작업이 읽는다(G-06) |
 | 자산 | 관제 대상 자원(서버 · 계정 등)의 이름과 중요도를 담는다(RQ-7). 중요도는 글자 값이다(ADR-108 — Elasticsearch의 `asset_criticality`가 keyword). 값은 초기 데이터로 넣고 등록 화면은 없다 | 중요도 값의 종류 · 칸 이름 · 칸 타입 — G-04 담당(ADR-102) | NiFi 정규화가 읽는다(G-04). 초기 데이터는 G-04가 넣는다 |
-| GeoIP | GeoLite2 국가 CSV를 넣고, 출발지 주소가 든 대역으로 국가를 찾는다(RQ-7) | 칸 · 색인 — G-04 담당. CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 G-04 정하지 못한 것 | NiFi 정규화가 읽는다(G-04) |
+| GeoIP | DB-IP 국가 CSV를 넣고, 출발지 주소가 든 대역으로 국가를 찾는다(RQ-7) | 칸 · 색인 — G-04 담당. CSV를 받는 곳 · 갱신 주기 · 넣는 작업은 G-04 정하지 못한 것 | NiFi 정규화가 읽는다(G-04) |
 | 차단 IP 목록 | 칸과 타입은 아래 [테이블 정의](#테이블-정의)(`02_enrichment.sql`의 `blocked_ips`)에 정해져 있다. 자동 해제 뒤에도 행은 남기고 끝나는 시각(`ends_at > now()`)으로 가린다(G-31 · G-10) | 칸 정의 완료 — 필수 범위에서 초기 데이터 적재 담당만 G-13에서 정한다 | NiFi 정규화가 읽는다(G-04 · G-13). 대응이 쓴다(G-31 — 고도화) |
 
 ### 정해진 값

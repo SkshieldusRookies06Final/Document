@@ -12,6 +12,7 @@ G24-T-002 web 로그소스 NiFi 정규화 및 event_id 구현
 - 선행: G-04a · G-05a · G24-T-001
 - 브랜치: `feature/G-24-web-log`
 - 만드는 곳 → PR 보내는 곳: `feature/G-24-web-log` → `develop`
+- 수정 허용: `collect/nifi/` · `collect/fluent-bit/` · `tests/acceptance/`
 - 닫는 인수조건:
   - test_collect_web_same_line_twice_is_two_events
 
@@ -29,7 +30,7 @@ Kafka의 logs.raw.juice 토픽에 들어온 Juice Shop 웹 접속 로그를 NiFi
 - Fluent Bit가 생성한 JSON 레코드를 읽는다.
 - 원본 로그 줄을 raw 필드로 보존한다.
 - 파일 경로와 오프셋을 식별자 생성에 사용한다.
-- Fluent Bit의 @timestamp를 읽은 시각으로 사용한다.
+- 이벤트의 시각은 로그 줄에서 꺼낸다. Fluent Bit의 @timestamp(읽은 시각)는 줄을 읽지 못할 때만 쓴다.
 
 2.2 Web 로그 정규화
 
@@ -39,7 +40,7 @@ web 로그 소스의 정규화 규칙을 정의하고 구현한다.
 | 필드 | 구분 | 내용 |
 |---|---|---|
 | event_id | 필수 | SHA-256 16진수 문자열 |
-| @timestamp | 필수 | 로그 발생 시각 (Fluent Bit 읽은 시각) |
+| @timestamp | 필수 | 로그 줄의 시각(UTC) |
 | event_count | 필수 | 이벤트 건수 |
 | ingested_at | 필수 | 정규화 토픽 투입 직전 UTC 시각 |
 | source_type | 필수 | `web` |
@@ -50,8 +51,8 @@ web 로그 소스의 정규화 규칙을 정의하고 구현한다.
 | src_ip | 선택 | 요청을 보낸 클라이언트 IP 주소 |
 
 - 필수 필드 8개는 항상 포함한다.
-- 선택 필드(`action`, `src_ip`)는 원본 로그에서 추출할 수 있을 때만 포함하며, 추출할 수 없으면 `null`이나 빈 문자열로 채우지 않고 필드 자체를 생략한다.
-- 위 표에 정의되지 않은 필드는 보내지 않는다.
+- 선택 필드(`action`, `src_ip`)는 원본 로그에서 추출할 수 있을 때만 채운다. 추출할 수 없으면 공통 단계가 `null`로 채운다. 빈 문자열은 넣지 않는다.
+- 위 표에 없는 스키마 필드는 공통 단계가 `null`로 채운다. 스키마에 없는 필드는 보내지 않는다.
 - 선택 필드는 `event_id` 해시 계산 입력에 포함하지 않는다.
 
 
@@ -140,7 +141,7 @@ HTTP Method, Request Path, Response Status를 조합하여 로그인 실패 여�
 - `POST /rest/user/login` + `401` → `action="failure"` 포함
 - `POST /rest/user/login` + `200` → `action="success"` 포함
 - 타 경로 `401` → `action="failure"` 미분류
-- `src_ip` 미존재 로그 → `src_ip` 키 생략(`null`/빈 문자열 미생성), 필수 8개 + 선택 2개 외 필드 없음
+- `src_ip` 미존재 로그 → `src_ip`가 `null`(빈 문자열 아님), 필드는 스키마의 26개
 
 5. 산출물
 

@@ -24,6 +24,7 @@ G24-T-001 Fluent Bit tail · Kafka SSL 및 디스크 버퍼 설정
 
 \- 브랜치: `feature/G-24-web-log`
 - 만드는 곳 → PR 보내는 곳: `feature/G-24-web-log` → `develop`
+- 수정 허용: `collect/fluent-bit/`
 
 \- 닫는 인수조건:
 
@@ -99,7 +100,7 @@ Kafka 브로커의 ACK를 받은 레코드까지만 체크포인트를 진행하
 
 \- 전송이 중단되면 디스크 버퍼에 레코드를 보존한다.
 
-\- Fluent Bit 오프셋 DB를 영속화한다.
+\- Fluent Bit 오프셋 DB는 컨테이너와 함께 비운다. 다시 뜨면 남은 로그 파일을 처음부터 읽는다.
 
 \- 재전송 시 동일한 파일 경로 · 오프셋 · 로그 줄로 동일한 이벤트 식별자를 만들 수 있어야 한다.
 

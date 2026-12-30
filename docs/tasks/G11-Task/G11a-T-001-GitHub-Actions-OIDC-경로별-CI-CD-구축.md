@@ -21,7 +21,8 @@ G-11a는 코드 저장소의 `main` 브랜치에 변경이 들어가면 사람�
 - 모든 PR에서 자동 검사를 실행한다.
 - 테스트가 실패한 변경은 배포하지 않는다.
 - fork에서 생성된 PR에는 비밀 값이 전달되지 않도록 한다.
-- 배포 대상은 게이트웨이, 인증, 알림, 이벤트 검색, 보고·검증 서비스 및 ML 서비스다.
+- 배포 대상은 게이트웨이, 인증, 알림, 이벤트 검색, 보고·검증 서비스 및 ML 서비스다. 화면과 탐지 작업의 이미지도 같은 길로 만든다.
+- ECR에는 운영 시간(평일 09:30~17:20, 휴강일 제외)에만 올린다.
 - AWS 인증은 GitHub Actions OIDC를 사용한다.
 - EKS 클러스터는 평일 09:30~17:30 운영되며 매일 새로 생성된다.
 - 배포 후 자동 되돌리기는 범위에서 제외한다.
@@ -46,10 +47,11 @@ GitHub Actions를 이용해 모든 PR의 자동 검사와 main 병합 시 서비
 [제약]
 
 - 수정 허용:
-  - .github/workflows/
-  - infra/ci-cd/
-  - infra/k8s/ (배포에 필요한 설정에 한함)
-  - 서비스별 Dockerfile 및 빌드 관련 설정
+  - `.github/workflows/` — backend · frontend · ml · infra 저장소
+  - `scripts/ci/` — backend · frontend · ml 저장소(이미지를 찾고 만드는 스크립트)
+  - `spark/docker/` — backend 저장소(탐지 작업을 이미지로 묶는 설정)
+  - `terraform/github-oidc/` — infra 저장소(이미지를 올리는 AWS 역할)
+- 탐지 담당의 `spark/build.sbt`는 고치지 않는다.
 - 기존 서비스 API, DB 스키마, Kafka 토픽, 알림 필드 등 큰 명세는 변경하지 않는다.
 - AWS 인증 정보를 GitHub Secrets에 장기 자격 증명으로 저장하지 않는다.
 - fork PR에서 AWS 인증 및 배포 권한을 사용하지 않는다.
@@ -76,8 +78,10 @@ git diff --check
 ./gradlew test
 ./gradlew build
 
-# Docker 이미지 빌드 검증
-docker build -t g11a-ci-test .
+# 이미지 스크립트 시험과 빌드 검증(합치지 않은 브랜치는 뒤에 origin/feature/… 를 붙인다)
+bash scripts/ci/test_images.sh
+bash scripts/ci/images.sh list
+bash scripts/ci/images.sh build <이름>
 
 # GitHub Actions 실행 결과 확인
 # PR 검사 성공 여부

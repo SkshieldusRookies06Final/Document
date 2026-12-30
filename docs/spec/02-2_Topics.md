@@ -122,18 +122,20 @@ DLQ는 `logs.dlq.pre-normalize`(정규화 전)와 `logs.dlq.post-normalize`(정�
 | 정규화 실패(원본을 읽거나 바꾸지 못함) | `logs.dlq.pre-normalize` |
 | 적재 · 탐지 · 알림 저장 실패 | `logs.dlq.post-normalize` |
 
-두 DLQ는 메시지 모양이 같다. 값은 UTF-8 JSON 객체 하나이고 필드는 아래 셋뿐이다(ADR-145).
+두 DLQ는 메시지 모양이 같다. 값은 UTF-8 JSON 객체 하나이고 필드는 아래 넷뿐이다. `stage` · `reason` · `original`은 꼭 있고 `detail`은 없어도 된다(ADR-145 · ADR-182).
 
 | 담는 것 | 필드 | 타입 | 값 |
 |---|---|---|---|
 | 실패한 단계 | `stage` | 문자열 | `normalize`(정규화) · `index`(적재) · `detect`(탐지) · `alert_save`(알림 저장) 가운데 하나 |
 | 사유 코드 | `reason` | 문자열 | 아래 사유 코드 일곱 가운데 하나 |
+| 자세한 까닭(선택) | `detail` | 문자열 | 실패한 까닭을 사람이 읽는 글. 탐지는 실패한 규칙 번호와 까닭을 넣는다. 다른 단계는 넣지 않아도 된다 |
 | 원본 | `original` | 문자열 | 실패한 단계가 읽은 메시지 값. 정규화는 raw 토픽의 값, 적재 · 탐지는 정규화 이벤트, 알림 저장은 탐지 결과 메시지다 |
 
 ```json
 {"stage": "alert_save", "reason": "ALERT_SAVE_FAILED", "original": "{\"detection_id\": \"...\"}"}
 ```
 
+- `detail`은 사람이 읽는 글이라 모양을 정하지 않는다. 프로그램은 `reason`으로만 갈래를 나눈다.
 - `original`은 JSON으로 풀어 넣지 않고 문자열로 넣는다. 읽을 수 없는 원본(`PARSE_ERROR`)도 같은 모양에 담긴다.
 - `original`을 꺼내면 받은 메시지 값이 그대로 나온다. 알림 토픽에 다시 넣을 때는 이 문자열을 넣는다.
 - 정규화 전 DLQ에 있는 건의 `event_id`는 `original`의 UTF-8 바이트로 계산한다.

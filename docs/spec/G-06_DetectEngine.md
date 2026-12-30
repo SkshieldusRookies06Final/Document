@@ -75,7 +75,7 @@
 | 무엇 | 내용 | 정본 | 쓰는 스토리 |
 |---|---|---|---|
 | `logs.normalized` | 정규화 이벤트 토픽. NiFi 정규화가 쓰고 NiFi 적재와 탐지 작업이 읽는다. 메시지 키는 출발지, 없으면 로그를 낸 자원이다. 파티션 수는 미정이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [설정](02-2_Topics.md#설정) | G-06a |
-| 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패가 가는 토픽. 값은 원본 + 실패한 단계 + 사유 코드, 키는 로그 소스 값이다. 이름은 `logs.dlq.post-normalize`다(G-01 담당이 정함 · 2026-12-18). 정규화 전 DLQ `logs.dlq.pre-normalize`와는 다른 토픽이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-06a |
+| 정규화 후 DLQ | 적재 · 탐지 · 알림 저장 실패가 가는 토픽. 값은 원본 + 실패한 단계 + 사유 코드, 키는 로그 소스 값이다. 탐지 단계는 선택 필드 `detail`에 실패한 규칙 번호와 까닭을 더한다(ADR-182). 이름은 `logs.dlq.post-normalize`다(G-01 담당이 정함 · 2026-12-18). 정규화 전 DLQ `logs.dlq.pre-normalize`와는 다른 토픽이다 | 토픽 명세 [토픽](02-2_Topics.md#토픽-topic-list) · [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-06a |
 | `RULE_ERROR` | 탐지 단계의 사유 코드. 규칙을 평가하다 오류가 났다 | 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-06a |
 | 처리에 실패한 메시지 | 버리지 않는다. 실패한 단계와 사유 코드를 붙여 DLQ로 보내고 다음 메시지로 넘어간다. 멈추지 않는다 | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) · 토픽 명세 [처리 실패 메시지 — DLQ](02-2_Topics.md#처리-실패-메시지--dlq-topic-dlq) | G-06a |
 | 탐지 규칙 테이블 | PostgreSQL(클러스터 안). 칸 열: `id`(규칙 번호) · `name` · `engine` · `source_types` · `condition`(조건 JSON) · `on_missing` · `priority`(위험 등급) · `group_by`(그룹 키) · `description`(설명 · 선택) · `updated_at`(규칙이 바뀐 시각) | G-06 명세 [탐지 규칙 테이블](#탐지-규칙-테이블) · 기본 설계서 [PostgreSQL에 두는 것](02_DevSpec.md#postgresql에-두는-것) | G-06a |
@@ -334,6 +334,8 @@ R-001(같은 권한 항목)과 R-004(`policyArn` 정확 일치)는 정규화 필
 | 규칙 변경 토픽에 약속한 모양이 아닌 메시지가 왔다 | 규칙을 다시 읽고, 경보 `detect_rules_changed_unexpected`를 낸다(이어지는 동안 한 번). DLQ로 보내지 않는다 |
 
 - 탐지의 실패는 규칙을 평가하다 난 오류 하나다.
+- DLQ 메시지의 `detail`에는 실패한 규칙마다 `규칙 번호: 까닭`을 적는다. 규칙 여럿이 실패하면 ` / `로 이어 모두 적는다.
+- 이벤트를 규칙에 대어 보지 못했으면(JSON이 아님 · `event_id` 없음 등) `detail`에 규칙 번호 없이 `이벤트를 대조할 수 없다: 까닭`을 적는다.
 - 정규화 후 DLQ는 적재 · 탐지 · 알림 저장 실패가 가는 토픽이다. 이름은 `logs.dlq.post-normalize`다 — 토픽을 처음 만드는 G-01 담당이 정했다(2026-12-18). 정규화 전 DLQ `logs.dlq.pre-normalize`에는 탐지 작업이 쓰지 않는다.
 - 탐지 작업은 DLQ 토픽 이름을 환경 변수 `DETECT_DLQ_TOPIC`으로 받는다. 이름이 정해진 뒤에도 기본값을 두지 않는다 — 배포 설정에 `logs.dlq.post-normalize`를 넣고, 없으면 시작하지 않는다.
 - 규칙 DB에 닿지 못하면 경보 `detect_rules_db_unreachable`를 내고 **직전에 읽은 규칙셋으로 계속한다**. 이벤트를 DLQ로 보내지 않는다. 콜드 스타트(직전에 읽은 규칙이 없음)면 닿을 때까지 재시도한다(2026-12-14 G-06a).

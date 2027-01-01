@@ -153,7 +153,7 @@ ML 서비스는 클러스터 안 계산 API 하나만 연다(ADR-178 · ClusterI
 
 ## 규칙
 - **계산 API:** ML 서비스는 `ml_service_url`(`http://ml-service:8000`)의 `POST /predict`로 알림 서비스의 요청을 받는다(ADR-177 · ADR-178). Kafka 토픽은 읽지 않는다.
-- **접근 제한:** `ml-service`는 ClusterIP로만 두고 NetworkPolicy로 알림 서비스 파드에서 포트 `8000`으로 오는 요청만 받는다(G-03 담당과 함께 정한다).
+- **접근 제한:** `ml-service`는 ClusterIP로만 두고 NetworkPolicy로 알림 서비스 파드에서 포트 `8000`으로 오는 요청만 받는다. NetworkPolicy는 G-03(담당 윤동호)이 만든다([G-03 규칙](G-03_CloudSkeleton.md#규칙)).
 - **DB:** ML 서비스는 DB 계정이 없고 DB에 직접 읽고 쓰지 않는다(ADR-177). 학습 데이터를 꺼낼 때만 로컬에서 읽기 전용 계정 `ml_export`(`alert.alerts` · `report.ground_truth`)를 쓴다(ADR-169).
 - **계산에 쓰는 값:** 요청 본문(`alerts.new` 메시지 JSON)에 있는 값만 쓴다([[ALERT-Fields]]). 웹 요청은 선택 필드 `http_method` · `url_path` · `url_query`로 본다(ADR-167). 요청 본문(HTTP body)과 헤더 · IP는 쓰지 않는다.
 - **돌려주는 값:** 한 건 규칙의 탐지 결과마다 0 이상 1 이하 실수를 `200` `{"probability": <float>}`로 돌려준다. `ml_probability` 열에 저장하는 것은 알림 서비스다.
@@ -220,4 +220,4 @@ ML 서비스는 클러스터 안 계산 API 하나만 연다(ADR-178 · ClusterI
 - **알림에 쓰는 임계값** — 후보는 ML 단독 `0.9195`, G-17 알림 기준 `0.8195`(한계 `0.7695`)다. 점수 보정(calibration)은 하지 않았으므로 확률 값이 실제 확률과 같다고 읽지 않는다. 실제 관제 데이터가 쌓이면 적용하면서 임계값을 최종 정한다(팀 합의).
 - **CloudTrail 알림의 확률 표시** — 학습하지 않은 로그라 WAF와 같게 보이면 오판할 수 있다. 후보: `42% (참고)`로 적고 임계값 색을 쓰지 않으며 목록은 위험 등급 순을 그대로 둔다. G-36 담당이 G-07 · G-19 담당과 정한다.
 - **모델 파일을 파드에 넣는 방법** — 이미지에 넣는지 · S3에서 받는지 등을 ML 담당이 인프라 파트와 정한다.
-- **ML 서비스 파드의 자원 요청 · NetworkPolicy** — CPU · 메모리 요청과, `ml-service:8000` 계산 API를 알림 서비스 파드에만 여는 NetworkPolicy를 ML 담당이 인프라 파트(황인찬)와 함께 정한다.
+- **ML 서비스 파드의 자원 요청** — CPU · 메모리 요청을 ML 담당이 인프라 파트(황인찬)와 함께 정한다.

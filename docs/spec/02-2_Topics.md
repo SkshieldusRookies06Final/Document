@@ -29,7 +29,7 @@
 | `logs.dlq.post-normalize` | 수집 · 정규화 파트(NiFi 적재) · 스트림 · 탐지 파트(탐지 작업) · 백엔드 파트(알림 서비스의 알림 처리 작업 — WBS 4.3.1 · ADR-176) | 사람이 본다 | 원본(알림 저장 단계는 탐지 결과 메시지) + 실패한 단계 + 사유 코드(적재 · 탐지 · 알림 저장 실패 — `INDEX_REJECTED` · `RULE_ERROR` · `ALERT_INVALID` · `ALERT_SAVE_FAILED`) | 로그 소스 값 |
 | `rules.changed` | 백엔드 파트(규칙 저장 API — 맡을 스토리는 계획 회의에서 정한다. 규칙을 DB에 커밋한 뒤 쓴다) | 스트림 · 탐지 파트(탐지 작업) | 규칙 변경 신호 하나 — 모양과 읽는 법은 `G-06_DetectEngine.md`가 정한다(ADR-179) | 두지 않는다 |
 
-토픽은 이 일곱뿐이다 — 원본 셋 · 정규화 · 알림 · DLQ 둘(정규화 전 · 후)이다(`../adr/00_공통_결정기록.md` ADR-118).
+토픽은 이 여덟뿐이다 — 원본 셋 · 정규화 · 알림 · DLQ 둘(정규화 전 · 후) · 규칙 변경 신호다(`../adr/00_공통_결정기록.md` ADR-118 · ADR-179).
 
 - `G-03_CloudSkeleton.md`는 같은 이름으로 클라우드에 만든다.
 - 요청 · 결과 토픽(`ml.requests` · `ml.results`)은 만들지 않는다.
@@ -84,7 +84,7 @@
 
 ### 같은 로그가 두 번 들어 있을 수 있다
 - raw 토픽과 정규화 토픽에는 같은 로그가 두 번 들어 있을 수 있다.
-- 보내는 쪽이 브로커의 확인(ack)을 받지 못한 건을 재전송 때문이다.
+- 보내는 쪽이 브로커의 확인(ack)을 받지 못한 건을 재전송하기 때문이다.
 - 토픽에서는 지우지 않는다. 적재는 `event_id`로, 알림 저장은 `detection_id`로 가린다(`02-1_EventSchema.md` 이벤트 식별자와 중복([[EVT-Id]] — 이벤트 스키마 [이벤트 식별자와 중복](02-1_EventSchema.md#이벤트-식별자와-중복-evt-id))).
 
 ### 바깥 리스너의 접근 제한
@@ -149,7 +149,7 @@ DLQ는 `logs.dlq.pre-normalize`(정규화 전)와 `logs.dlq.post-normalize`(정�
 | `PARSE_ERROR` | 정규화 | 원본을 읽을 수 없다 |
 | `MISSING_REQUIRED` | 정규화 | 필수 필드를 채울 수 없다. 다른 로그 소스의 본문이 잘못된 토픽에 들어온 경우도 대개 이 사유다 |
 | `INVALID_VALUE` | 정규화 | 허용 값이 아니다 |
-| `INDEX_REJECTED` | 적재 | Elasticsearch가 문서를 거부했다 |
+| `INDEX_REJECTED` | 적재 | Elasticsearch가 문서를 거부했다. 색인을 고를 수 없거나 읽을 수 없어 넣기 전에 막은 것도 이 사유다(`G-05_Load.md`) |
 | `RULE_ERROR` | 탐지 | 규칙을 평가하다 오류가 났다 |
 | `ALERT_INVALID` | 알림 저장(알림 처리 작업) | 탐지 결과 메시지의 형식이 맞지 않는다(필수 필드가 없거나 허용 값이 아니다). 다시 시도하지 않는다(`G-07_AlertFeed.md`) |
 | `ALERT_SAVE_FAILED` | 알림 저장(알림 처리 작업) | 알림과 상태 변경 이력의 저장을 `alert_save_retry`번 다시 시도해도 실패했다(`G-07_AlertFeed.md`) |
@@ -162,7 +162,7 @@ DLQ는 `logs.dlq.pre-normalize`(정규화 전)와 `logs.dlq.post-normalize`(정�
 ## 테스트
 아래 세 이름은 스토리 파일(`../stories/`)의 인수조건 행으로 닫는다(ADR-123).
 
-- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(245행)에도 들어가지 않는다.
+- 같은 이름의 행은 스토리 파일에 없고 인수조건 집계(267행)에도 들어가지 않는다.
 - 짝은 이름 목록 아래 표에 있다.
 
 test_normalized_topic_carries_schema_events_only

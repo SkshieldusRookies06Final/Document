@@ -30,8 +30,8 @@
 | G-11 main에 들어가면 자동으로 배포되고 배포 중에도 끊기지 않는다 | [`G-11_Deploy.md`](G-11_Deploy.md) |
 | G-12 Juice Shop과 웹 방화벽이 선다 | [`G-12_TargetVpc.md`](G-12_TargetVpc.md) |
 | G-13 AWS WAF 로그가 같은 길로 암호화되어 들어온다 | [`G-13_CollectWaf.md`](G-13_CollectWaf.md) |
-| G-14 공격을 일으킬 때 정답표에 적는다 | [`G-14_GroundTruthLog.md`](G-14_GroundTruthLog.md) |
-| G-15 공개 공격 기록을 재생해 넣고, 재생마다 정답표에 한 줄이 남는다 | [`G-15_Replay.md`](G-15_Replay.md) |
+| G-14 공격을 일으킬 때 검증 데이터에 적는다 | [`G-14_GroundTruthLog.md`](G-14_GroundTruthLog.md) |
+| G-15 공개 공격 기록을 리플레이해 넣고, 리플레이마다 검증 데이터에 한 줄이 남는다 | [`G-15_Replay.md`](G-15_Replay.md) |
 | G-16 CloudTrail 규칙 넷이 계정 쪽 공격에 알림을 만들고 정상 사용에는 만들지 않는다 | [`G-16_CloudTrailRules.md`](G-16_CloudTrailRules.md) |
 | G-17 WAF 규칙이 통과된 웹 공격과 차단한 주소의 재접근에 알림을 만든다 | [`G-17_WebRules.md`](G-17_WebRules.md) |
 | G-18 GoTestWAF로 실제 AWS WAF 공격 로그를 만들고, 통과된 웹 공격이 화면까지 간다 | [`G-18_GoTestWaf.md`](G-18_GoTestWaf.md) |

@@ -90,3 +90,16 @@ README 정하지 못한 것|README.md|"R-002가 IPv6 `::/0`을 놓치는 것" �
 값|G-01_Skeleton.md|`detect_rules` — 정해진 값 표에 없는 이름이다(2곳)
 값|G-01_Skeleton.md|`response_id` — 정해진 값 표에 없는 이름이다(1곳)
 값|G-01_Skeleton.md|`report_service` — 정해진 값 표에 없는 이름이다(1곳)
+
+# 2027-01-01 읽은 것 — 가리킴: 주인이 아니라 시험과 셈한 사람을 말하는 줄이다 · 값: DB 계정 · 테이블 · 설정 · 폴더 이름, 정해진 낱말, 지운 이름이다
+가리킴|G-04_CollectCloudTrail.md|`collect_blocklist_cache_seconds`|G-31
+가리킴|G-25_Threshold.md|`detect_r102_count`|G-15
+값|02-2_Topics.md|`alert_save` — 정해진 값 표에 없는 이름이다(3곳)
+값|02-3_Alert.md|`alert_service` — 정해진 값 표에 없는 이름이다(6곳)
+값|02_DevSpec.md|`auth_service` — 정해진 값 표에 없는 이름이다(9곳)
+값|02_DevSpec.md|`report_service` — 정해진 값 표에 없는 이름이다(14곳)
+값|02_DevSpec.md|`detect_job` — 정해진 값 표에 없는 이름이다(2곳)
+값|02_DevSpec.md|`detect_rules` — 정해진 값 표에 없는 이름이다(12곳)
+값|02_DevSpec.md|`search_path` — 정해진 값 표에 없는 이름이다(2곳)
+값|G-06_DetectEngine.md|`detect_dedup_watermark` — 정해진 값 표에 없는 이름이다(2곳)
+값|G-15_Replay.md|`replay_data` — 정해진 값 표에 없는 이름이다(1곳)

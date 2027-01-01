@@ -81,6 +81,8 @@
 | 인증 | 가입 · 로그인 말고는 전부 `Authorization: Bearer <토큰>`. 알림 스트림도 같다(G-07) | 기본 설계서 [공통 기본값](02_DevSpec.md#공통-기본값) | G-02d |
 | 401 `UNAUTHORIZED` | 토큰이 없거나 만료 | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-02d |
 | 503 `STORE_UNAVAILABLE` | 저장소에 닿지 못함. 가입 · 로그인 중에 PostgreSQL에 닿지 못하면 이것이다 | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-02a · G-02b · G-02c |
+| 500 `INTERNAL_ERROR` | 예상하지 못한 오류. 원인은 응답에 싣지 않고 서버 로그에만 남긴다(ADR-180) | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-02a · G-02b · G-02c · G-02d |
+| 503 `SERVICE_UNAVAILABLE` | 게이트웨이가 요청을 맡은 서비스에 닿지 못함. 게이트웨이가 돌려준다(ADR-180) | 기본 설계서 [오류 코드](02_DevSpec.md#오류-코드-err) | G-02a · G-02b · G-02c · G-02d |
 | `GET /auth/me` | 토큰이 있어야 하고 토큰의 주인(아이디)을 돌려준다. 성공 200. 부를 수 있는 사람은 analyst. 인증 서비스가 맡는다 | 스토리 명세 [엔드포인트](#엔드포인트) · [토큰과 역할](#토큰과-역할) · 기본 설계서 [API 목록](02_DevSpec.md#api-목록) | G-02d |
 | 화면의 요청 | ALB → 게이트웨이 → 맡은 서비스로 간다. 게이트웨이가 토큰을 확인하고 경로로 서비스를 골라 보낸다. 모든 엔드포인트는 `/api` 아래다 | 기본 설계서 [화면의 요청](02_DevSpec.md#화면의-요청) · [API 목록](02_DevSpec.md#api-목록) | G-02d |
 | 경로와 맡는 서비스 | `/auth/*` 인증 · `/alerts*` 알림 · `/events*` 이벤트 검색 · `/ground-truth*` · `/reports/*` 보고·검증. 게이트웨이 자체의 엔드포인트는 없다 | 기본 설계서 [요청을 맡는 서비스](02_DevSpec.md#요청을-맡는-서비스) · [API 목록](02_DevSpec.md#api-목록) | G-02d |
@@ -110,7 +112,7 @@ G-01 담당과 회의에서 정한 것 가운데 G-02에 닿는 것이다.
 
 | 무엇 | 정한 것 |
 |---|---|
-| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 번호 붙은 파일 `03_auth_schema.sh` 하나를 더한다(차례 — 테이블 01 ~ 06 · 계정 10 · 복원 90 — 는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)). 이 파일이 psql로 SQL을 실행해 스키마 `auth`와 테이블 넷을 `CREATE ... IF NOT EXISTS`로 만든다(ADR 29). `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
+| 테이블을 만드는 방식 | G-01의 초기화 SQL 폴더 `data/postgres-init/`에 G-02가 파일 `03_auth_schema.sh`를 더한다(차례 — 테이블 01 ~ 06 · 계정 10 · 복원 90 — 는 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)). 이 파일이 psql로 SQL을 실행해 스키마 `auth`와 테이블 넷을 `CREATE ... IF NOT EXISTS`로 만든다(ADR 29). `.sql`이 아니라 `.sh`인 것은 계정 비밀번호를 환경 변수에서 받기 위해서다(ADR 19) |
 | 인증 서비스 DB 계정의 권한 | 테이블마다 필요한 만큼만 준다(아래 표). 테이블과 계정은 G-02가 정한다 — `03_auth_schema.sh`가 계정 `auth_service`를 만들고 권한을 준다. 비밀번호는 `AUTH_DB_PASSWORD`로 받는다. G-02가 이 변수를 공통 비밀 파일 `.env.secrets`와 `.env.example`에 더하고 인프라 담당에게 알린다. 모든 서비스가 이 파일을 읽으므로 PostgreSQL 컨테이너와 인증 서비스가 같은 값을 받는다(ADR 19) |
 | 빈 Spring Boot 뼈대 | G-01이 게이트웨이와 인증 서비스를 헬스 체크에만 답하는 뼈대로 만들고, G-02가 그 안에 기능을 채운다. G-01의 인수조건은 테이블이 만들어지고 두 컨테이너가 헬스 체크에 답하는 것까지다 |
 | 밖에 여는 포트 | 컴포즈 밖에는 게이트웨이 포트만 연다. 인증 서비스와 PostgreSQL은 컴포즈 안쪽 네트워크에만 둔다 |
@@ -182,7 +184,8 @@ CREATE TABLE IF NOT EXISTS auth.auth_audit (
 - `auth_audit.username`은 403 · 429 · 로그인 실패(401 · 423)일 때 형식을 보지 않은 값이다. 그래서 인증 서비스가 앞 64자로 잘라 넣는다.
 - 계정 `auth_service`가 없을 때만 만들고, 있으면 비밀번호만 맞춘다. PostgreSQL에는 `CREATE ROLE IF NOT EXISTS`가 없어 `pg_roles`를 먼저 본다. 그래서 파일을 다시 돌려도 결과가 같다.
 - PostgreSQL 17은 `public` 스키마의 CREATE를 모든 계정(`PUBLIC`)에 주지 않는다. 그래도 파일은 `REVOKE CREATE ON SCHEMA public FROM PUBLIC`을 둔다. 다시 돌려도 결과가 같고, 기본값에 기대지 않는다. 관리 계정 `zerolog`는 그대로 만든다(ADR 25).
-- 스키마를 `auth`로 옮기기 전의 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다. 옮긴 뒤에는 PostgreSQL 17 컨테이너에서 확인했다(2026-12-21) — `public`에 테이블이 없다 · 다시 돌려도 결과가 같다 · `auth_service`는 두 스키마 모두에 테이블을 만들지 못한다 · 인수조건 17개가 통과한다.
+- 스키마를 `auth`로 옮기기 전의 SQL과 권한은 PostgreSQL 10.13 컨테이너에서 두 번 돌려 확인했다.
+- 옮긴 뒤에는 2026-12-21에 PostgreSQL 17 컨테이너에서 확인했다. `public`에 테이블이 없다 · 다시 돌려도 결과가 같다 · `auth_service`는 두 스키마 모두에 테이블을 만들지 못한다 · 인수조건 17개가 통과한다.
 - `public`에 테이블을 만들어 둔 볼륨은 관리 계정으로 스키마 `auth`를 만들고 테이블마다 `ALTER TABLE public.users SET SCHEMA auth`처럼 옮긴 뒤 이 파일을 한 번 돌린다. 옮기지 않고 돌리면 `auth`에 빈 테이블이 생겨 있던 계정이 보이지 않는다.
 - PostgreSQL 17에서는 이 파일을 줄인 판으로 G-01 [PostgreSQL 스키마 — 초기화 파일과 차례](G-01_Skeleton.md#postgresql-스키마--초기화-파일과-차례)의 확인에 넣어 봤다. 그때의 권한 표에서 되는 일과 막히는 일 19가지(지금은 뺀 `auth_audit`의 `id` 읽기 포함), 다시 돌릴 때 비밀번호가 바뀌는 것, 비밀번호가 비었을 때 멈추는 것을 봤다.
 

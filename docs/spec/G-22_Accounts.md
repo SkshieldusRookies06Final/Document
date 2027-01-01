@@ -57,7 +57,7 @@
 **정해진 것.**
 
 - 연속 실패 수는 PostgreSQL의 사용자 행에 둔다. Redis에 두지 않는다(Redis는 정규화 캐시로만 쓴다).
-- 없는 아이디도 똑같이 세고 잠근다. 423이 나오는지로 아이디가 있는지 알 수 없게 한다(2026-12-15 결정).
+- 없는 아이디도 똑같이 세고 잠근다. 423이 나오는지로 아이디가 있는지 알 수 없게 한다.
 - 잠금은 시간이 지나면 저절로 풀린다.
 - 사람이 푸는 화면은 없다. 관리자 역할이 없다(RQ-24 — 모든 기능을 관제 요원이 한다).
 - 급하면 팀원이 DB에서 직접 푼다. 시스템 안의 역할이 아니라 팀원이 시스템 밖에서 하는 일이다.
@@ -84,7 +84,8 @@
 
 ## 규칙
 ### 사용자 행의 칸
-- `users`에 칸 둘을 더한다. SQL과 권한은 G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의)의 "사용자의 연속 실패 수(G-22)"를 그대로 쓴다.
+- `users`에 칸 둘을 더한다. SQL과 권한은 G-01 [테이블 정의](G-01_Skeleton.md#테이블-정의)의 "사용자의 연속 실패 수(G-22)"를 쓴다.
+- 관리 계정으로 돌리는 SQL은 테이블 이름 앞에 스키마를 붙인다(`auth.users` — G-02 [테이블 정의](G-02_Login.md#테이블-정의)). G-01의 SQL은 `users`로 적혀 있어 `auth.users`로 바꿔 넣는다.
 - `fail_count`는 연속으로 틀린 횟수다. 처음 값은 0이다.
 - `locked_until`은 잠금이 끝나는 시각이다. 잠긴 적이 없거나 풀린 뒤에는 비어 있다.
 - 인증 서비스의 DB 계정은 `users`에서 이 두 칸만 고칠 수 있다. 아이디와 비밀번호 해시는 고치지 못한다.
@@ -170,7 +171,7 @@ WHERE a.locked_until IS NULL OR a.locked_until <= now();
 급하면 팀원이 관리 계정으로 푼다. `auth_audit`의 줄은 지우지 않는다.
 
 ```sql
-UPDATE users SET fail_count = 0, locked_until = NULL WHERE username = '<아이디>';
+UPDATE auth.users SET fail_count = 0, locked_until = NULL WHERE username = '<아이디>';
 ```
 
 ## 예외

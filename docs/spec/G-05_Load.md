@@ -185,7 +185,10 @@
 |---|---|---|
 | 이벤트에 [색인 타입 표](#색인-타입-표)에 없는 필드가 있다 | INDEX_REJECTED | 문서 0건, 정규화 후 DLQ 1건, 정규화 전 DLQ 0건, Error 로그 |
 | 필드 값의 타입이 색인 타입과 맞지 않는다(`dst_ip`에 글자) | INDEX_REJECTED | 문서 0건, 정규화 후 DLQ 1건, 정규화 전 DLQ 0건, Error 로그 |
+| `@timestamp`가 없거나 날짜로 읽을 수 없다 | INDEX_REJECTED | 문서 0건, 정규화 후 DLQ 1건, 정규화 전 DLQ 0건, Error 로그 |
+| 메시지를 JSON으로 읽을 수 없다 | INDEX_REJECTED | 문서 0건, 정규화 후 DLQ 1건, 정규화 전 DLQ 0건, Error 로그 |
 | Elasticsearch가 내려가 있다 | 해당 없음 | DLQ로 보내지 않음, 돌아오면 쌓인 이벤트를 이어서 넣음, `load_alarm_minutes` 넘게 넣지 못하면 Warn 로그 |
+| Elasticsearch가 바쁘거나 디스크가 차서 받지 못한다(HTTP 429 · 503) | 해당 없음 | DLQ로 보내지 않음, 들어갈 때까지 다시 넣음, `load_alarm_minutes` 넘게 넣지 못하면 Warn 로그 |
 | 같은 `event_id`의 이벤트가 다시 온다 | 해당 없음 | 문서 1건(덮어씀), `ingested_at`은 나중에 정규화한 건의 값 |
 
 ## 화면 상태
